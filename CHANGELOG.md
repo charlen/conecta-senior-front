@@ -3,6 +3,10 @@
 ## [Unreleased]
 
 ### Fixed
+- Telas protegidas (`/vagas`, `/meu-perfil` e área da empresa) abertas sem sessão agora levam a `/entrar` e, depois do login, voltam à tela pedida (antes `/vagas` ficava em "Carregando vagas…" para sempre e `/minhas-vagas` mostrava "sessão expirou" sem saída)
+- Sessão expirada no meio do uso (401 do middleware de autenticação) encerra a sessão e leva a `/entrar` com aviso; 401 de senha atual ou código errado continua tratado na tela
+- Token vencido no `localStorage` é descartado ao abrir o app (sem apagar rascunhos)
+- `AuthContext` decodificava o JWT com `atob` direto; payloads base64url com `-`/`_` falhavam e deslogavam a pessoa ao recarregar. Novo `utils/jwt.ts` (`decodeJwtPayload`, base64url + UTF-8) usado também por `utils/roles.ts`
 - `WelcomePage` no celular: o botão do topo apontava para a âncora inexistente `#auth` e não levava a lugar nenhum; agora é só "Entrar" e abre `/entrar` (o cadastro segue em "Começar minha jornada")
 - `AuthStepTemplate`: o "Voltar" deixou de ser link sublinhado (seta e texto saíam com sublinhados separados) e virou um botão discreto com ícone de seta (sem borda nem sombra, fundo leve no hover/foco), alvo de 56px
 

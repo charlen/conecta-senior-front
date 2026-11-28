@@ -409,3 +409,14 @@ Todas as solicitações foram interpretadas por linguagem natural, traduzidas pa
 **Como foi pedido:** linguagem natural, em sessão com Claude Code no servidor de casa.
 **O que foi entregue:**
 - `WelcomePage`: botão mobile renomeado para "Entrar" e apontando para `/entrar` (antes `#auth`, âncora inexistente)
+
+---
+
+## 2026-11-28 Sessão: telas protegidas e leitura do JWT (Claude Code)
+
+**O que foi pedido:** corrigir dois problemas achados pelo agente de E2E lendo o código: telas protegidas sem sessão não levavam ao login, e a leitura do JWT com `atob` deslogava parte dos usuários ao recarregar.
+**Como foi pedido:** linguagem natural, depois da explicação dos dois problemas.
+**O que foi entregue:**
+- Guarda de rota em `App.tsx` com retorno à tela pedida após o login (`utils/session.ts`, `isProtectedPath`/`afterLoginPath`)
+- Tratamento global de sessão expirada só para os 401 do middleware de token
+- `utils/jwt.ts` (base64url + UTF-8 + `exp`), usado por `AuthContext` e `roles.ts`; verificado com payloads contendo `-`/`_` e acentos
