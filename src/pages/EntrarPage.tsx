@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { homePathFor, roleFromToken } from '../utils/roles'
+import { afterLoginPath, roleFromToken } from '../utils/roles'
+import { returnPathFromUrl, sessionExpiredFromUrl } from '../utils/session'
 import { Button } from '../components/atoms/Button'
 import { Alerta } from '../components/molecules/Alerta'
 import { CodeField } from '../components/molecules/CodeField'
@@ -76,7 +77,7 @@ export default function EntrarPage() {
     try {
       const data = await authApi.login({ email: value, password })
       setToken(data.token)
-      window.location.href = homePathFor(roleFromToken(data.token))
+      window.location.href = afterLoginPath(roleFromToken(data.token), returnPathFromUrl())
     } catch {
       fail('password', 'E-mail ou senha incorretos. Confira e tente de novo, ou entre com um código por e-mail.')
       setLoading(false)
@@ -91,7 +92,7 @@ export default function EntrarPage() {
     try {
       const data = await authApi.verifyCode(email, code)
       setToken(data.token)
-      window.location.href = homePathFor(roleFromToken(data.token))
+      window.location.href = afterLoginPath(roleFromToken(data.token), returnPathFromUrl())
     } catch (err) {
       const apiCode = err instanceof AuthApiError ? err.code : undefined
       fail(apiCode === 'invalid code' || apiCode === 'code expired' ? 'code' : 'general', (err as Error).message)
@@ -104,7 +105,11 @@ export default function EntrarPage() {
     clear()
   }
 
-  const general = errorFor('general') && <Alerta tipo="erro" className="mb-6">{errorFor('general')}</Alerta>
+  const general = errorFor('general') ? (
+    <Alerta tipo="erro" className="mb-6">{errorFor('general')}</Alerta>
+  ) : sessionExpiredFromUrl() ? (
+    <Alerta tipo="info" className="mb-6">Sua sessão terminou. Entre de novo para continuar de onde parou.</Alerta>
+  ) : null
   const footer = (
     <p>
       Ainda não tem conta? <a href="/cadastro" className={linkClass}>Criar conta</a>

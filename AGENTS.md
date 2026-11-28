@@ -28,7 +28,7 @@ src/
   pages/         WelcomePage, RegistrationPage, InterviewPage, ResumePage, PreferencesPage, JobsPage, MatchingPage, DashboardPage, WizardPage, CurriculoPage, VozPage, RevisaoPage, ConfirmadoPage, HomePage, PerfilPage, PrivacidadePage, TermosPage, CadastroPage, EntrarPage, CandidatosVagaPage, MinhasVagasPage, IncluirVagaPage, EditarVagaPage, MinhaEmpresaPage
   services/      mockApi.ts, authApi.ts, profileApi.ts, jobsApi.ts, companyJobsApi.ts
   types/         candidate.ts, job.ts, jobCandidates.ts, companyJob.ts, legal.ts, perfil.ts, profile.ts, resume.ts
-  utils/         contact.ts, profileMapping.ts, profileValidation.ts, image.ts, jobLabels.ts, money.ts, jobValidation.ts, roles.ts
+  utils/         contact.ts, profileMapping.ts, profileValidation.ts, image.ts, jobLabels.ts, money.ts, jobValidation.ts, roles.ts, jwt.ts, session.ts
   styles/        tokens.css
   index.css      Tailwind entry
   App.tsx
@@ -91,6 +91,7 @@ Playwright 1.65.1 com API simulada no próprio Playwright (`page.route` em `http
 - Vagas do candidato (`/vagas`): ordenadas por compatibilidade via `GET /match/me` (`jobsApi`); candidatura com confirmação via `POST/DELETE /jobs/:id/apply`
 - Lado empresa (público recrutador, não 60+): `RecruiterPageTemplate` e `size="md"` (text-base, controles `min-h-[44px]`). Rotas: `/minhas-vagas`, `/vagas/nova`, `/vagas/editar/:id`, `/vagas/:id/candidatos`, `/minha-empresa`. Vagas via `companyJobsApi` (`GET/PUT /companies/me`, `GET /companies/me/jobs`, `POST/PUT /jobs`, `GET /jobs/:id/candidates`); enums exibidos sempre via `utils/jobLabels`
 - Papéis: roteamento centralizado em `utils/roles.ts` (`homePathFor`/`redirectFor`) a partir do `role` do JWT. Empresa não tem perfil de candidato e não chama `/profiles/me`, `/match/me` nem upload de currículo (o backend responde 403)
+- Sessão: telas protegidas (`isProtectedPath` em `utils/roles.ts`) sem token vão para `/entrar?voltar=<rota>`; após o login, `afterLoginPath` devolve à rota se o papel puder vê-la. JWT sempre lido via `utils/jwt.ts` (`decodeJwtPayload`), nunca `atob` direto. `installSessionExpiryHandler` (`utils/session.ts`) trata só os 401 do middleware de token (`missing token`, `invalid token`...) e leva a `/entrar?sessao=expirada`
 - Autenticação (`/cadastro`, `/entrar`) usa `AuthStepTemplate`: uma pergunta por tela, "Passo X de Y", erros no campo via `ProfileField`/`useFieldError`; chamadas só via `authApi`
 - Páginas legais públicas: `/privacidade` e `/termos` (conteúdo em `src/content/legal.ts`, e-mail de contato em `LEGAL_CONTACT_EMAIL`)
 - Rotas onboarding: `/comecar/metodo`, `/comecar/voz`, `/comecar/curriculo`, `/comecar/passo/:n`, `/comecar/revisao`, `/comecar/confirmado`

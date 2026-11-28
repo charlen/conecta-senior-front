@@ -444,3 +444,14 @@ Todas as solicitações foram interpretadas por linguagem natural, traduzidas pa
 - `e2e/recrutador.spec.ts` (16 testes × 2 dispositivos, 30 prints por dispositivo, idênticos byte a byte entre execuções; suíte inteira 60 verdes + 4 `fixme` em ~2,3 min) e `e2e/fixtures/recrutadorData.ts` com as regras de validação do backend e respostas de candidatos iguais ao handler Go
 - Correção mínima em `e2e/fixtures/test.ts` (corrida do relógio sob carga)
 - Bugs do front registrados no relatório (site sem `http://`, modalidade crua e layout 60+ em Candidatos da vaga, telas da empresa sem guarda de sessão)
+
+---
+
+## 2026-11-28 Sessão: telas protegidas e leitura do JWT (Claude Code)
+
+**O que foi pedido:** corrigir dois problemas achados pelo agente de E2E lendo o código: telas protegidas sem sessão não levavam ao login, e a leitura do JWT com `atob` deslogava parte dos usuários ao recarregar.
+**Como foi pedido:** linguagem natural, depois da explicação dos dois problemas.
+**O que foi entregue:**
+- Guarda de rota em `App.tsx` com retorno à tela pedida após o login (`utils/session.ts`, `isProtectedPath`/`afterLoginPath`)
+- Tratamento global de sessão expirada só para os 401 do middleware de token
+- `utils/jwt.ts` (base64url + UTF-8 + `exp`), usado por `AuthContext` e `roles.ts`; verificado com payloads contendo `-`/`_` e acentos

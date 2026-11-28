@@ -31,7 +31,8 @@ import PrivacidadePage from './pages/PrivacidadePage'
 import TermosPage from './pages/TermosPage'
 import MinhaEmpresaPage from './pages/MinhaEmpresaPage'
 import { useFlow } from './hooks/useFlow'
-import { redirectFor } from './utils/roles'
+import { isProtectedPath, redirectFor } from './utils/roles'
+import { loginPathFor } from './utils/session'
 
 function FlowRouter() {
   const { step } = useFlow()
@@ -66,6 +67,12 @@ function AppRoutes() {
   const redirect = isAuthenticated ? redirectFor(path, role) : null
   if (redirect) {
     window.location.replace(redirect)
+    return null
+  }
+
+  // Protected screens without a session go to login and come back afterwards
+  if (!isAuthenticated && isProtectedPath(path)) {
+    window.location.replace(loginPathFor(path + window.location.search))
     return null
   }
 
