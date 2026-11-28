@@ -10,6 +10,11 @@
 
 ### Fixed
 - E2E: rede de segurança do mock deixa passar `blob:` (o WebKit roteava a prévia da foto e a bloqueava) e o relógio é instalado 1 min antes de `FIXED_NOW` (o `pauseAt` falhava às vezes com "Cannot fast-forward to the past" sob carga)
+- Grupo "recrutador/empresa" (`e2e/recrutador.spec.ts`, prints 60–89, desktop e mobile): Minhas vagas, Dados da empresa, Nova vaga, Editar vaga, Candidatos da vaga, restrição de papel (empresa nunca chama endpoints de candidato) e Sair; dados e regras do backend em `e2e/fixtures/recrutadorData.ts`
+- Scripts `e2e`, `e2e:docker`, `e2e:shots`, `e2e:publish` (publicação remota no celta via `e2e/publish-remote.sh`) e `e2e:typecheck`
+
+### Fixed
+- E2E: fixture de relógio instalava em `FIXED_NOW` e às vezes falhava com "Cannot fast-forward to the past" sob carga; agora instala um minuto antes e pausa em `FIXED_NOW`
 - `WelcomePage` no celular: o botão do topo apontava para a âncora inexistente `#auth` e não levava a lugar nenhum; agora é só "Entrar" e abre `/entrar` (o cadastro segue em "Começar minha jornada")
 - `AuthStepTemplate`: o "Voltar" deixou de ser link sublinhado (seta e texto saíam com sublinhados separados) e virou um botão discreto com ícone de seta (sem borda nem sombra, fundo leve no hover/foco), alvo de 56px
 

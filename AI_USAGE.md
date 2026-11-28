@@ -433,3 +433,14 @@ Todas as solicitações foram interpretadas por linguagem natural, traduzidas pa
 - Dois ajustes mínimos na base: `blob:` liberado na rede de segurança do mock e relógio instalado antes de `FIXED_NOW`
 - Lista de bugs/lacunas do front encontrados pelos prints (passo 7 vazio, nome não perguntado no wizard, sem validação gentil, "Tipo de vaga" perdido, experiências marcadas como atuais)
 
+
+---
+
+## 2026-11-28 E2E do grupo recrutador/empresa (Claude Code, agente em worktree)
+
+**O que foi pedido:** spec Playwright do lado empresa (Minhas vagas, Dados da empresa, Nova vaga, Editar vaga, Candidatos da vaga, restrição de papel e Sair), desktop e mobile, prints 60–89, sem alterar `src/` e sem mexer nos arquivos compartilhados além do mínimo.
+**Como foi pedido:** linguagem natural com especificação detalhada, em worktree `test/e2e-recrutador`, rodando em paralelo com o grupo candidato; sem push nem PR.
+**O que foi entregue:**
+- `e2e/recrutador.spec.ts` (16 testes × 2 dispositivos, 30 prints por dispositivo, idênticos byte a byte entre execuções; suíte inteira 60 verdes + 4 `fixme` em ~2,3 min) e `e2e/fixtures/recrutadorData.ts` com as regras de validação do backend e respostas de candidatos iguais ao handler Go
+- Correção mínima em `e2e/fixtures/test.ts` (corrida do relógio sob carga)
+- Bugs do front registrados no relatório (site sem `http://`, modalidade crua e layout 60+ em Candidatos da vaga, telas da empresa sem guarda de sessão)
