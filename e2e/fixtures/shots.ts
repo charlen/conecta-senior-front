@@ -26,7 +26,7 @@ export async function shot(page: Page, testInfo: TestInfo, name: string, title: 
   if (!NAME.test(name)) throw new Error(`shot name "${name}" must look like "03-cadastro-email"`)
   const dir = path.join('e2e', 'shots', testInfo.project.name)
   const file = path.join(dir, `${name}.png`)
-  if (testInfo.retry === 0 && existsSync(file)) throw new Error(`shot "${name}" already exists for ${testInfo.project.name}: pick another number`)
+  if (testInfo.retry === 0 && testInfo.repeatEachIndex === 0 && existsSync(file)) throw new Error(`shot "${name}" already exists for ${testInfo.project.name}: pick another number`)
   mkdirSync(dir, { recursive: true })
 
   await page.evaluate(async () => {

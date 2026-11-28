@@ -4,6 +4,7 @@
  */
 import type { Page } from '@playwright/test'
 import { loginAs } from './fixtures/auth'
+import { fillPassword } from './fixtures/forms'
 import { PASSWORD, VALID_CODE, candidate, companyUser, pendingUser } from './fixtures/data'
 import { shot } from './fixtures/shots'
 import { expect, test } from './fixtures/test'
@@ -62,13 +63,13 @@ test.describe('Cadastro (/cadastro)', () => {
     await expect(page.getByText('carlos.nunes@example.com')).toBeVisible()
     await shot(page, info, '07-cadastro-senha', 'Cadastro, passo 3 de 4: crie uma senha')
 
-    await page.getByLabel('Senha', { exact: true }).fill('girassol-1958')
-    await page.getByLabel('Digite a senha de novo').fill('girassol-1959')
+    await fillPassword(page, 'Senha', 'girassol-1958')
+    await fillPassword(page, 'Digite a senha de novo', 'girassol-1959')
     await page.getByRole('button', { name: 'Criar conta' }).click()
     await expect(fieldError(page, 'confirmPassword')).toHaveText('As duas senhas não estão iguais. Digite a mesma senha de novo.')
     await shot(page, info, '08-cadastro-senhas-diferentes', 'Cadastro: erro de senhas diferentes')
 
-    await page.getByLabel('Digite a senha de novo').fill('girassol-1958')
+    await fillPassword(page, 'Digite a senha de novo', 'girassol-1958')
     await page.getByRole('button', { name: 'Criar conta' }).click()
     await expect(heading(page, 'Digite o código que enviamos')).toBeVisible()
     await expect(stepLabel(page, 4, 4)).toBeVisible()
@@ -98,8 +99,8 @@ test.describe('Cadastro (/cadastro)', () => {
 
     await page.getByLabel('E-mail').fill('contato@mercadinhoesperanca.example.com')
     await page.getByRole('button', { name: 'Continuar' }).click()
-    await page.getByLabel('Senha', { exact: true }).fill('esperanca-2026')
-    await page.getByLabel('Digite a senha de novo').fill('esperanca-2026')
+    await fillPassword(page, 'Senha', 'esperanca-2026')
+    await fillPassword(page, 'Digite a senha de novo', 'esperanca-2026')
     await page.getByRole('button', { name: 'Criar conta' }).click()
     await page.getByLabel('Código de 6 números').fill(VALID_CODE)
     await page.getByRole('button', { name: 'Confirmar e entrar' }).click()
@@ -200,16 +201,17 @@ test.describe('Entrar (/entrar)', () => {
     await shot(page, info, '22-entrar-senha', 'Entrar com senha')
 
     await page.getByLabel('E-mail').fill(companyUser.email)
-    await page.getByLabel('Senha', { exact: true }).fill('senha-errada')
+    await fillPassword(page, 'Senha', 'senha-errada')
     await page.getByRole('button', { name: 'Entrar', exact: true }).click()
     await expect(fieldError(page, 'password')).toHaveText(/E-mail ou senha incorretos/)
     await shot(page, info, '23-entrar-senha-incorreta', 'Entrar: e-mail ou senha incorretos')
 
-    await page.getByLabel('Senha', { exact: true }).fill(PASSWORD)
+    await fillPassword(page, 'Senha', PASSWORD)
     await page.getByRole('button', { name: 'Entrar', exact: true }).click()
     await expect(page).toHaveURL(/\/minhas-vagas$/)
     await expect(page.getByTestId('company-title')).toHaveText('Padaria Bom Dia')
-    await expect(page.getByText('Atendente de balcão')).toBeVisible()
+    // Table (desktop) and cards (mobile) are both in the DOM; only one is visible.
+    await expect(page.getByText('Atendente de balcão').locator('visible=true').first()).toBeVisible()
     await shot(page, info, '24-entrar-sucesso-empresa', 'Entrar: empresa vai para Minhas vagas')
   })
 
@@ -257,5 +259,30 @@ test.describe('Rotas por papel e sem sessão', () => {
     await page.goto('/cadastro')
     await expect(page).toHaveURL(/\/vagas$/)
     await expect(page.getByText('Contador(a) consultor(a)')).toBeVisible()
+  })
+})
+
+// Behavior of PR #42 (fix/auth-guard), not in main yet. After the merge: remove `fixme`,
+// turn prints 25/26 into the redirect to /entrar?voltar=..., and keep these green.
+test.describe('Depois do PR #42: guarda de sessão', () => {
+  test.fixme('sem sessão vai para /entrar e volta para a tela pedida depois do login', async ({ page }, info) => {
+    await page.goto('/meu-perfil')
+    await expect(page).toHaveURL(/\/entrar\?voltar=%2Fmeu-perfil$/)
+    await shot(page, info, '28-sem-sessao-redireciona', 'Sem sessão: tela protegida leva para Entrar')
+
+    await page.getByRole('button', { name: 'Prefiro entrar com minha senha' }).click()
+    await page.getByLabel('E-mail').fill(candidate.email)
+    await fillPassword(page, 'Senha', PASSWORD)
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+    await expect(page).toHaveURL(/\/meu-perfil$/)
+  })
+
+  test.fixme('token recusado (401) leva para /entrar com aviso de sessão terminada', async ({ page, api }, info) => {
+    await loginAs(page, 'candidate')
+    api.on('GET /match/me', () => ({ status: 401, body: { error: 'invalid token' } }))
+    await page.goto('/vagas')
+    await expect(page).toHaveURL(/\/entrar\?sessao=expirada/)
+    await expect(page.getByText('Sua sessão terminou. Entre de novo para continuar de onde parou.')).toBeVisible()
+    await shot(page, info, '29-sessao-expirada', 'Sessão terminada: aviso em Entrar')
   })
 })
