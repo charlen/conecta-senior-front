@@ -409,3 +409,15 @@ Todas as solicitações foram interpretadas por linguagem natural, traduzidas pa
 **Como foi pedido:** linguagem natural, em sessão com Claude Code no servidor de casa.
 **O que foi entregue:**
 - `WelcomePage`: botão mobile renomeado para "Entrar" e apontando para `/entrar` (antes `#auth`, âncora inexistente)
+
+---
+
+## 2026-11-28 Base de testes E2E com evidências visuais (Claude Code, agente em worktree)
+
+**O que foi pedido:** montar a base de testes E2E com prints desktop/mobile para a galeria de aprovação (titan-gallery), extensível para os grupos candidato e recrutador, e cobrir o grupo "público e autenticação" antes da apresentação de 2026-12-01.
+**Como foi pedido:** linguagem natural com especificação detalhada (copiar o padrão do titan-tasks-front, Playwright em Docker, API simulada por `page.route`, publicação remota só preparada), em worktree `test/e2e-evidencias`, sem push nem PR.
+**O que foi entregue:**
+- `playwright.config.ts`, `e2e/docker-run.sh`, fixtures `test`/`data`/`mockApi`/`auth`/`shots` documentadas para extensão
+- `e2e/public-auth.spec.ts` com prints numerados 01–27 em desktop e mobile (primeira execução bloqueada: disco do Mac cheio impediu baixar a imagem do Playwright; validar com `npm run e2e:shots`)
+- `e2e/build-gallery.mjs`, `e2e/publish-remote.sh` (validado com `bash -n`, não executado) e seção "Testes E2E e evidências" no `AGENTS.md`
+

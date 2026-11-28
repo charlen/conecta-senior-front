@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+- Testes E2E com Playwright 1.65.1 em Docker e evidências visuais para o titan-gallery: API simulada no próprio Playwright (`e2e/fixtures/mockApi.ts`, contrato do backend, estado em memória), dados fixos (`data.ts`), sessões por papel com JWT falso (`auth.ts`), prints `NN-slug.png` + `.png.title` por dispositivo (`shots.ts`); projetos `desktop` (1440x900) e `mobile` (iPhone 13), relógio, fuso e animações fixos
+- Grupo "público e autenticação" (`e2e/public-auth.spec.ts`): landing, páginas legais, cadastro passo a passo (erros, e-mail já cadastrado, cadastro pendente, código, sucesso candidato/empresa), entrar por código e por senha, Voltar das etapas, roteamento por papel e acesso sem sessão
+- Scripts `e2e`, `e2e:docker`, `e2e:shots`, `e2e:publish` (publicação remota no celta via `e2e/publish-remote.sh`) e `e2e:typecheck`
+
 ### Fixed
 - `WelcomePage` no celular: o botão do topo apontava para a âncora inexistente `#auth` e não levava a lugar nenhum; agora é só "Entrar" e abre `/entrar` (o cadastro segue em "Começar minha jornada")
 - `AuthStepTemplate`: o "Voltar" deixou de ser link sublinhado (seta e texto saíam com sublinhados separados) e virou um botão discreto com ícone de seta (sem borda nem sombra, fundo leve no hover/foco), alvo de 56px

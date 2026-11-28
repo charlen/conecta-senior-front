@@ -33,12 +33,42 @@ src/
   index.css      Tailwind entry
   App.tsx
   main.tsx
+e2e/
+  fixtures/      test.ts, data.ts, mockApi.ts, auth.ts, shots.ts (Playwright)
+  *.spec.ts      um arquivo por grupo de casos de uso (public-auth.spec.ts, ...)
+  build-gallery.mjs, docker-run.sh, publish-remote.sh
+  cypress/       Cypress legado contra produção (não usar nos prints)
+playwright.config.ts
 ```
 
 ## Scripts
 - `npm run dev`   → Vite dev server
 - `npm run build` → produção
 - `npm run lint`  → ESLint
+- `npm run e2e:shots` → Playwright (Docker) + prints para a galeria (ver abaixo)
+
+## Testes E2E e evidências
+Playwright 1.65.1 com API simulada no próprio Playwright (`page.route` em `http://api.test`): não toca backend nem produção (qualquer outro host é abortado e reprova o teste). O Cypress antigo (`e2e/cypress`, contra produção) segue à parte.
+
+**Rodar**
+- `npm run e2e:shots`: limpa `e2e/shots/`, roda tudo no container `mcr.microsoft.com/playwright:v1.65.1-noble` (`e2e/docker-run.sh`, com `node_modules` próprio em `.e2e-node_modules/` porque o do macOS tem binários darwin; `npm ci` só quando o lockfile muda) e gera `e2e/shots/index.html` para conferir localmente.
+- `npm run e2e:docker -- --project=mobile e2e/public-auth.spec.ts`: só um arquivo/dispositivo.
+- `npm run e2e`: Playwright local (precisa de `npx playwright install`); prints podem diferir do Docker (fontes do sistema).
+- `npm run e2e:typecheck`: TypeScript das specs e fixtures (o `npm run lint` só cobre `src`).
+- `npm run e2e:publish -- "<rótulo>" "<notas>"`: gera os prints e publica no titan-gallery do celta (`e2e/publish-remote.sh`: rsync via `cloudflared access ssh` para um diretório temporário e `~/workdir/titan-gallery/scripts/publish.sh conecta-senior-front ...` com `PROJECT_NAME="Conecta Sênior"`; host por `GALLERY_SSH`, padrão `zdev@celta-ssh.zoryuz.com`; branch e commit vão nas notas).
+
+**Ambiente fixo**: build de produção (`vite build` em `dist-e2e/` + `vite preview` na porta 5179), `VITE_API_URL=http://api.test`, projetos `desktop` (Chrome 1440x900) e `mobile` (iPhone 13, WebKit), `pt-BR`, fuso `America/Sao_Paulo`, relógio congelado em `FIXED_NOW` (2026-12-01 09:00; timers só andam com `page.clock.runFor`), `reducedMotion`, animações desligadas e fontes/imagens carregadas antes do print.
+
+**Arquivos**
+- `e2e/fixtures/test.ts`: `test`/`expect` compartilhados (relógio + API simulada automáticos; falha se o front chamar endpoint não simulado).
+- `e2e/fixtures/data.ts`: usuários (candidato completo, candidato vazio, empresa, cadastro pendente), perfis, empresa, vagas com % e candidaturas, candidatos por vaga.
+- `e2e/fixtures/mockApi.ts`: rotas no contrato do backend com estado em memória; `api.on('MÉTODO /rota/:id', handler)` sobrescreve, `api.hold(...)` segura uma resposta, `api.calls`/`api.lastBody(...)` para asserções.
+- `e2e/fixtures/auth.ts`: `loginAs(page, 'candidate' | 'newCandidate' | 'company')` e `tokenFor(user)` (JWT falso com `role`).
+- `e2e/fixtures/shots.ts`: `shot(page, testInfo, 'NN-slug', 'Título em pt-BR')` grava `e2e/shots/<dispositivo>/NN-slug.png` + `.png.title`.
+
+**Adicionar um caso**: crie/edite `e2e/<grupo>.spec.ts`, importe `test`/`expect` de `./fixtures/test`, ajuste dados por `api.state`/`api.on` antes do `page.goto`, espere o estado final com `expect` (nunca `waitForTimeout`) e chame `shot`. Um print por estado relevante.
+
+**Nomes dos prints**: `NN-slug` (dois dígitos, slug ASCII minúsculo com hífens), únicos entre todas as specs; o número é a ordem na jornada. Faixas: `01–29` `public-auth.spec.ts`, `30–59` candidato (onboarding, perfil, vagas), `60–89` recrutador (empresa, vagas, candidatos). Título com acentos, como o revisor deve ler na galeria.
 
 ## Fluxo de trabalho
 - Fluxo guiado por `FlowContext` e `useFlow`
