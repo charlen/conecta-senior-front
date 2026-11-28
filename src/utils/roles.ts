@@ -1,18 +1,13 @@
 /** Role-based routing: companies and candidates have separate areas. */
 
+import { decodeJwtPayload } from './jwt'
+
 export type Role = 'company' | 'candidate'
 
 /** Reads `role` from a JWT payload without verifying it (the API verifies). */
 export function roleFromToken(token: string | null | undefined): string | null {
-  if (!token) return null
-  try {
-    const part = token.split('.')[1] ?? ''
-    const json = atob(part.replace(/-/g, '+').replace(/_/g, '/'))
-    const payload = JSON.parse(json) as { role?: unknown }
-    return typeof payload.role === 'string' ? payload.role : null
-  } catch {
-    return null
-  }
+  const role = decodeJwtPayload(token)?.role
+  return typeof role === 'string' ? role : null
 }
 
 /** Default landing page after login for each role (unknown roles are candidates). */
@@ -34,6 +29,20 @@ export function isCompanyOnlyPath(path: string): boolean {
 /** Screens only candidates use (companies have no candidate profile) */
 export function isCandidateOnlyPath(path: string): boolean {
   return path === '/vagas' || path === '/meu-perfil' || path === '/comecar' || path.startsWith('/comecar/')
+}
+
+/** Screens that need a session (either role). */
+export function isProtectedPath(path: string): boolean {
+  return isCompanyOnlyPath(path) || path === '/vagas' || path === '/meu-perfil'
+}
+
+/** Where to go after login: the requested screen if the role may see it, else the role's home. */
+export function afterLoginPath(role: string | null | undefined, requested: string | null): string {
+  if (requested) {
+    const path = requested.split(/[?#]/)[0]
+    if (isProtectedPath(path) && redirectFor(path, role) === null) return requested
+  }
+  return homePathFor(role)
 }
 
 /**

@@ -1,4 +1,8 @@
 import { createContext, useContext, useEffect, useState } from 'react'
+import { decodeJwtPayload, isExpired } from '../utils/jwt'
+import { installSessionExpiryHandler, loginPathFor } from '../utils/session'
+
+const API_URL = import.meta.env.VITE_API_URL || 'https://senior-api.zoryuz.com'
 
 type AuthContextType = {
   token: string | null
@@ -18,21 +22,15 @@ const AuthContext = createContext<AuthContextType>({
   userEmail: null,
 })
 
-function decodePayload(token: string | null) {
-  if (!token) return null
-  try {
-    return JSON.parse(atob(token.split('.')[1]))
-  } catch {
-    return null
-  }
+function str(v: unknown): string | null {
+  return typeof v === 'string' && v ? v : null
 }
 function decodeRole(token: string | null): string | null {
-  const p = decodePayload(token)
-  return p?.role || null
+  return str(decodeJwtPayload(token)?.role)
 }
 function decodeUser(token: string | null) {
-  const p = decodePayload(token)
-  return { name: p?.name || p?.companyName || null, email: p?.email || null }
+  const p = decodeJwtPayload(token)
+  return { name: str(p?.name) ?? str(p?.companyName), email: str(p?.email) }
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -47,19 +45,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setChecked(true)
       return
     }
-    try {
-      const payload = decodePayload(raw)
-      if (!payload) {
-        localStorage.clear()
-        setTokenState(null)
-      } else {
-        setTokenState(raw)
-      }
-    } catch {
+    const payload = decodeJwtPayload(raw)
+    if (!payload) {
       localStorage.clear()
       setTokenState(null)
+    } else if (isExpired(payload)) {
+      // keep other local data (drafts); only the session is gone
+      localStorage.removeItem('token')
+      setTokenState(null)
+    } else {
+      setTokenState(raw)
     }
     setChecked(true)
+  }, [])
+
+  useEffect(() => {
+    installSessionExpiryHandler(API_URL, () => {
+      localStorage.removeItem('token')
+      const here = window.location.pathname + window.location.search
+      window.location.replace(loginPathFor(here, true))
+    })
   }, [])
 
   if (!checked) return null
