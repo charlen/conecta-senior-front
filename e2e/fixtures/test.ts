@@ -22,7 +22,10 @@ import { mockApi, type MockApi } from './mockApi'
 export const test = base.extend<{ api: MockApi }>({
   // auto: every test uses the mock, even the ones that don't ask for `api`.
   api: [async ({ page }, use) => {
-    await page.clock.install({ time: FIXED_NOW })
+    // Install a minute early: under load the real clock moved past FIXED_NOW between
+    // install and pauseAt ("Cannot fast-forward to the past"). No page is open yet,
+    // so fast-forwarding that minute fires nothing.
+    await page.clock.install({ time: FIXED_NOW.getTime() - 60_000 })
     await page.clock.pauseAt(FIXED_NOW)
     const api = await mockApi(page)
     await use(api)
