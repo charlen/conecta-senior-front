@@ -22,7 +22,9 @@ import { mockApi, type MockApi } from './mockApi'
 export const test = base.extend<{ api: MockApi }>({
   // auto: every test uses the mock, even the ones that don't ask for `api`.
   api: [async ({ page }, use) => {
-    await page.clock.install({ time: FIXED_NOW })
+    // Start a bit before FIXED_NOW: under load (WebKit) the clock may run a few ms between
+    // install and pauseAt, and pausing "in the past" throws.
+    await page.clock.install({ time: FIXED_NOW.getTime() - 60_000 })
     await page.clock.pauseAt(FIXED_NOW)
     const api = await mockApi(page)
     await use(api)

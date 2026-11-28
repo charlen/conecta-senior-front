@@ -34,8 +34,8 @@ src/
   App.tsx
   main.tsx
 e2e/
-  fixtures/      test.ts, data.ts, mockApi.ts, auth.ts, shots.ts (Playwright)
-  *.spec.ts      um arquivo por grupo de casos de uso (public-auth.spec.ts, ...)
+  fixtures/      test.ts, data.ts, mockApi.ts, auth.ts, shots.ts, forms.ts, candidatoData.ts (Playwright)
+  *.spec.ts      um arquivo por grupo de casos de uso (public-auth.spec.ts, candidato.spec.ts, ...)
   build-gallery.mjs, docker-run.sh, publish-remote.sh
   cypress/       Cypress legado contra produção (não usar nos prints)
 playwright.config.ts
@@ -66,8 +66,13 @@ Playwright 1.65.1 com API simulada no próprio Playwright (`page.route` em `http
 - `e2e/fixtures/auth.ts`: `loginAs(page, 'candidate' | 'newCandidate' | 'company')` e `tokenFor(user)` (JWT falso com `role`).
 - `e2e/fixtures/forms.ts`: `fillPassword(page, 'Senha', valor)`; use sempre em campos de senha (o WebKit do iPhone mostra o último caractere digitado e o print variava).
 - `e2e/fixtures/shots.ts`: `shot(page, testInfo, 'NN-slug', 'Título em pt-BR')` grava `e2e/shots/<dispositivo>/NN-slug.png` + `.png.title`.
+- `e2e/fixtures/candidatoData.ts`: dados e handlers só do grupo candidato, registrados por teste (`useProfileValidation` = 422 `fields` do `PUT /profiles/me`, `useResumeUpload`, `usePhotoStorage` = presign → PUT na URL assinada → confirm/DELETE, `usePasswordChange` = 401 de senha atual/código), PDF e PNG gerados em código (`resumePdf()`, `photoPng()`).
 
 **Adicionar um caso**: crie/edite `e2e/<grupo>.spec.ts`, importe `test`/`expect` de `./fixtures/test`, ajuste dados por `api.state`/`api.on` antes do `page.goto`, espere o estado final com `expect` (nunca `waitForTimeout`) e chame `shot`. Um print por estado relevante.
+
+**Grupo candidato** (`e2e/candidato.spec.ts`, prints 30–59): onboarding manual (`/vagas` → `/comecar/metodo` → passos 1–7 → revisão → confirmado, com corpo do `PUT /profiles/me`), currículo em PDF, tela de voz, Meu perfil (resumo, 422, salvar, sair sem salvar), foto, troca de senha (senha atual e código, 401 sem sair da sessão), vagas (lista, vazio, erro, sem compatibilidade), candidatura/desistência e sair.
+
+**Armadilhas conhecidas**: o relógio está parado, então `setTimeout` do front (ex.: foco no primeiro campo inválido) só roda com `page.clock.runFor(...)`; o `ProfileField` tem nome acessível sem espaço antes do marcador (`'Senha atual(obrigatório)'` no `fillPassword`); o WebKit não expõe ao Playwright o corpo de `fetch` com `Blob`; specs longas no mobile pedem `test.describe.configure({ timeout: 90_000 })`.
 
 **Nomes dos prints**: `NN-slug` (dois dígitos, slug ASCII minúsculo com hífens), únicos entre todas as specs; o número é a ordem na jornada. Faixas: `01–29` `public-auth.spec.ts`, `30–59` candidato (onboarding, perfil, vagas), `60–89` recrutador (empresa, vagas, candidatos). Título com acentos, como o revisor deve ler na galeria.
 

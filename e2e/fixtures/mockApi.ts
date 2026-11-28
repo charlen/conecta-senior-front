@@ -287,8 +287,9 @@ export async function mockApi(page: Page): Promise<MockApi> {
     lastBody: route => bodies.get(route)
   }
 
-  // Safety net: only the app (localhost) and the mock may be reached.
-  await page.context().route(url => !/^(http:\/\/(localhost|127\.0\.0\.1)(:\d+)?|http:\/\/api\.test)(\/|$)/.test(url.href) && !url.href.startsWith('data:'), route => {
+  // Safety net: only the app (localhost) and the mock may be reached. data:/blob: are local
+  // (WebKit routes blob: URLs, e.g. the photo preview, through here).
+  await page.context().route(url => !/^(http:\/\/(localhost|127\.0\.0\.1)(:\d+)?|http:\/\/api\.test)(\/|$)/.test(url.href) && !/^(data|blob):/.test(url.href), route => {
     api.blocked.push(route.request().url())
     return route.abort('blockedbyclient')
   })

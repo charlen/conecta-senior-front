@@ -422,3 +422,14 @@ Todas as solicitações foram interpretadas por linguagem natural, traduzidas pa
 - 2 testes `fixme` com o comportamento do PR #42 (guarda de sessão e volta à tela pedida), para ativar depois do merge
 - `e2e/build-gallery.mjs`, `e2e/publish-remote.sh` (validado com `bash -n`, não executado) e seção "Testes E2E e evidências" no `AGENTS.md`
 
+---
+
+## 2026-11-28 E2E do grupo candidato (Claude Code, agente em worktree)
+
+**O que foi pedido:** escrever a spec Playwright do grupo candidato (onboarding, currículo, voz, Meu perfil, foto, troca de senha, vagas, candidatura e sair) sobre a base de E2E, com prints 30–59 em desktop e mobile, sem alterar `src/` e registrando bugs do front.
+**Como foi pedido:** linguagem natural com regras detalhadas (fixtures compartilhadas, `fillPassword`, dados do grupo em arquivo próprio, prints determinísticos), em worktree `test/e2e-candidato`, sem push nem PR.
+**O que foi entregue:**
+- `e2e/candidato.spec.ts` (15 testes por dispositivo, 30 prints por dispositivo) e `e2e/fixtures/candidatoData.ts` (handlers espelhando os handlers Go, PDF/PNG gerados em código)
+- Dois ajustes mínimos na base: `blob:` liberado na rede de segurança do mock e relógio instalado antes de `FIXED_NOW`
+- Lista de bugs/lacunas do front encontrados pelos prints (passo 7 vazio, nome não perguntado no wizard, sem validação gentil, "Tipo de vaga" perdido, experiências marcadas como atuais)
+

@@ -5,9 +5,11 @@
 ### Added
 - Testes E2E com Playwright 1.65.1 em Docker e evidências visuais para o titan-gallery: API simulada no próprio Playwright (`e2e/fixtures/mockApi.ts`, contrato do backend, estado em memória), dados fixos (`data.ts`), sessões por papel com JWT falso (`auth.ts`), prints `NN-slug.png` + `.png.title` por dispositivo (`shots.ts`); projetos `desktop` (1440x900) e `mobile` (iPhone 13), relógio, fuso e animações fixos
 - Grupo "público e autenticação" (`e2e/public-auth.spec.ts`): landing, páginas legais, cadastro passo a passo (erros, e-mail já cadastrado, cadastro pendente, código, sucesso candidato/empresa), entrar por código e por senha, Voltar das etapas, roteamento por papel e acesso sem sessão
+- Grupo "candidato" (`e2e/candidato.spec.ts`, 15 testes x 2 dispositivos, prints 30–59): onboarding manual completo com "Adicionar outra" e conferência do `PUT /profiles/me`, currículo em PDF (arquivo inválido, multipart, revisão com o resumo da IA), tela de voz, Meu perfil (resumo, 422 no campo, salvar, sair sem salvar), foto (recorte 512x512, presign → PUT → confirm, remover com confirmação), troca de senha por senha atual e por código (401 sem perder a sessão), vagas (ordem por compatibilidade, vazio, erro, sem compatibilidade), candidatura/desistência, 422 de perfil incompleto e sair; dados e handlers do grupo em `e2e/fixtures/candidatoData.ts`
 - Scripts `e2e`, `e2e:docker`, `e2e:shots`, `e2e:publish` (publicação remota no celta via `e2e/publish-remote.sh`) e `e2e:typecheck`
 
 ### Fixed
+- E2E: rede de segurança do mock deixa passar `blob:` (o WebKit roteava a prévia da foto e a bloqueava) e o relógio é instalado 1 min antes de `FIXED_NOW` (o `pauseAt` falhava às vezes com "Cannot fast-forward to the past" sob carga)
 - `WelcomePage` no celular: o botão do topo apontava para a âncora inexistente `#auth` e não levava a lugar nenhum; agora é só "Entrar" e abre `/entrar` (o cadastro segue em "Começar minha jornada")
 - `AuthStepTemplate`: o "Voltar" deixou de ser link sublinhado (seta e texto saíam com sublinhados separados) e virou um botão discreto com ícone de seta (sem borda nem sombra, fundo leve no hover/foco), alvo de 56px
 
