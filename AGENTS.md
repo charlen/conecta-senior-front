@@ -64,6 +64,7 @@ Playwright 1.65.1 com API simulada no próprio Playwright (`page.route` em `http
 - `e2e/fixtures/data.ts`: usuários (candidato completo, candidato vazio, empresa, cadastro pendente), perfis, empresa, vagas com % e candidaturas, candidatos por vaga.
 - `e2e/fixtures/mockApi.ts`: rotas no contrato do backend com estado em memória; `api.on('MÉTODO /rota/:id', handler)` sobrescreve, `api.hold(...)` segura uma resposta, `api.calls`/`api.lastBody(...)` para asserções.
 - `e2e/fixtures/auth.ts`: `loginAs(page, 'candidate' | 'newCandidate' | 'company')` e `tokenFor(user)` (JWT falso com `role`).
+- `e2e/fixtures/forms.ts`: `fillPassword(page, 'Senha', valor)`; use sempre em campos de senha (o WebKit do iPhone mostra o último caractere digitado e o print variava).
 - `e2e/fixtures/shots.ts`: `shot(page, testInfo, 'NN-slug', 'Título em pt-BR')` grava `e2e/shots/<dispositivo>/NN-slug.png` + `.png.title`.
 
 **Adicionar um caso**: crie/edite `e2e/<grupo>.spec.ts`, importe `test`/`expect` de `./fixtures/test`, ajuste dados por `api.state`/`api.on` antes do `page.goto`, espere o estado final com `expect` (nunca `waitForTimeout`) e chame `shot`. Um print por estado relevante.

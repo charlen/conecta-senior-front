@@ -418,6 +418,7 @@ Todas as solicitações foram interpretadas por linguagem natural, traduzidas pa
 **Como foi pedido:** linguagem natural com especificação detalhada (copiar o padrão do titan-tasks-front, Playwright em Docker, API simulada por `page.route`, publicação remota só preparada), em worktree `test/e2e-evidencias`, sem push nem PR.
 **O que foi entregue:**
 - `playwright.config.ts`, `e2e/docker-run.sh`, fixtures `test`/`data`/`mockApi`/`auth`/`shots` documentadas para extensão
-- `e2e/public-auth.spec.ts` com prints numerados 01–27 em desktop e mobile (primeira execução bloqueada: disco do Mac cheio impediu baixar a imagem do Playwright; validar com `npm run e2e:shots`)
+- `e2e/public-auth.spec.ts` com prints numerados 01–27 em desktop e mobile: 28 testes verdes, 27 prints por dispositivo, idênticos byte a byte em 3 execuções seguidas (~40 s com o container aquecido)
+- 2 testes `fixme` com o comportamento do PR #42 (guarda de sessão e volta à tela pedida), para ativar depois do merge
 - `e2e/build-gallery.mjs`, `e2e/publish-remote.sh` (validado com `bash -n`, não executado) e seção "Testes E2E e evidências" no `AGENTS.md`
 
