@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Button } from '../components/atoms/Button'
 import { Spinner } from '../components/atoms/Spinner'
-import { Alerta } from '../components/molecules/Alerta'
 import { CandidateMatchCard } from '../components/organisms/CandidateMatchCard'
+import { RecruiterPageTemplate } from '../components/templates/RecruiterPageTemplate'
 import { companyJobsApi, CandidatesRequestError } from '../services/companyJobsApi'
 import type { JobCandidatesResponse } from '../types/jobCandidates'
+import { modalityLabel } from '../utils/jobLabels'
 
+// Filters run on the client: GET /jobs/:id/candidates accepts min_percent, but its `total`
+// would then be the filtered count, which drives the header count and the empty state.
 const FILTERS = [
   { value: 0, label: 'Todos' },
   { value: 60, label: '60% ou mais' },
@@ -53,26 +56,26 @@ export default function CandidatosVagaPage() {
     [data, minPercent, onlyApplied]
   )
   const jobTitle = data?.job.title || 'Vaga'
-  const jobMeta = [data?.job.location, data?.job.modality].filter(Boolean).join(' · ')
+  const jobMeta = [data?.job.location, modalityLabel(data?.job.modality)].filter(Boolean).join(' · ')
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <main className="max-w-5xl mx-auto py-10 px-4 md:px-10 space-y-8">
-        <Button variant="secondary" onClick={() => (window.location.href = '/minhas-vagas')}>
-          ← Voltar para minhas vagas
-        </Button>
+    <RecruiterPageTemplate current="/minhas-vagas">
+      <div className="space-y-6">
+        <a href="/minhas-vagas" className="text-sm font-semibold text-primary hover:underline focus:outline-none focus:ring-4 focus:ring-primary/30 rounded">
+          ← Minhas vagas
+        </a>
 
-        <header className="bg-white rounded-[2.5rem] border border-slate-200 shadow-[0_10px_40px_-12px_rgba(0,0,0,0.08)] p-8 md:p-10 space-y-3">
-          <p className="text-xl font-semibold text-primary">Candidatos por compatibilidade</p>
-          <h1 className="text-4xl md:text-5xl font-extrabold text-slate-900 break-words">
+        <header className="rounded-2xl border border-slate-200 bg-white p-5 md:p-6 shadow-sm space-y-2">
+          <p className="text-sm font-semibold text-primary">Candidatos por compatibilidade</p>
+          <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900 break-words">
             {data ? jobTitle : loading ? 'Carregando vaga…' : 'Candidatos da vaga'}
           </h1>
-          {jobMeta && <p className="text-xl text-slate-600">{jobMeta}</p>}
+          {jobMeta && <p className="text-base text-slate-600">{jobMeta}</p>}
           {data && data.vector_ready && (
-            <p className="text-2xl text-slate-700" data-testid="candidates-count">{countLabel(data.total)}</p>
+            <p className="text-base font-semibold text-slate-800" data-testid="candidates-count">{countLabel(data.total)}</p>
           )}
           {data && data.vector_ready && (
-            <p className="text-xl font-semibold text-emerald-800" data-testid="applicants-count">
+            <p className="text-base font-semibold text-emerald-800" data-testid="applicants-count">
               {data.applicants_total === 0
                 ? 'Ninguém se candidatou ainda. Abaixo estão os perfis mais compatíveis com a vaga.'
                 : data.applicants_total === 1
@@ -81,69 +84,70 @@ export default function CandidatosVagaPage() {
             </p>
           )}
           {data && data.total > 0 && (
-            <p className="text-lg text-slate-500">
+            <p className="text-sm text-slate-500">
               A compatibilidade compara o texto da vaga com o perfil de cada pessoa. Use como ponto de partida para a conversa.
             </p>
           )}
         </header>
 
         {loading && (
-          <div className="flex items-center justify-center gap-4 py-16 text-xl text-slate-700">
+          <div className="flex items-center justify-center gap-3 py-16 text-base text-slate-700">
             <Spinner /> Buscando os candidatos mais compatíveis…
           </div>
         )}
 
         {!loading && error && (
-          <div className="bg-white rounded-3xl border-2 border-slate-200 p-8 space-y-6">
-            <Alerta tipo="erro" titulo={error.status === 403 ? 'Acesso não permitido' : 'Algo deu errado'}>
-              {error.message}
-            </Alerta>
-            <div className="flex flex-col gap-3 md:flex-row">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
+            <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3">
+              <p className="text-base font-bold text-red-900">{error.status === 403 ? 'Acesso não permitido' : 'Algo deu errado'}</p>
+              <p className="mt-0.5 text-sm text-red-800">{error.message}</p>
+            </div>
+            <div className="flex flex-col gap-3 sm:flex-row">
               {error.status !== 403 && error.status !== 404 && error.status !== 401 && (
-                <Button variant="primary" onClick={() => void load()}>Tentar novamente</Button>
+                <Button size="md" variant="primary" onClick={() => void load()}>Tentar novamente</Button>
               )}
               {error.status === 401 ? (
-                <Button variant="primary" onClick={() => (window.location.href = '/entrar')}>Entrar novamente</Button>
+                <Button size="md" variant="primary" onClick={() => (window.location.href = '/entrar')}>Entrar novamente</Button>
               ) : (
-                <Button variant="secondary" onClick={() => (window.location.href = '/minhas-vagas')}>Ver minhas vagas</Button>
+                <Button size="md" variant="secondary" onClick={() => (window.location.href = '/minhas-vagas')}>Ver minhas vagas</Button>
               )}
             </div>
           </div>
         )}
 
         {!loading && data && !data.vector_ready && (
-          <div className="bg-white rounded-3xl border-2 border-slate-200 p-8 md:p-10 text-center space-y-4">
-            <p className="text-3xl font-bold text-slate-900">Estamos analisando esta vaga</p>
-            <p className="text-xl text-slate-700">
+          <div className="rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center space-y-3">
+            <p className="text-lg font-bold text-slate-900">Estamos analisando esta vaga</p>
+            <p className="mx-auto max-w-md text-base text-slate-600">
               Assim que a análise terminar, mostraremos aqui as pessoas mais compatíveis. Volte em alguns minutos.
             </p>
-            <Button variant="secondary" onClick={() => void load()}>Atualizar</Button>
+            <Button size="md" variant="secondary" onClick={() => void load()}>Atualizar</Button>
           </div>
         )}
 
         {!loading && data && data.vector_ready && data.total === 0 && (
-          <div className="bg-white rounded-3xl border-2 border-slate-200 p-8 md:p-10 text-center space-y-4" data-testid="candidates-empty">
-            <p className="text-3xl font-bold text-slate-900">Ainda não há candidatos para esta vaga</p>
-            <p className="text-xl text-slate-700">
+          <div className="rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center space-y-3" data-testid="candidates-empty">
+            <p className="text-lg font-bold text-slate-900">Ainda não há candidatos para esta vaga</p>
+            <p className="mx-auto max-w-md text-base text-slate-600">
               Quando pessoas com perfil compatível se cadastrarem, elas aparecerão aqui, das mais compatíveis para as menos.
             </p>
-            <Button variant="secondary" onClick={() => (window.location.href = `/vagas/editar/${jobId}`)}>
+            <Button size="md" variant="secondary" onClick={() => (window.location.href = `/vagas/editar/${jobId}`)}>
               Revisar a descrição da vaga
             </Button>
           </div>
         )}
 
         {!loading && data && data.total > 0 && (
-          <section className="space-y-6" aria-label="Lista de candidatos">
-            <div role="group" aria-label="Filtrar por compatibilidade" className="flex flex-wrap items-center gap-3">
-              <span className="text-xl font-semibold text-slate-700">Mostrar:</span>
+          <section className="space-y-4" aria-label="Lista de candidatos">
+            <div role="group" aria-label="Filtrar por compatibilidade" className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-semibold text-slate-700">Mostrar:</span>
               {FILTERS.map(f => (
-                <Button key={f.value} aria-pressed={minPercent === f.value} variant={minPercent === f.value ? 'primary' : 'secondary'}
-                  className="!px-6" onClick={() => setMinPercent(f.value)}>
+                <Button key={f.value} size="md" aria-pressed={minPercent === f.value} variant={minPercent === f.value ? 'primary' : 'secondary'}
+                  onClick={() => setMinPercent(f.value)}>
                   {f.label}
                 </Button>
               ))}
-              <Button aria-pressed={onlyApplied} variant={onlyApplied ? 'primary' : 'secondary'} className="!px-6"
+              <Button size="md" aria-pressed={onlyApplied} variant={onlyApplied ? 'primary' : 'secondary'}
                 onClick={() => setOnlyApplied(v => !v)}>
                 Só quem se candidatou
               </Button>
@@ -152,16 +156,16 @@ export default function CandidatosVagaPage() {
               <CandidateMatchCard key={c.profile_id} candidate={c} jobTitle={jobTitle} position={i + 1} />
             ))}
             {visible.length === 0 && (
-              <div className="bg-white rounded-3xl border-2 border-slate-200 p-8 text-center space-y-4">
-                <p className="text-2xl font-bold text-slate-900">
+              <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center space-y-3">
+                <p className="text-lg font-bold text-slate-900">
                   {onlyApplied ? 'Ninguém se candidatou com esse filtro' : `Nenhum candidato com ${minPercent}% ou mais`}
                 </p>
-                <Button variant="secondary" onClick={() => { setMinPercent(0); setOnlyApplied(false) }}>Mostrar todos</Button>
+                <Button size="md" variant="secondary" onClick={() => { setMinPercent(0); setOnlyApplied(false) }}>Mostrar todos</Button>
               </div>
             )}
           </section>
         )}
-      </main>
-    </div>
+      </div>
+    </RecruiterPageTemplate>
   )
 }

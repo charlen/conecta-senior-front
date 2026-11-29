@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { Button } from '../atoms/Button'
 
 type Props = {
@@ -68,9 +69,11 @@ export function ConfirmModal({
 
   if (!open) return null
 
-  return (
+  // Portal to <body> with a z-index above every sticky header (they use z-40/z-50),
+  // so the dark backdrop covers the whole screen, including on mobile.
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-4"
       onMouseDown={e => {
         if (e.target === e.currentTarget) onCancel()
       }}
@@ -104,6 +107,7 @@ export function ConfirmModal({
           </Button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }

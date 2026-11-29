@@ -21,6 +21,7 @@ test.describe('Páginas públicas', () => {
     await expect(page.getByRole('button', { name: 'Começar minha jornada' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible()
     await expect(page.locator('img[src="/assets/hero.jpg"]')).toHaveJSProperty('complete', true)
+    await expect(page.getByText('Feito com carinho para a geração 60+')).toBeVisible()
     await shot(page, info, '01-landing', 'Página inicial (boas-vindas)')
   })
 

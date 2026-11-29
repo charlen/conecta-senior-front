@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+### Fixed (achados da suíte E2E)
+- Onboarding manual: o passo 7 era um texto provisório; agora o wizard tem 7 passos reais (nome, contato e cidade, experiências, estudos, habilidades, preferências, profissão e sobre você)
+- Onboarding: o nome completo nunca era perguntado e a revisão sempre abria com "Falta seu nome completo"; agora é o passo 1 e a única resposta obrigatória
+- Onboarding: "Tipo de vaga" se perdia na revisão; virou "Tipo de contratação" (`Dropdown`, enum do backend) e `fromWizardDraft` mapeia para `preferences.job_type` (texto livre antigo também: "CLT", "Remoto"); `mergeDraft` passa a preencher `job_type`
+- Onboarding: validação gentil com `ProfileField`/`useFieldError`, UF por `Dropdown`, rótulos em vez de placeholders; "Continuar" só bloqueia nome vazio, telefone inválido e experiência sem cargo
+- Onboarding: experiências deixaram de sair sempre "até hoje"; o passo pergunta início/fim e "Trabalho aqui atualmente", e só isso marca `current`
+- Dados da empresa: site sem protocolo ("www.empresa.com.br") era recusado pelo backend (422); agora `https://` é completado e placeholder/mensagem mostram o formato certo
+- Candidatos da vaga: sem cabeçalho EMPRESAS/Sair, em tamanhos 60+ e com modalidade crua ("presencial"); agora usa `RecruiterPageTemplate`, densidade md e `utils/jobLabels`
+- Landing: "generation 60+" → "geração 60+"; links legais empilhados no celular, sem o "·" solto
+- `JobCard`: tags repetidas ("Remoto" de local e modalidade) aparecem uma vez (`uniqueTags`)
+- `ConfirmModal` ficava atrás do cabeçalho sticky no celular; agora abre em portal com `z-[100]`
+- `ProfileField`: nome acessível "Senha atual(obrigatório)" ganhou o espaço
+- Vitest só coleta `src/**/*.test.ts(x)` (antes pegava `e2e/` e `.e2e-node_modules/` e falhava)
+
 ### Added
 - Testes E2E com Playwright 1.65.1 em Docker e evidências visuais para o titan-gallery: API simulada no próprio Playwright (`e2e/fixtures/mockApi.ts`, contrato do backend, estado em memória), dados fixos (`data.ts`), sessões por papel com JWT falso (`auth.ts`), prints `NN-slug.png` + `.png.title` por dispositivo (`shots.ts`); projetos `desktop` (1440x900) e `mobile` (iPhone 13), relógio, fuso e animações fixos
 - Grupo "público e autenticação" (`e2e/public-auth.spec.ts`): landing, páginas legais, cadastro passo a passo (erros, e-mail já cadastrado, cadastro pendente, código, sucesso candidato/empresa), entrar por código e por senha, Voltar das etapas, roteamento por papel e acesso sem sessão

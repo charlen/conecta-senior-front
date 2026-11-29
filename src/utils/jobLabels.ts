@@ -100,3 +100,18 @@ export function applicantsLabel(n: number): string {
   if (!n) return 'Nenhuma candidatura'
   return n === 1 ? '1 candidatura' : `${n} candidaturas`
 }
+
+/** Drops empty tags and repeats such as location "Remoto" + modality "Remoto" (ignores case and accents). */
+export function uniqueTags(values: (string | null | undefined)[]): string[] {
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const v of values) {
+    const t = v?.trim()
+    if (!t) continue
+    const key = normalize(t)
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(t)
+  }
+  return out
+}

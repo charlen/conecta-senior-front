@@ -155,7 +155,7 @@ test.describe('Minhas vagas (/minhas-vagas)', () => {
 })
 
 test.describe('Dados da empresa (/minha-empresa)', () => {
-  test('ver, erros de validação, erro do servidor e salvar', async ({ page, api }, info) => {
+  test('ver, erros de validação, site completado com https:// e salvar', async ({ page, api }, info) => {
     await page.goto('/minha-empresa')
     await expect(heading(page, 'Dados da empresa')).toBeVisible()
     const section = page.getByTestId('company-section')
@@ -172,27 +172,26 @@ test.describe('Dados da empresa (/minha-empresa)', () => {
     await section.getByRole('button', { name: 'Salvar alterações' }).click()
     await expect(fieldError(page, 'company-company_name')).toHaveText('Informe o nome da empresa.')
     await expect(fieldError(page, 'company-cnpj')).toHaveText('O CNPJ tem 14 números. Confira ou deixe em branco.')
-    await expect(fieldError(page, 'company-website')).toHaveText('Informe um endereço como www.suaempresa.com.br')
+    await expect(fieldError(page, 'company-website')).toHaveText('Informe um endereço como https://suaempresa.com.br')
     await expect(byId(page, 'company-company_name')).toBeFocused()
     expect(api.calls).not.toContain('PUT /companies/me')
     await shot(page, info, '66-minha-empresa-erros', 'Dados da empresa: erros de validação nos campos')
 
-    // The front accepts "www…" (its own hint suggests it) but the backend requires http(s)://.
+    // "www…" (what people type) is completed with https:// when the field loses focus; the backend requires the scheme.
     await byId(page, 'company-company_name').fill('Padaria Bom Dia Ltda')
     await byId(page, 'company-cnpj').fill('12345678000190')
     await expect(byId(page, 'company-cnpj')).toHaveValue('12.345.678/0001-90')
     await byId(page, 'company-website').fill('www.padariabomdia.com.br')
-    await section.getByRole('button', { name: 'Salvar alterações' }).click()
-    await expect(fieldError(page, 'company-website')).toHaveText('O site precisa começar com http:// ou https://, por exemplo https://suaempresa.com.br.')
-    await expect(section.getByRole('alert').filter({ hasText: 'Alguns campos precisam de ajuste.' })).toBeVisible()
-    expect(api.lastBody('PUT /companies/me')).toEqual({ company_name: 'Padaria Bom Dia Ltda', cnpj: '12345678000190', website: 'www.padariabomdia.com.br' })
-    await shot(page, info, '67-minha-empresa-site-sem-protocolo', 'Dados da empresa: servidor recusa site sem http:// (aceito pelo formulário)')
+    await byId(page, 'company-website').blur()
+    await expect(byId(page, 'company-website')).toHaveValue('https://www.padariabomdia.com.br')
+    await expect(fieldError(page, 'company-website')).toHaveCount(0)
+    await shot(page, info, '67-minha-empresa-site-completado', 'Dados da empresa: site digitado sem https:// é completado automaticamente')
 
-    await byId(page, 'company-website').fill('https://padariabomdia.com.br')
     await section.getByRole('button', { name: 'Salvar alterações' }).click()
     await expect(section.getByRole('status').filter({ hasText: 'Dados da empresa salvos' })).toHaveText(/Dados da empresa salvos\./)
     await expect(fieldError(page, 'company-website')).toHaveCount(0)
-    expect(api.lastBody('PUT /companies/me')).toEqual({ company_name: 'Padaria Bom Dia Ltda', cnpj: '12345678000190', website: 'https://padariabomdia.com.br' })
+    expect(api.calls.filter(c => c === 'PUT /companies/me')).toHaveLength(1)
+    expect(api.lastBody('PUT /companies/me')).toEqual({ company_name: 'Padaria Bom Dia Ltda', cnpj: '12345678000190', website: 'https://www.padariabomdia.com.br' })
     expect(api.state.companies[COMPANY_USER_ID].company_name).toBe('Padaria Bom Dia Ltda')
     await shot(page, info, '68-minha-empresa-salva', 'Dados da empresa: alterações salvas')
 
@@ -420,6 +419,10 @@ test.describe('Candidatos da vaga (/vagas/:id/candidatos)', () => {
     await jobsView(page, info).view.getByRole('link', { name: 'Ver candidatos de Atendente de balcão' }).click()
     await expect(page).toHaveURL(new RegExp(`${candidatesUrl(JOB_IDS.atendente)}$`))
     await expect(heading(page, 'Atendente de balcão')).toBeVisible()
+    // Recruiter shell (EMPRESAS bar with Sair) and enum labels from utils/jobLabels.
+    await expect(page.getByRole('banner').getByText('Empresas', { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Sair' })).toBeVisible()
+    await expect(page.getByText('São Paulo - SP · Presencial', { exact: true })).toBeVisible()
     await expect(page.getByTestId('candidates-count')).toHaveText('3 candidatos, do mais compatível para o menos')
     await expect(page.getByTestId('applicants-count')).toHaveText('2 pessoas se candidataram a esta vaga.')
     const cards = candidateCards(page)

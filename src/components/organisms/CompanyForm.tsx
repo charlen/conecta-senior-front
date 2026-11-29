@@ -8,6 +8,7 @@ import {
   COMPANY_FIELD_ORDER,
   firstErrorField,
   maskCNPJ,
+  normalizeWebsite,
   serverFieldErrors,
   validateCompany,
   type CompanyErrors
@@ -47,7 +48,10 @@ export function CompanyForm({ initial, onSaved, submitLabel = 'Salvar dados da e
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     setFormError('')
-    const errs = validateCompany(values)
+    // Completes "www.empresa.com.br" as "https://www.empresa.com.br" (the backend requires the scheme).
+    const website = normalizeWebsite(values.website)
+    if (website !== values.website) setValues(v => ({ ...v, website }))
+    const errs = validateCompany({ ...values, website })
     setErrors(errs)
     if (Object.keys(errs).length) return focusFirst(errs)
     setSaving(true)
@@ -55,7 +59,7 @@ export function CompanyForm({ initial, onSaved, submitLabel = 'Salvar dados da e
       const saved = await companyJobsApi.saveCompany({
         company_name: values.company_name.trim(),
         cnpj: cnpjDigits(values.cnpj),
-        website: values.website.trim()
+        website
       })
       onSaved(saved)
     } catch (err) {
@@ -86,10 +90,10 @@ export function CompanyForm({ initial, onSaved, submitLabel = 'Salvar dados da e
               onChange={e => set('cnpj', maskCNPJ(e.target.value))} className={inputClass(errors.cnpj, 'md')} />
           )}
         </ProfileField>
-        <ProfileField id={fieldId('website')} label="Site" size="md" error={errors.website}>
+        <ProfileField id={fieldId('website')} label="Site" size="md" hint="Se faltar, completamos com https://" error={errors.website}>
           {a => (
-            <input {...a} type="url" inputMode="url" autoComplete="url" placeholder="www.suaempresa.com.br" value={values.website}
-              onChange={e => set('website', e.target.value)} className={inputClass(errors.website, 'md')} />
+            <input {...a} type="url" inputMode="url" autoComplete="url" placeholder="https://suaempresa.com.br" value={values.website}
+              onChange={e => set('website', e.target.value)} onBlur={e => set('website', normalizeWebsite(e.target.value))} className={inputClass(errors.website, 'md')} />
           )}
         </ProfileField>
       </div>

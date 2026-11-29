@@ -17,7 +17,7 @@ function matchTone(percent: number) {
 }
 
 const linkBase =
-  'inline-flex items-center justify-center gap-3 px-6 py-4 text-xl font-semibold rounded-2xl min-h-[56px] shadow-sm transition-all focus:outline-none focus:ring-4 focus:ring-[#2563eb]/30'
+  'inline-flex items-center justify-center gap-2 px-4 py-2 text-base font-semibold rounded-xl min-h-[44px] shadow-sm transition-all focus:outline-none focus:ring-4 focus:ring-[#2563eb]/30'
 
 /** Candidate card on the company side: who they are, how compatible, and how to reach them. */
 export function CandidateMatchCard({ candidate: c, jobTitle, position }: CandidateMatchCardProps) {
@@ -35,67 +35,67 @@ export function CandidateMatchCard({ candidate: c, jobTitle, position }: Candida
   return (
     <article
       aria-labelledby={headingId}
-      className="bg-white rounded-3xl border-2 border-slate-200 shadow-sm p-6 md:p-8 space-y-6"
+      className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 md:p-6 space-y-5"
       data-testid="candidate-card"
     >
-      <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
-        <div className="flex items-center gap-5">
+      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+        <div className="flex items-center gap-4">
           <Avatar src={c.photo_url || null} name={name} size="md" />
           <div className="min-w-0">
-            <p className="text-lg text-slate-500">{position}º mais compatível</p>
+            <p className="text-sm text-slate-500">{position}º mais compatível</p>
             {c.applied && (
-              <p className="mt-1 mb-2 inline-flex items-center gap-2 rounded-full bg-emerald-100 px-4 py-1 text-lg font-semibold text-emerald-900">
+              <p className="mt-1 mb-1 inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-0.5 text-sm font-semibold text-emerald-900">
                 <span aria-hidden="true">✓</span>
                 Candidatou-se{c.applied_at ? ` em ${new Date(c.applied_at).toLocaleDateString('pt-BR')}` : ''}
               </p>
             )}
-            <h2 id={headingId} className="text-2xl md:text-3xl font-bold text-slate-900 break-words">{name}</h2>
-            {c.headline && <p className="text-xl text-slate-700">{c.headline}</p>}
-            {location && <p className="text-xl text-slate-600">{location}</p>}
+            <h2 id={headingId} className="text-xl font-bold text-slate-900 break-words">{name}</h2>
+            {c.headline && <p className="text-base text-slate-700">{c.headline}</p>}
+            {location && <p className="text-sm text-slate-600">{location}</p>}
           </div>
         </div>
         <div
-          className={`shrink-0 self-start rounded-3xl border-2 px-6 py-4 text-center ${tone.box}`}
+          className={`shrink-0 self-start rounded-xl border px-4 py-3 text-center ${tone.box}`}
           aria-label={`${c.percent}% compatível com a vaga`}
         >
-          <p className="text-4xl md:text-5xl font-extrabold leading-none">{c.percent}%</p>
-          <p className="mt-1 text-xl font-semibold">compatível</p>
-          <p className="text-lg">{tone.label}</p>
+          <p className="text-3xl font-extrabold leading-none tabular-nums">{c.percent}%</p>
+          <p className="mt-1 text-sm font-semibold">compatível</p>
+          <p className="text-sm">{tone.label}</p>
         </div>
       </div>
 
-      {c.summary && <p className="text-xl text-slate-700 leading-relaxed">{c.summary}</p>}
+      {c.summary && <p className="text-base text-slate-700 leading-relaxed">{c.summary}</p>}
 
       {c.skills.length > 0 && (
-        <section className="space-y-3">
-          <h3 className="text-xl font-bold text-slate-900">Habilidades</h3>
+        <section className="space-y-2">
+          <h3 className="text-sm font-bold uppercase tracking-wide text-slate-600">Habilidades</h3>
           <ul className="flex flex-wrap gap-2">
             {c.skills.slice(0, MAX_SKILLS).map(skill => (
-              <li key={skill} className="px-4 py-2 rounded-full bg-slate-100 text-lg text-slate-800">{skill}</li>
+              <li key={skill} className="px-3 py-1 rounded-full bg-slate-100 text-sm text-slate-800">{skill}</li>
             ))}
-            {extraSkills > 0 && <li className="px-4 py-2 text-lg text-slate-500">e mais {extraSkills}</li>}
+            {extraSkills > 0 && <li className="px-3 py-1 text-sm text-slate-500">e mais {extraSkills}</li>}
           </ul>
         </section>
       )}
 
       {c.experiences.length > 0 && (
-        <section className="space-y-3">
-          <h3 className="text-xl font-bold text-slate-900">Experiências principais</h3>
-          <ul className="space-y-3">
+        <section className="space-y-2">
+          <h3 className="text-sm font-bold uppercase tracking-wide text-slate-600">Experiências principais</h3>
+          <ul className="space-y-2">
             {c.experiences.map((e, i) => (
-              <li key={`${e.role}-${e.company}-${i}`} className="border-l-4 border-primary/30 pl-4">
-                <p className="text-xl font-semibold text-slate-900">{[e.role, e.company].filter(Boolean).join(' · ')}</p>
-                {e.period && <p className="text-lg text-slate-600">{e.period}</p>}
+              <li key={`${e.role}-${e.company}-${i}`} className="border-l-4 border-primary/30 pl-3">
+                <p className="text-base font-semibold text-slate-900">{[e.role, e.company].filter(Boolean).join(' · ')}</p>
+                {e.period && <p className="text-sm text-slate-600">{e.period}</p>}
               </li>
             ))}
           </ul>
         </section>
       )}
 
-      <section className="space-y-3 border-t-2 border-slate-100 pt-6">
-        <h3 className="text-xl font-bold text-slate-900">Entrar em contato</h3>
+      <section className="space-y-2 border-t border-slate-100 pt-4">
+        <h3 className="text-sm font-bold uppercase tracking-wide text-slate-600">Entrar em contato</h3>
         {mail || tel || whats ? (
-          <div className="flex flex-col gap-3 md:flex-row md:flex-wrap">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             {whats && (
               <a href={whats} target="_blank" rel="noopener noreferrer" className={`${linkBase} bg-[#15803d] text-white hover:brightness-95`}
                 aria-label={`Conversar com ${name} pelo WhatsApp`}>
@@ -116,9 +116,9 @@ export function CandidateMatchCard({ candidate: c, jobTitle, position }: Candida
             )}
           </div>
         ) : (
-          <p className="text-xl text-slate-500">Este candidato ainda não informou um contato.</p>
+          <p className="text-base text-slate-500">Este candidato ainda não informou um contato.</p>
         )}
-        {c.email && <p className="text-lg text-slate-600 break-all">{c.email}</p>}
+        {c.email && <p className="text-sm text-slate-600 break-all">{c.email}</p>}
       </section>
     </article>
   )
