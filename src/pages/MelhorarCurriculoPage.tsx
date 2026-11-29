@@ -1,8 +1,8 @@
 /**
  * "Melhorar meu currículo com IA" (/melhorar-curriculo), the main differentiator.
  * Titan CS-0955 (diagnóstico), CS-0957..0961 (sugestões e decisões), CS-0967 (versões),
- * CS-0979 (consentimento), CS-1027 (revisão "uma de cada vez"). All API calls go through
- * services/aiResumeApi.
+ * CS-0979 (consentimento), CS-1027 (revisão "uma de cada vez"), CS-0968 (?vaga=ID: destacar a
+ * experiência que combina com a vaga). All API calls go through services/aiResumeApi.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from '../components/atoms/Button'
@@ -27,6 +27,8 @@ type CardState = SuggestionCardState
 
 const card = 'rounded-none md:rounded-[2rem] border-0 md:border border-slate-200 bg-white p-6 md:p-10 shadow-none md:shadow-sm'
 const message = (err: unknown) => (err as Error)?.message || 'Algo deu errado. Tente novamente.'
+/** Job the candidate came from ("Destacar minha experiência para esta vaga" on /vagas), CS-0968 */
+const vagaFromUrl = () => new URLSearchParams(window.location.search).get('vaga')?.trim() || null
 
 export default function MelhorarCurriculoPage() {
   const [phase, setPhase] = useState<Phase>('loading')
@@ -57,6 +59,10 @@ export default function MelhorarCurriculoPage() {
   const suggestionsRef = useRef<HTMLHeadingElement>(null)
   /** Came from the voice interview (CS-1050): 'com' = its suggestions are shown, 'sem' = none came along */
   const [fromInterview, setFromInterview] = useState<'com' | 'sem' | null>(null)
+  const [vaga, setVaga] = useState<{ id: string; titulo: string } | null>(() => {
+    const id = vagaFromUrl()
+    return id ? { id, titulo: '' } : null
+  })
 
   const loadDiagnosis = useCallback(async () => {
     try {
@@ -111,6 +117,8 @@ export default function MelhorarCurriculoPage() {
     setPhase('ready')
     takeInterviewSuggestions()
     profileApi.getMine().then(r => setExperiences(r.profile.experiences)).catch(() => undefined)
+    const vagaId = vagaFromUrl()
+    if (vagaId) void aiResumeApi.jobTitle(vagaId).then(titulo => setVaga(v => (v && v.id === vagaId ? { ...v, titulo } : v)))
     await Promise.all([loadDiagnosis(), loadVersions()])
   }, [loadDiagnosis, loadVersions, takeInterviewSuggestions])
 
@@ -158,7 +166,7 @@ export default function MelhorarCurriculoPage() {
     setGenError(null)
     setUpdated(null)
     try {
-      const s = await aiResumeApi.generate()
+      const s = await aiResumeApi.generate(undefined, vaga?.id)
       setSession(s)
       setCards(Object.fromEntries(s.sugestoes.map(x => [x.id, { status: 'pendente', busy: false, error: null } as CardState])))
       setGen('done')
@@ -171,6 +179,8 @@ export default function MelhorarCurriculoPage() {
       }
       setGen(err instanceof AiResumeError && err.kind === 'ai_unavailable' ? 'unavailable' : 'error')
       setGenError(message(err))
+      // unknown/closed job: the next try is for the whole résumé
+      if (err instanceof AiResumeError && err.status === 404) setVaga(null)
     }
   }
 
@@ -292,6 +302,18 @@ export default function MelhorarCurriculoPage() {
                 Sugestões para o seu currículo
               </h2>
 
+              {vaga && (
+                <div className="mt-4 rounded-2xl border-2 border-[#2563eb] bg-blue-50 p-5">
+                  <p className="text-xl leading-relaxed text-slate-900">
+                    <strong>Sugestões para a vaga{vaga.titulo ? ` “${vaga.titulo}”` : ' que você escolheu'}.</strong> A IA vai sugerir colocar primeiro
+                    as suas experiências mais recentes e as que mais combinam com ela. Nenhuma experiência sai do seu currículo.
+                  </p>
+                  <a href="/melhorar-curriculo" className="mt-2 inline-flex min-h-[48px] items-center text-xl font-semibold text-[#1d4ed8] underline underline-offset-4">
+                    Ver sugestões para o currículo todo
+                  </a>
+                </div>
+              )}
+
               {fromInterview && (
                 <p className="mt-4 rounded-2xl border-2 border-[#2563eb] bg-blue-50 p-5 text-xl leading-relaxed text-slate-900">
                   {fromInterview === 'com'
@@ -337,7 +359,7 @@ export default function MelhorarCurriculoPage() {
 
               {gen !== 'loading' && gen !== 'done' && (
                 <Button variant="primary" className="mt-6 w-full md:w-auto" onClick={generate}>
-                  {gen === 'idle' ? 'Gerar sugestões' : 'Tentar de novo'}
+                  {gen === 'idle' ? (vaga ? 'Gerar sugestões para esta vaga' : 'Gerar sugestões') : 'Tentar de novo'}
                 </Button>
               )}
 

@@ -5,6 +5,7 @@ import { JobCard } from '../molecules/JobCard'
 import { ProfileField, inputClass } from '../molecules/ProfileField'
 import { SkillsInput } from '../molecules/SkillsInput'
 import { StepProgress } from '../molecules/StepProgress'
+import { AgeBiasNotice } from './AgeBiasNotice'
 import { CompanyApiError } from '../../services/companyJobsApi'
 import type { JobField, JobInput, JobStatus, JobType } from '../../types/companyJob'
 import type { MatchedJob } from '../../types/job'
@@ -405,6 +406,10 @@ export function JobForm({
             </div>
           )}
         </ProfileField>
+        <AgeBiasNotice fields={[
+          { key: 'title', label: 'Título', value: values.title, onChange: v => set('title', v) },
+          { key: 'description', label: 'Descrição da vaga', value: values.description, onChange: v => set('description', v) }
+        ]} />
       </>
     ),
     requisitos: (

@@ -30,6 +30,7 @@ import EditarVagaPage from './pages/EditarVagaPage'
 import CandidatosVagaPage from './pages/CandidatosVagaPage'
 import PrivacidadePage from './pages/PrivacidadePage'
 import TermosPage from './pages/TermosPage'
+import GuiaLinguagemPage from './pages/GuiaLinguagemPage'
 import MinhaEmpresaPage from './pages/MinhaEmpresaPage'
 import MelhorarCurriculoPage from './pages/MelhorarCurriculoPage'
 import AdminApp from './pages/admin/AdminApp'
@@ -64,6 +65,9 @@ function AppRoutes() {
   }
   if (path === '/termos') {
     return <TermosPage />
+  }
+  if (path === '/guia-linguagem') {
+    return <GuiaLinguagemPage />
   }
 
   // Logged-in users stay in their role's area (company ≠ candidate)

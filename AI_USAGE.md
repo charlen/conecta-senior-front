@@ -557,3 +557,14 @@ Comentários do usuário nos prints, repassados como tarefas com critérios: cam
 - `services/voiceApi.ts` (+ vitest), `VozPage` usando o serviço, aviso de login com volta para a voz (`afterLoginPath`), `keepPageOnSessionExpiry` em `utils/session.ts`
 - O nome do arquivo segue o formato (`fala.webm`, ou `fala.mp4` no Safari) para o backend reconhecer o áudio pela extensão também
 - E2E: mock `/voice/transcribe` e `/voice/talk` em `fixtures/mockApi.ts`; casos de voz reescritos e novos; prints novos 39b (sem sessão) e 39c (transcrição); nenhum print existente mudou
+
+---
+
+## 2026-11-29 Etarismo: experiência recente e guia de linguagem (Claude Code)
+
+**O que foi pedido:** CS-0968 (destacar experiência recente e relevante para a vaga, como sugestão do assistente) e CS-0969 (guia de linguagem sem viés de idade: página pública e aviso no formulário de vaga).
+**Como foi pedido:** linguagem natural pelo agente orquestrador, branch `feat/etarismo-guia`, sem merge/publicação.
+**O que foi entregue:**
+- Link no cartão da vaga, `?vaga=` em `/melhorar-curriculo`, cartão de ordem com Subir/Descer, `/guia-linguagem`, `AgeBiasNotice` no `JobForm`
+- Orientações do guia rascunhadas com Ollama local (qwen3.5:9b) e revisadas à mão; exemplos vêm da lista do backend
+- Vitest (`languageGuideApi`, `aiResumeApi`), E2E completo verde (172), prints h01–h07

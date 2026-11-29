@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Added (CS-0968 e CS-0969: etarismo)
+- Cartão de vaga (candidato): link “Destacar minha experiência para esta vaga” → `/melhorar-curriculo?vaga=ID`; a tela mostra a vaga (título via `GET /jobs/:id`) e manda `vaga_id` em `POST /profiles/me/ai/sugestoes`; 404 `job_not_found` avisa e volta para o currículo todo
+- Sugestão “Ordem das experiências” (campo `experiences_order`): antes/depois em listas numeradas com marca “subiu”; “Mudar a ordem” com botões Subir/Descer (sem digitar, nada pode sair)
+- Página pública `/guia-linguagem` (empresas e candidatos): orientações e exemplos “em vez de / prefira” da lista curada do backend (`GET /guia-linguagem`), com carregando e erro
+- Nova/editar vaga: `AgeBiasNotice`, aviso não bloqueante (`POST /jobs/lint-linguagem`, 700 ms após parar de digitar) com termo, porquê, alternativas e “Trocar por …”; se a verificação falhar, nada aparece
+- E2E `e2e/etarismo.spec.ts` (prints h01–h07); mock padrão de `GET /guia-linguagem` e `POST /jobs/lint-linguagem` (sem achados) em `fixtures/mockApi.ts`; prints 50, 53–57 e 90 mudaram (link no cartão)
+
 ### Fixed (CS-1029: voz do onboarding dava 405 em produção)
 - `/comecar/voz` chamava `/api/stt` e `/api/talk` no domínio do front (o nginx não tem proxy: 405). Agora tudo passa por `services/voiceApi.ts`: `transcribe(blob)` → `POST ${API_URL}/voice/transcribe` em `multipart/form-data` (campo `audio`, arquivo `fala.webm`/`fala.mp4` com o tipo real da gravação) e `talk(prompt)` → `POST ${API_URL}/voice/talk` (JSON `{prompt}`), com `Authorization: Bearer`
 - Erros viram `VoiceError` com mensagem própria em pt-BR: 401 sessão expirada (fica na tela, apaga o token e oferece "Entrar na minha conta"), 413 gravação longa demais, 400 gravação ilegível, 500/502/503/504 serviço de voz indisponível, falha de rede, transcrição vazia; outro código mostra o número do erro

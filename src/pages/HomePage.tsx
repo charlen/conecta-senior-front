@@ -193,6 +193,7 @@ export function HomePage() {
                 key={j.id}
                 job={j}
                 busy={busyJobId === j.id}
+                highlightLink={role !== 'company'}
                 onApply={job => setPendingApply({ job, action: 'apply' })}
                 onWithdraw={job => setPendingApply({ job, action: 'withdraw' })}
               />
