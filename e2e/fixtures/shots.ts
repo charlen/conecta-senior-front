@@ -10,12 +10,14 @@
  * - Name: `NN-slug` (two digits, lowercase ASCII slug with hyphens). The gallery sorts by
  *   name, so the number is the position in the journey. Ranges per spec file:
  *     01–29 public-auth.spec.ts · 30–59 candidate (onboarding, perfil, vagas) · 60–89 recruiter ·
- *     90–99 ia-curriculo.spec.ts · e01–e99 entrevista.spec.ts (with 01–99 taken, a new group
+ *     90–99 ia-curriculo.spec.ts · a01–a99 admin.spec.ts (painel /admin) · e01–e99 entrevista.spec.ts (with 01–99 taken, a new group
  *     gets a letter before the number: `e01-...` sorts after every numbered print).
  *   Names must be unique across ALL specs (the second writer fails the test). With a range
  *   full, a new screen goes after an existing one with a letter: `94b-...` sorts right after
  *   `94-...` and leaves the approved names (and their gallery history) untouched.
  * - Title: what a reviewer reads in the gallery, in pt-BR with accents.
+ * - `{ change: '...' }` also writes `<name>.png.change`: 1–2 pt-BR sentences on what is new in
+ *   this screen (the gallery shows it as the change note of a new or changed print).
  * - Before calling `shot`, wait for the final state with an `expect(...)` (never a sleep):
  *   `shot` only waits for fonts/images and hides the caret; it can't know about your data.
  * - Default is full page; pass `{ fullPage: false }` for the viewport only (e.g. modals), or
@@ -30,7 +32,7 @@ import path from 'node:path'
 
 const NAME = /^[a-z]?\d{2}[a-z]?-[a-z0-9]+(-[a-z0-9]+)*$/
 
-export async function shot(page: Page, testInfo: TestInfo, name: string, title: string, opts: { fullPage?: boolean; element?: Locator; keepScroll?: boolean } = {}) {
+export async function shot(page: Page, testInfo: TestInfo, name: string, title: string, opts: { fullPage?: boolean; element?: Locator; keepScroll?: boolean; change?: string } = {}) {
   if (!NAME.test(name)) throw new Error(`shot name "${name}" must look like "03-cadastro-email"`)
   const dir = path.join('e2e', 'shots', testInfo.project.name)
   const file = path.join(dir, `${name}.png`)
@@ -65,5 +67,6 @@ export async function shot(page: Page, testInfo: TestInfo, name: string, title: 
   }
   else await page.screenshot({ path: file, fullPage: opts.fullPage ?? true, animations: 'disabled', caret: 'hide' })
   writeFileSync(`${file}.title`, `${title}\n`)
+  if (opts.change) writeFileSync(`${file}.change`, `${opts.change}\n`)
   await testInfo.attach(name, { path: file, contentType: 'image/png' })
 }

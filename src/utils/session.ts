@@ -22,7 +22,7 @@ export function sessionExpiredFromUrl(search: string = window.location.search): 
 }
 
 /** Errors the API auth middleware returns for a missing/invalid session token. */
-const SESSION_ERRORS = new Set(['missing token', 'invalid token format', 'invalid token', 'invalid claims'])
+const SESSION_ERRORS = new Set(['missing token', 'invalid token format', 'invalid token', 'invalid claims', 'invalid_token'])
 
 /** Requests whose 401 the caller handles on its own screen (see keepPageOnSessionExpiry). */
 const keepPage = new WeakSet<RequestInit>()
