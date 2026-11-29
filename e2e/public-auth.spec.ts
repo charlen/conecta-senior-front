@@ -14,6 +14,18 @@ const stepLabel = (page: Page, current: number, total: number) => page.getByText
 const backButton = (page: Page, name = 'Voltar') => page.getByRole('navigation', { name: 'Navegação da etapa' }).getByRole('button', { name })
 const fieldError = (page: Page, id: string) => page.locator(`#${id}-error`)
 
+/** CS-1023: one code field, as wide as the submit button, numeric keyboard and OS autofill. */
+async function expectFullWidthCodeField(page: Page, submit: string) {
+  const field = page.getByLabel('Código de 6 números')
+  await expect(page.locator('form input')).toHaveCount(1)
+  await expect(field).toHaveAttribute('inputmode', 'numeric')
+  await expect(field).toHaveAttribute('autocomplete', 'one-time-code')
+  await expect(field).toHaveAccessibleDescription(/Está no e-mail que enviamos/)
+  const [f, b] = await Promise.all([field.boundingBox(), page.getByRole('button', { name: submit, exact: true }).boundingBox()])
+  expect(Math.round(f!.width)).toBe(Math.round(b!.width))
+  expect(Math.round(f!.x)).toBe(Math.round(b!.x))
+}
+
 test.describe('Páginas públicas', () => {
   test('landing com chamada para começar', async ({ page }, info) => {
     await page.goto('/')
@@ -132,6 +144,7 @@ test.describe('Cadastro (/cadastro)', () => {
     await page.getByRole('button', { name: 'Continuar' }).click()
 
     await expect(page.getByText('Você já tinha começado o cadastro com este e-mail. Enviamos um novo código para terminar.')).toBeVisible()
+    await expectFullWidthCodeField(page, 'Confirmar e entrar')
     await shot(page, info, '15-cadastro-pendente', 'Cadastro: cadastro já iniciado recebe novo código')
   })
 
@@ -179,6 +192,7 @@ test.describe('Entrar (/entrar)', () => {
     await page.getByRole('button', { name: 'Receber código por e-mail' }).click()
     await expect(heading(page, 'Digite o código que enviamos')).toBeVisible()
     await expect(stepLabel(page, 2, 2)).toBeVisible()
+    await expectFullWidthCodeField(page, 'Entrar')
     await shot(page, info, '20-entrar-codigo', 'Entrar, passo 2 de 2: código enviado por e-mail')
 
     await backButton(page).click()
@@ -186,7 +200,9 @@ test.describe('Entrar (/entrar)', () => {
     await expect(page.getByLabel('E-mail')).toHaveValue(candidate.email)
     await page.getByRole('button', { name: 'Receber código por e-mail' }).click()
 
-    await page.getByLabel('Código de 6 números').fill(VALID_CODE)
+    // Pasting the code as it comes in some e-mails ("123 456" / "123-456") keeps only the digits.
+    await page.getByLabel('Código de 6 números').fill(`${VALID_CODE.slice(0, 3)} - ${VALID_CODE.slice(3)}`)
+    await expect(page.getByLabel('Código de 6 números')).toHaveValue(VALID_CODE)
     await page.getByRole('button', { name: 'Entrar', exact: true }).click()
     await expect(page).toHaveURL(/\/vagas$/)
     await expect(page.getByText('Contador(a) consultor(a)')).toBeVisible()
