@@ -148,7 +148,8 @@ const routes: Default[] = [
     if (denied) return denied
     const profile = req.body as CandidateProfile
     state.profiles[req.user!.id] = profile
-    return { body: profileResponse(req.user!, profile, profileIdOf(req.user!.id)) }
+    // CS-1076: the backend recalculates the matching vector during the save (false = pending, retried later)
+    return { body: { ...profileResponse(req.user!, profile, profileIdOf(req.user!.id)), matching_updated: true } }
   }],
   ['POST /profiles/me/photo/upload-url', req => needRole(req, 'candidate') ?? { body: { upload_url: `${API}/upload/photo`, key: 'photos/e2e.jpg' } }],
   ['PUT /profiles/me/photo', req => needRole(req, 'candidate') ?? { body: { photo_version: 1, photo_url: '' } }],
@@ -179,14 +180,29 @@ const routes: Default[] = [
       return err(422, 'Complete seu perfil antes de se candidatar. As empresas precisam dessas informações para entrar em contato.', { missing })
     }
     job.applied = true
-    return { body: { applied: true, applied_at: FIXED_NOW.toISOString() } }
+    job.applied_at ??= FIXED_NOW.toISOString()
+    return { body: { applied: true, applied_at: job.applied_at } }
   }],
   ['DELETE /jobs/:id/apply', (req, { state }) => {
     const denied = needRole(req, 'candidate')
     if (denied) return denied
     const job = state.matchedJobs.find(j => j.id === req.params.id)
-    if (job) job.applied = false
+    if (job) {
+      job.applied = false
+      delete job.applied_at
+    }
     return { body: { applied: false } }
+  }],
+  // CS-1070: GET /applications/me = the applied jobs of state.matchedJobs (any status), newest first
+  ['GET /applications/me', (req, { state }) => {
+    const denied = needRole(req, 'candidate')
+    if (denied) return denied
+    const applications = state.matchedJobs
+      .filter(j => j.applied)
+      .map(j => ({ job_id: j.id, title: j.title, company: j.company, location: j.location, modality: j.modality,
+        job_type: j.job_type ?? '', job_status: j.status || 'open', applied_at: j.applied_at ?? FIXED_NOW.toISOString() }))
+      .sort((a, b) => b.applied_at.localeCompare(a.applied_at))
+    return { body: { applications } }
   }],
 
   // ---- company (company_handler.go, job_handler.go, job_candidates_handler.go) ----

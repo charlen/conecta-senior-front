@@ -34,7 +34,7 @@ test.describe('Páginas públicas', () => {
     await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible()
     await expect(page.locator('img[src="/assets/hero.jpg"]')).toHaveJSProperty('complete', true)
     await expect(page.getByText('Feito com carinho para a geração 60+')).toBeVisible()
-    await shot(page, info, '01-landing', 'Página inicial (boas-vindas)')
+    await shot(page, info, '01-landing', 'Página inicial (boas-vindas)', { change: 'Rodapé ganhou o link "Ajuda", para a nova página de perguntas frequentes.' })
   })
 
   test('política de privacidade e termos de uso', async ({ page }, info) => {
@@ -45,7 +45,7 @@ test.describe('Páginas públicas', () => {
     // Each heading has its own id, the target of its Sumário link.
     await expect(page.getByRole('heading', { level: 2, name: '9. Seus direitos' })).toHaveAttribute('id', 'seus-direitos')
     await expect(page.getByRole('button', { name: 'Voltar ao topo' })).toHaveCount(0)
-    await shot(page, info, '02-privacidade', 'Política de Privacidade: Sumário com link para cada parte')
+    await shot(page, info, '02-privacidade', 'Política de Privacidade: Sumário com link para cada parte', { change: 'Rodapé ganhou o link "Ajuda", para a nova página de perguntas frequentes.' })
 
     // Sumário link → heading; "Voltar ao topo" appears and works from the keyboard.
     await sumario.getByRole('link', { name: 'Seus direitos' }).click()
@@ -230,7 +230,7 @@ test.describe('Entrar (/entrar)', () => {
     await expect(page.getByText('Contador(a) consultor(a)')).toBeVisible()
     await expect(page.getByText('Vagas ordenadas da mais compatível para a menos compatível com o seu perfil.')).toBeVisible()
     expect(api.calls).toEqual(expect.arrayContaining(['GET /profiles/me', 'GET /match/me']))
-    await shot(page, info, '21-entrar-sucesso-candidato', 'Entrar: candidato vai para as vagas compatíveis')
+    await shot(page, info, '21-entrar-sucesso-candidato', 'Entrar: candidato vai para as vagas compatíveis', { change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Meu perfil, Ajuda).' })
   })
 
   test('com senha: erro de credencial e empresa vai para /minhas-vagas', async ({ page }, info) => {

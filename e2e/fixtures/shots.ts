@@ -10,7 +10,7 @@
  * - Name: `NN-slug` (two digits, lowercase ASCII slug with hyphens). The gallery sorts by
  *   name, so the number is the position in the journey. Ranges per spec file:
  *     01–29 public-auth.spec.ts · 30–59 candidate (onboarding, perfil, vagas) · 60–89 recruiter ·
- *     90–99 ia-curriculo.spec.ts · a01–a99 admin.spec.ts (painel /admin) · e01–e99 entrevista.spec.ts (with 01–99 taken, a new group
+ *     90–99 ia-curriculo.spec.ts · a01–a99 admin.spec.ts (painel /admin) · e01–e99 entrevista.spec.ts · d01–d99 candidato-ajuda.spec.ts (with 01–99 taken, a new group
  *     gets a letter before the number: `e01-...` sorts after every numbered print).
  *   Names must be unique across ALL specs (the second writer fails the test). With a range
  *   full, a new screen goes after an existing one with a letter: `94b-...` sorts right after

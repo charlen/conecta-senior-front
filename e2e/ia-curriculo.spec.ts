@@ -38,7 +38,7 @@ test.describe('Melhorar meu currículo com IA', () => {
     const cta = page.getByRole('region', { name: 'Melhore seu currículo com ajuda da IA' })
     await expect(cta).toBeVisible()
     await expect(page.getByText('Vagas ordenadas da mais compatível')).toBeVisible()
-    await shot(page, info, '90-ia-entrada-vagas', 'IA no currículo: cartão "Melhore seu currículo com ajuda da IA" no painel de vagas')
+    await shot(page, info, '90-ia-entrada-vagas', 'IA no currículo: cartão "Melhore seu currículo com ajuda da IA" no painel de vagas', { change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Meu perfil, Ajuda).' })
 
     await page.goto('/meu-perfil')
     await expect(cta).toBeVisible()

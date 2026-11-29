@@ -557,3 +557,12 @@ Comentários do usuário nos prints, repassados como tarefas com critérios: cam
 - `services/voiceApi.ts` (+ vitest), `VozPage` usando o serviço, aviso de login com volta para a voz (`afterLoginPath`), `keepPageOnSessionExpiry` em `utils/session.ts`
 - O nome do arquivo segue o formato (`fala.webm`, ou `fala.mp4` no Safari) para o backend reconhecer o áudio pela extensão também
 - E2E: mock `/voice/transcribe` e `/voice/talk` em `fixtures/mockApi.ts`; casos de voz reescritos e novos; prints novos 39b (sem sessão) e 39c (transcrição); nenhum print existente mudou
+
+## 2026-11-29 Ajuda, minhas candidaturas e vagas sugeridas após salvar o perfil (Claude Code)
+
+**O que foi pedido:** tarefas CS-1075 (página de ajuda), CS-1070 (minhas candidaturas) e CS-1076 (salvar o perfil atualiza as vagas sugeridas).
+**Como foi pedido:** linguagem natural pelo agente orquestrador, branch `feat/candidato-ajuda-candidaturas`, sem merge/PR; `.change` nos prints novos e alterados.
+**O que foi entregue:**
+- `AjudaPage` + `content/ajuda.ts`, `MinhasCandidaturasPage`, `CandidateHeader`, `utils/applicationStatus.ts` (+ vitest), aviso de vagas atualizadas no `ProfileReviewFlow`
+- E2E `candidato-ajuda.spec.ts` (prints d01–d07), mock `GET /applications/me` e `matching_updated` no `PUT /profiles/me`
+---

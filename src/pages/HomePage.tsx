@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Button } from '../components/atoms/Button'
 import { Input } from '../components/atoms/Input'
 import { Heading } from '../components/atoms/Heading'
+import { CandidateHeader } from '../components/organisms/CandidateHeader'
 import { ConfirmModal } from '../components/molecules/ConfirmModal'
 import { JobCard } from '../components/molecules/JobCard'
 import { Avatar } from '../components/atoms/Avatar'
@@ -20,8 +21,7 @@ export function HomePage() {
   const [matchingAvailable, setMatchingAvailable] = useState(true)
   const [jobsLoading, setJobsLoading] = useState(true)
   const [jobsError, setJobsError] = useState<string | null>(null)
-  const { logout, token, role } = useAuth()
-  const [confirmOpen, setConfirmOpen] = useState(false)
+  const { token, role } = useAuth()
   const [pendingApply, setPendingApply] = useState<{ job: MatchedJob; action: 'apply' | 'withdraw' } | null>(null)
   const [busyJobId, setBusyJobId] = useState<string | null>(null)
   const [applyFeedback, setApplyFeedback] = useState<{ tone: 'sucesso' | 'erro'; text: string; completeProfile?: boolean } | null>(null)
@@ -49,11 +49,6 @@ export function HomePage() {
       setBusyJobId(null)
     }
   }
-
-  const handleLogout = () => logout()
-
-  const openConfirm = () => setConfirmOpen(true)
-  const closeConfirm = () => setConfirmOpen(false)
 
   useEffect(() => {
     if (!token) return
@@ -111,15 +106,7 @@ export function HomePage() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-          <Heading className="text-2xl">Conecta Sênior</Heading>
-          <div className="flex gap-3">
-            {role === 'company' && <Button variant="secondary" onClick={() => window.location.href = '/minhas-vagas'}>Minhas vagas</Button>}
-            <Button variant="primary" onClick={openConfirm}>Sair</Button>
-          </div>
-        </div>
-      </header>
+      <CandidateHeader current="/vagas" />
 
       <main className="max-w-7xl mx-auto px-6 py-10 grid md:grid-cols-3 gap-8">
         <aside id="perfil" className="md:col-span-1 space-y-6">
@@ -215,13 +202,6 @@ export function HomePage() {
         cancelLabel={pendingApply?.action === 'withdraw' ? 'Não, manter' : 'Agora não'}
         onConfirm={confirmApply}
         onCancel={() => setPendingApply(null)}
-      />
-      <ConfirmModal
-        open={confirmOpen}
-        title="Sair"
-        message="Tem certeza que deseja sair?"
-        onConfirm={handleLogout}
-        onCancel={closeConfirm}
       />
     </div>
   )

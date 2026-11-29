@@ -30,6 +30,8 @@ import EditarVagaPage from './pages/EditarVagaPage'
 import CandidatosVagaPage from './pages/CandidatosVagaPage'
 import PrivacidadePage from './pages/PrivacidadePage'
 import TermosPage from './pages/TermosPage'
+import AjudaPage from './pages/AjudaPage'
+import MinhasCandidaturasPage from './pages/MinhasCandidaturasPage'
 import MinhaEmpresaPage from './pages/MinhaEmpresaPage'
 import MelhorarCurriculoPage from './pages/MelhorarCurriculoPage'
 import BuscarCandidatosPage from './pages/BuscarCandidatosPage'
@@ -61,12 +63,15 @@ function AppRoutes() {
   const path = window.location.pathname
   const { isAuthenticated, role } = useAuth()
 
-  // Legal pages are public for everyone, logged in or not
+  // Legal pages and help are public for everyone, logged in or not
   if (path === '/privacidade') {
     return <PrivacidadePage />
   }
   if (path === '/termos') {
     return <TermosPage />
+  }
+  if (path === '/ajuda') {
+    return <AjudaPage />
   }
 
   // Logged-in users stay in their role's area (company ≠ candidate)
@@ -128,6 +133,9 @@ function AppRoutes() {
   }
   if (path === '/meu-perfil') {
     return <PerfilPage />
+  }
+  if (path === '/minhas-candidaturas') {
+    return <MinhasCandidaturasPage />
   }
   if (path === '/melhorar-curriculo') {
     return <MelhorarCurriculoPage />
