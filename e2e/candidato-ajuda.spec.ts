@@ -146,7 +146,7 @@ test.describe('Minhas candidaturas (/minhas-candidaturas)', () => {
   test('empresa não acessa', async ({ page }) => {
     await loginAs(page, 'company')
     await page.goto('/minhas-candidaturas')
-    await expect(page).toHaveURL(/\/minhas-vagas$/)
+    await expect(page).toHaveURL(/\/empresa\/painel$/)
   })
 
   test('sem login vai para entrar e volta', async ({ page }) => {
