@@ -32,6 +32,7 @@ import PrivacidadePage from './pages/PrivacidadePage'
 import TermosPage from './pages/TermosPage'
 import AjudaPage from './pages/AjudaPage'
 import MinhasCandidaturasPage from './pages/MinhasCandidaturasPage'
+import GuiaLinguagemPage from './pages/GuiaLinguagemPage'
 import MinhaEmpresaPage from './pages/MinhaEmpresaPage'
 import EmpresaPainelPage from './pages/EmpresaPainelPage'
 import MelhorarCurriculoPage from './pages/MelhorarCurriculoPage'
@@ -73,6 +74,9 @@ function AppRoutes() {
   }
   if (path === '/ajuda') {
     return <AjudaPage />
+  }
+  if (path === '/guia-linguagem') {
+    return <GuiaLinguagemPage />
   }
 
   // Logged-in users stay in their role's area (company ≠ candidate)

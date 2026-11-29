@@ -635,7 +635,7 @@ test.describe('Vagas (/vagas)', () => {
     await expect(jobCard(page, 'Consultora de atendimento').getByText('Remoto', { exact: true })).toHaveCount(1)
     await expect(page.getByRole('heading', { level: 2, name: 'Maria Aparecida Souza' })).toBeVisible()
     expect(api.calls).toContain('GET /match/me')
-    await shot(page, info, '50-vagas-lista', 'Vagas: ordenadas da mais para a menos compatível', { change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda).' })
+    await shot(page, info, '50-vagas-lista', 'Vagas: ordenadas da mais para a menos compatível', { change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda). Os cartões de vaga ganharam o link “Destacar minha experiência para esta vaga” (ajuda da IA focada na vaga, CS-0968).' })
   })
 
   test('nenhuma vaga aberta', async ({ page, api }, info) => {
@@ -662,7 +662,7 @@ test.describe('Vagas (/vagas)', () => {
     await expect(page.getByRole('heading', { name: 'Quer saber quais vagas combinam com você?' })).toBeVisible()
     await expect(page.locator('article h3')).toHaveText(['Atendente de balcão', 'Auxiliar administrativo', 'Consultora de atendimento', 'Contador(a) consultor(a)'])
     await expect(page.getByText('compatível com você')).toHaveCount(0)
-    await shot(page, info, '53-vagas-sem-compatibilidade', 'Vagas: perfil incompleto, sem percentual de compatibilidade', { change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda).' })
+    await shot(page, info, '53-vagas-sem-compatibilidade', 'Vagas: perfil incompleto, sem percentual de compatibilidade', { change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda). Os cartões de vaga ganharam o link “Destacar minha experiência para esta vaga” (ajuda da IA focada na vaga, CS-0968).' })
 
     await page.getByRole('button', { name: 'Completar meu perfil' }).click()
     await expect(page).toHaveURL(/\/meu-perfil$/)
@@ -678,19 +678,19 @@ test.describe('Candidatura', () => {
     await expect(dialog(page).getByRole('heading', { name: 'Candidatar-se a esta vaga?' })).toBeVisible()
     await expect(dialog(page)).toContainText('Padaria Bom Dia vai ver seu perfil, com seu nome, telefone e e-mail, para entrar em contato sobre "Auxiliar administrativo".')
     expect(api.calls).not.toContain(`POST /jobs/${JOB_IDS.auxiliar}/apply`)
-    await shot(page, info, '54-candidatura-confirmar', 'Candidatura: confirmação antes de enviar', { fullPage: false, change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda).' })
+    await shot(page, info, '54-candidatura-confirmar', 'Candidatura: confirmação antes de enviar', { fullPage: false, change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda). Os cartões de vaga ganharam o link “Destacar minha experiência para esta vaga” (ajuda da IA focada na vaga, CS-0968).' })
 
     await dialog(page).getByRole('button', { name: 'Sim, quero me candidatar' }).click()
     await expect(page.getByText('Pronto! Sua candidatura para "Auxiliar administrativo" foi enviada. A empresa já pode ver seu perfil.')).toBeVisible()
     await expect(auxiliar.getByText('Você se candidatou a esta vaga')).toBeVisible()
     expect(api.calls).toContain(`POST /jobs/${JOB_IDS.auxiliar}/apply`)
-    await shot(page, info, '55-candidatura-enviada', 'Candidatura enviada: vaga marcada como candidatada', { change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda).' })
+    await shot(page, info, '55-candidatura-enviada', 'Candidatura enviada: vaga marcada como candidatada', { change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda). Os cartões de vaga ganharam o link “Destacar minha experiência para esta vaga” (ajuda da IA focada na vaga, CS-0968).' })
 
     const contador = jobCard(page, 'Contador(a) consultor(a)')
     await contador.getByRole('button', { name: 'Desistir da candidatura' }).click()
     await expect(dialog(page).getByRole('heading', { name: 'Desistir desta candidatura?' })).toBeVisible()
     await expect(dialog(page).getByRole('button', { name: 'Não, manter' })).toBeFocused()
-    await shot(page, info, '56-candidatura-desistir-confirmar', 'Desistir da candidatura: confirmação (ação destrutiva)', { fullPage: false, change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda).' })
+    await shot(page, info, '56-candidatura-desistir-confirmar', 'Desistir da candidatura: confirmação (ação destrutiva)', { fullPage: false, change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda). Os cartões de vaga ganharam o link “Destacar minha experiência para esta vaga” (ajuda da IA focada na vaga, CS-0968).' })
 
     await dialog(page).getByRole('button', { name: 'Sim, desistir' }).click()
     await expect(page.getByText('Sua candidatura para "Contador(a) consultor(a)" foi cancelada.')).toBeVisible()
@@ -728,7 +728,7 @@ test.describe('Candidatura', () => {
     await dialog(page).getByRole('button', { name: 'Sim, quero me candidatar' }).click()
     await expect(page.getByText('Complete seu perfil antes de se candidatar. As empresas precisam dessas informações para entrar em contato.')).toBeVisible()
     await expect(jobCard(page, 'Auxiliar administrativo').getByRole('button', { name: 'Candidatar-me' })).toBeEnabled()
-    await shot(page, info, '57-candidatura-perfil-incompleto', 'Candidatura recusada: falta completar o perfil', { change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda).' })
+    await shot(page, info, '57-candidatura-perfil-incompleto', 'Candidatura recusada: falta completar o perfil', { change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda). Os cartões de vaga ganharam o link “Destacar minha experiência para esta vaga” (ajuda da IA focada na vaga, CS-0968).' })
 
     await page.getByRole('button', { name: 'Completar meu perfil' }).click()
     await expect(page).toHaveURL(/\/meu-perfil$/)

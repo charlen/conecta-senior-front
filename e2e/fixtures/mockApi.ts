@@ -33,6 +33,7 @@ import type { CandidateProfile } from '../../src/types/candidate'
 import type { CompanyJob } from '../../src/types/companyJob'
 import type { JobCandidate } from '../../src/types/jobCandidates'
 import { claimsOf, tokenFor } from './auth'
+import { LANGUAGE_GUIDE } from './etarismoData'
 import { FIXED_NOW, VALID_CODE, emptyProfile, missingFields, profileResponse, seed, type MockUser, type Seed } from './data'
 
 export const API = 'http://api.test'
@@ -298,6 +299,9 @@ const routes: Default[] = [
       }
     }
   }],
+  // ---- guia de linguagem (linguagem_handler.go, CS-0969); smarter lint: etarismoData.useLanguageLint ----
+  ['GET /guia-linguagem', () => ({ body: LANGUAGE_GUIDE })],
+  ['POST /jobs/lint-linguagem', req => needAuth(req) ?? { body: { versao: LANGUAGE_GUIDE.versao, achados: [] } }],
   ['GET /jobs/:id', (req, { state }) => {
     const denied = needAuth(req)
     if (denied) return denied
