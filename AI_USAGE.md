@@ -478,3 +478,16 @@ Todas as solicitações foram interpretadas por linguagem natural, traduzidas pa
 - `LegalLinks`, `JobCard` (`uniqueTags`), `ConfirmModal` (portal), `ProfileField` e texto da landing
 - E2E: prints 31–35 do onboarding refeitos, 67 virou "site completado"; suíte rodada duas vezes com PNGs idênticos
 
+---
+
+## 2026-11-29 Melhorar meu currículo com IA (Claude Code)
+
+**O que foi pedido:** as telas do diferencial "Melhorar meu currículo com IA" (Titan CS-0955, CS-0957..0961, CS-0967, CS-0979) para o público 60+: entradas no painel e no perfil, autorização antes do primeiro uso, "Seu perfil hoje", sugestões com antes/depois e decisão por sugestão, histórico de versões com restauração; contrato do backend (feito em paralelo) isolado num módulo; testes unitários e E2E com API simulada, prints da galeria em desktop e celular.
+**Como foi pedido:** linguagem natural com o contrato da API, a lista de telas e os critérios de acessibilidade; branch `feat/ia-curriculo` a partir de `main`, sem push/merge/publicação; navegador só em Docker.
+**O que foi entregue:**
+- `services/aiResumeApi.ts` + `types/aiResume.ts` (contrato inteiro num arquivo), `utils/textDiff.ts` (diff por palavra), `utils/aiResumeLabels.ts`
+- `MelhorarCurriculoPage` com `AiConsentPanel`, `ProfileDiagnosis`/`ScoreGauge`, `SuggestionCard`/`DiffText`, `VersionHistory`; cartão `AiResumeCta` em `/vagas` e `/meu-perfil`; rota protegida só para candidato
+- Suposições de contrato registradas no relatório: `PUT consentimento` com `versao_texto = 'ia-curriculo-2026-11'`; `precisa_info` respondida como `editar` com `texto` = resposta; `campo` como caminho do perfil (`summary`, `skills`, `experiences[n].description`); `motivo` de versão com valores como `ia_sugestao`/`restauracao` (desconhecidos aparecem como vieram); 403 sem corpo também é `consent_required`
+- "Ouvir" não foi feito: o front não usa `POST /voice/synthesize` hoje
+- Testes: 24 novos no vitest; `e2e/ia-curriculo.spec.ts` (6 casos x 2 dispositivos) e prints 90–99 conferidos
+

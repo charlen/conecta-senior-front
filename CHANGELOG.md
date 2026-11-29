@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Added (Melhorar meu currículo com IA — CS-0955, CS-0957..0961, CS-0967, CS-0979)
+- Nova tela `/melhorar-curriculo` (`MelhorarCurriculoPage`, só candidato; `utils/roles.ts` protege a rota) com entradas pelo cartão `AiResumeCta` em `/vagas` e `/meu-perfil`
+- Autorização antes do primeiro uso (`AiConsentPanel`): o que a IA faz, o que nunca faz, uso dos dados, caixa obrigatória com erro gentil; nada é enviado à IA antes do aceite; "Desligar a ajuda da IA" com `ConfirmModal`
+- "Seu perfil hoje" (`ProfileDiagnosis` + `ScoreGauge`): nota 0–100 com rótulo simples ("Bom, pode melhorar"), o que falta por seção, o que as vagas parecidas pedem (links para `/vagas#job-<id>`, que agora rola até a vaga) e habilidades transferíveis com o trecho citado da experiência
+- Sugestões (`SuggestionCard` + `DiffText`): gerar com aviso de espera, cartões agrupados por tipo ("Seu resumo", "Suas experiências como conquistas", "Palavras mais atuais", "Cuidados com a idade", "Habilidades"), ANTES/DEPOIS lado a lado (empilhado no celular) com diff por palavra (`utils/textDiff.ts`), "Por que", Aceitar / Editar (textarea no cartão) / Recusar, pergunta de `precisa_info` respondida como `editar` + `texto`, bloqueada só com "Não aplicamos esta sugestão porque…", 409 tratado como "já revisada", progresso "X de Y revisadas", aviso "Seu currículo foi atualizado" e "vagas compatíveis recalculadas" quando `embedding_atualizado`
+- 503 `ai_unavailable` explica que o currículo não foi alterado e oferece "Tentar de novo"; 403 `consent_required` volta para a autorização
+- Versões anteriores (`VersionHistory`): lista com data por extenso e motivo em linguagem simples, "Voltar para esta versão" com confirmação
+- `services/aiResumeApi.ts`: único ponto do contrato `/profiles/me/ai/*` e `/profiles/me/versoes`, com mapeadores tolerantes (`toDiagnosis`, `toSession`, `toVersions`) e `AiResumeError` por tipo
+- Testes: vitest para cliente/mapeadores (`aiResumeApi.test.ts`), diff (`textDiff.test.ts`), rótulos (`aiResumeLabels.test.ts`) e rota; E2E `e2e/ia-curriculo.spec.ts` (6 casos x 2 dispositivos, prints 90–99) com handlers em `e2e/fixtures/iaCurriculoData.ts`
+- `shot(..., { element })` em `e2e/fixtures/shots.ts` para imprimir só uma região de páginas longas (o print de página inteira do iPhone falha acima de 32767 px)
+
 ### Fixed (achados da suíte E2E)
 - Onboarding manual: o passo 7 era um texto provisório; agora o wizard tem 7 passos reais (nome, contato e cidade, experiências, estudos, habilidades, preferências, profissão e sobre você)
 - Onboarding: o nome completo nunca era perguntado e a revisão sempre abria com "Falta seu nome completo"; agora é o passo 1 e a única resposta obrigatória

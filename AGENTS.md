@@ -18,23 +18,23 @@ Ver `PRINCIPLES.md` para modo de trabalho, qualidade e governança.
 src/
   components/
     atoms/        Avatar, Button, Input, Textarea, Label, Container, Heading, Pill, Text
-    molecules/    ButtonRow, Card, ChipButton, ChipGroup, FormField, StepHeader, BarraProgresso, LegalLinks, ProfileField, SummaryCard, Alerta, CartaoOpcao, ConfirmModal, JobCard, CodeField, ResendCode, EmailField, ShowPasswordToggle, Dropdown, JobStatusBadge, SkillsInput
-    organisms/    RegistrationForm, InterviewStep, WelcomeSection, ProfileReviewFlow, ProfileSectionFields, PhotoEditor, PasswordChangeForm, CandidateMatchCard, JobForm, CompanyForm
+    molecules/    ButtonRow, Card, ChipButton, ChipGroup, FormField, StepHeader, BarraProgresso, LegalLinks, ProfileField, SummaryCard, Alerta, CartaoOpcao, ConfirmModal, JobCard, CodeField, ResendCode, EmailField, ShowPasswordToggle, Dropdown, JobStatusBadge, SkillsInput, AiResumeCta, ScoreGauge, DiffText
+    organisms/    RegistrationForm, InterviewStep, WelcomeSection, ProfileReviewFlow, ProfileSectionFields, PhotoEditor, PasswordChangeForm, CandidateMatchCard, JobForm, CompanyForm, AiConsentPanel, ProfileDiagnosis, SuggestionCard, VersionHistory
     templates/    PageTemplate, StepTemplate, HeroStepTemplate, HeroPageTemplate, LegalPageTemplate, AuthStepTemplate, RecruiterPageTemplate
   content/       legal.ts (textos da Política de Privacidade e Termos de Uso)
   contexts/      FlowContext, AuthContext
   hooks/         useFlow, useRascunhoPerfil, useCandidateProfile, useFieldError, useCountdown, useUnsavedChangesGuard
   mocks/         data.ts
-  pages/         WelcomePage, RegistrationPage, InterviewPage, ResumePage, PreferencesPage, JobsPage, MatchingPage, DashboardPage, WizardPage, CurriculoPage, VozPage, RevisaoPage, ConfirmadoPage, HomePage, PerfilPage, PrivacidadePage, TermosPage, CadastroPage, EntrarPage, CandidatosVagaPage, MinhasVagasPage, IncluirVagaPage, EditarVagaPage, MinhaEmpresaPage
-  services/      mockApi.ts, authApi.ts, profileApi.ts, jobsApi.ts, companyJobsApi.ts
-  types/         candidate.ts, job.ts, jobCandidates.ts, companyJob.ts, legal.ts, perfil.ts, profile.ts, resume.ts
-  utils/         contact.ts, profileMapping.ts, profileValidation.ts, wizardValidation.ts, image.ts, jobLabels.ts, money.ts, jobValidation.ts, roles.ts, jwt.ts, session.ts
+  pages/         WelcomePage, RegistrationPage, InterviewPage, ResumePage, PreferencesPage, JobsPage, MatchingPage, DashboardPage, WizardPage, CurriculoPage, VozPage, RevisaoPage, ConfirmadoPage, HomePage, PerfilPage, PrivacidadePage, TermosPage, CadastroPage, EntrarPage, CandidatosVagaPage, MinhasVagasPage, IncluirVagaPage, EditarVagaPage, MinhaEmpresaPage, MelhorarCurriculoPage
+  services/      mockApi.ts, authApi.ts, profileApi.ts, jobsApi.ts, companyJobsApi.ts, aiResumeApi.ts
+  types/         candidate.ts, job.ts, jobCandidates.ts, companyJob.ts, legal.ts, perfil.ts, profile.ts, resume.ts, aiResume.ts
+  utils/         contact.ts, profileMapping.ts, profileValidation.ts, wizardValidation.ts, image.ts, jobLabels.ts, money.ts, jobValidation.ts, roles.ts, jwt.ts, session.ts, textDiff.ts, aiResumeLabels.ts
   styles/        tokens.css
   index.css      Tailwind entry
   App.tsx
   main.tsx
 e2e/
-  fixtures/      test.ts, data.ts, mockApi.ts, auth.ts, shots.ts, forms.ts, candidatoData.ts (Playwright)
+  fixtures/      test.ts, data.ts, mockApi.ts, auth.ts, shots.ts, forms.ts, candidatoData.ts, recrutadorData.ts, iaCurriculoData.ts (Playwright)
   *.spec.ts      um arquivo por grupo de casos de uso (public-auth.spec.ts, candidato.spec.ts, ...)
   build-gallery.mjs, docker-run.sh, publish-remote.sh
   cypress/       Cypress legado contra produção (não usar nos prints)
@@ -66,7 +66,8 @@ Playwright 1.65.1 com API simulada no próprio Playwright (`page.route` em `http
 - `e2e/fixtures/auth.ts`: `loginAs(page, 'candidate' | 'newCandidate' | 'company')` e `tokenFor(user)` (JWT falso com `role`).
 - `e2e/fixtures/forms.ts`: `fillPassword(page, 'Senha', valor)`; use sempre em campos de senha (o WebKit do iPhone mostra o último caractere digitado e o print variava).
 - `e2e/fixtures/recrutadorData.ts`: dados e handlers do grupo recrutador (`useBackendRules`: validação completa de `PUT /companies/me`, `POST /jobs` e `PUT /jobs/:id` como em `internal/domain/company|job`; `useCandidatesLikeBackend`: 404 para id não UUID, vaga de outra empresa com `owned:false`/403 e lista vazia com `vector_ready:false`), registrados na spec com `api.on`.
-- `e2e/fixtures/shots.ts`: `shot(page, testInfo, 'NN-slug', 'Título em pt-BR')` grava `e2e/shots/<dispositivo>/NN-slug.png` + `.png.title`.
+- `e2e/fixtures/shots.ts`: `shot(page, testInfo, 'NN-slug', 'Título em pt-BR')` grava `e2e/shots/<dispositivo>/NN-slug.png` + `.png.title`. Páginas muito longas: `{ element: locator }` imprime só a região (o print de página inteira do iPhone falha acima de 32767 px; o cabeçalho `sticky` fica estático no print).
+- `e2e/fixtures/iaCurriculoData.ts`: `useAiResume(api, { consent })` registra o contrato da IA no currículo (consentimento, diagnóstico, sugestões, decisão com 409, versões e restauração) com estado em memória; sobrescreva depois com `api.on` (ex.: 503).
 - `e2e/fixtures/candidatoData.ts`: dados e handlers só do grupo candidato, registrados por teste (`useProfileValidation` = 422 `fields` do `PUT /profiles/me`, `useResumeUpload`, `usePhotoStorage` = presign → PUT na URL assinada → confirm/DELETE, `usePasswordChange` = 401 de senha atual/código), PDF e PNG gerados em código (`resumePdf()`, `photoPng()`).
 
 **Adicionar um caso**: crie/edite `e2e/<grupo>.spec.ts`, importe `test`/`expect` de `./fixtures/test`, ajuste dados por `api.state`/`api.on` antes do `page.goto`, espere o estado final com `expect` (nunca `waitForTimeout`) e chame `shot`. Um print por estado relevante.
@@ -77,7 +78,9 @@ Playwright 1.65.1 com API simulada no próprio Playwright (`page.route` em `http
 
 **Grupo recrutador** (`e2e/recrutador.spec.ts`, prints 60–89): Minhas vagas (lista com status, filtro, carregando, vazio, erro), Dados da empresa (validação do cliente, site completado com `https://`, salvar), Nova vaga (validação, `Dropdown`, `SkillsInput`, faixa salarial, prévia, publicar, empresa sem cadastro), Editar vaga (congelar/fechar, `ConfirmModal` de sair sem salvar, outra empresa, inexistente), Candidatos da vaga (ordem, filtros, `vector_ready=false`, vazio, 403, 404) e Sair. Um `afterEach` afirma que a empresa nunca chama `/profiles/me`, `/match/me`, currículo nem candidatura. Em Minhas vagas as asserções vão só na tabela (desktop) ou na lista (mobile), a visível; o `shot` da spec tira o mouse de cima do último botão e espera as transições CSS (`transition-all` em botões/combos) terminarem antes do print, senão o anel de foco saía pela metade e o PNG variava; prints do `JobForm` usam `formShot` (barra de ações `sticky bottom-0` volta ao fluxo só no print). Timeouts da spec: 120 s por teste e 15 s por `expect` (o WebKit fica lento com dois grupos rodando no colima de 4 CPUs).
 
-**Nomes dos prints**: `NN-slug` (dois dígitos, slug ASCII minúsculo com hífens), únicos entre todas as specs; o número é a ordem na jornada. Faixas: `01–29` `public-auth.spec.ts`, `30–59` candidato (onboarding, perfil, vagas), `60–89` recrutador (empresa, vagas, candidatos). Título com acentos, como o revisor deve ler na galeria.
+**Grupo IA no currículo** (`e2e/ia-curriculo.spec.ts`, prints 90–99): entrada em `/vagas` e `/meu-perfil`, autorização antes do primeiro uso (nenhuma chamada à IA antes), seu perfil hoje, gerar (carregando), aceitar/editar/recusar, `precisa_info`, bloqueada, 409, 503 com tentar de novo, 403 `consent_required`, versões com confirmação, desligar a IA e empresa sem acesso.
+
+**Nomes dos prints**: `NN-slug` (dois dígitos, slug ASCII minúsculo com hífens), únicos entre todas as specs; o número é a ordem na jornada. Faixas: `01–29` `public-auth.spec.ts`, `30–59` candidato (onboarding, perfil, vagas), `60–89` recrutador (empresa, vagas, candidatos), `90–99` IA no currículo (faixa cheia: um grupo novo precisa combinar números livres, ex.: 69, 70, 72, 73, 76, 77, 80). Título com acentos, como o revisor deve ler na galeria.
 
 ## Fluxo de trabalho
 - Fluxo guiado por `FlowContext` e `useFlow`
@@ -94,6 +97,7 @@ Playwright 1.65.1 com API simulada no próprio Playwright (`page.route` em `http
 - Sessão: telas protegidas (`isProtectedPath` em `utils/roles.ts`) sem token vão para `/entrar?voltar=<rota>`; após o login, `afterLoginPath` devolve à rota se o papel puder vê-la. JWT sempre lido via `utils/jwt.ts` (`decodeJwtPayload`), nunca `atob` direto. `installSessionExpiryHandler` (`utils/session.ts`) trata só os 401 do middleware de token (`missing token`, `invalid token`...) e leva a `/entrar?sessao=expirada`. Para sair use `logout()` do `AuthContext`, nunca `setToken(null)` + navegação (a guarda redireciona antes)
 - Autenticação (`/cadastro`, `/entrar`) usa `AuthStepTemplate`: uma pergunta por tela, "Passo X de Y", erros no campo via `ProfileField`/`useFieldError`; chamadas só via `authApi`
 - Páginas legais públicas: `/privacidade` e `/termos` (conteúdo em `src/content/legal.ts`, e-mail de contato em `LEGAL_CONTACT_EMAIL`)
+- Melhorar meu currículo com IA (`/melhorar-curriculo`, Titan CS-0955, CS-0957..0961, CS-0967, CS-0979): toda chamada do contrato `/profiles/me/ai/*` e `/profiles/me/versoes` passa por `services/aiResumeApi.ts` (mapeadores `to*` completam campos ausentes; erros viram `AiResumeError` com `kind` `consent_required` | `ai_unavailable` | `already_decided` | `other`). Nada é enviado à IA antes da autorização (`AI_CONSENT_VERSION` vai no `PUT`); quem desliga volta para a autorização. Sugestão bloqueada nunca mostra "Aceitar"; `precisa_info` não tem "Aceitar" e a resposta vai como `editar` + `texto`. Diff ANTES/DEPOIS por palavra em `utils/textDiff.ts`; rótulos em `utils/aiResumeLabels.ts`. "Ouvir" não existe porque o front não usa `POST /voice/synthesize`
 - Rotas onboarding: `/comecar/metodo`, `/comecar/voz`, `/comecar/curriculo`, `/comecar/passo/:n`, `/comecar/revisao`, `/comecar/confirmado`
 
 ## Governança de artefatos
