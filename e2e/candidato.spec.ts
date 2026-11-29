@@ -282,9 +282,9 @@ test.describe('Meu perfil (/meu-perfil)', () => {
     await page.getByRole('button', { name: 'Trocar senha: Senha de acesso' }).click()
     await expect(h1(page, 'Trocar senha')).toBeVisible()
 
-    await fillPassword(page, 'Senha atual(obrigatório)', 'senha-errada-1')
-    await fillPassword(page, 'Nova senha(obrigatório)', 'girassol-1961')
-    await fillPassword(page, 'Digite a nova senha de novo(obrigatório)', 'girassol-1961')
+    await fillPassword(page, 'Senha atual (obrigatório)', 'senha-errada-1')
+    await fillPassword(page, 'Nova senha (obrigatório)', 'girassol-1961')
+    await fillPassword(page, 'Digite a nova senha de novo (obrigatório)', 'girassol-1961')
     await page.getByRole('button', { name: 'Trocar senha' }).click()
     await expect(page.locator('#current_password-error')).toHaveText('A senha atual não confere.')
     // 401 here means "wrong password", not "session expired": the person stays logged in.
@@ -293,7 +293,7 @@ test.describe('Meu perfil (/meu-perfil)', () => {
     await blurActive(page)
     await shot(page, info, '47-senha-atual-errada', 'Trocar senha: senha atual errada (401), continua logada')
 
-    await fillPassword(page, 'Senha atual(obrigatório)', PASSWORD)
+    await fillPassword(page, 'Senha atual (obrigatório)', PASSWORD)
     await page.getByRole('button', { name: 'Trocar senha' }).click()
     await expect(page.getByText('Pronto, sua senha foi trocada. Use a nova senha no próximo acesso.')).toBeVisible()
     expect(api.lastBody('PUT /users/me/password')).toEqual({ current_password: PASSWORD, new_password: 'girassol-1961' })
@@ -309,8 +309,8 @@ test.describe('Meu perfil (/meu-perfil)', () => {
     expect(api.lastBody('POST /users/request-code')).toEqual({ email: candidate.email })
 
     await page.getByLabel('Código enviado por e-mail').fill('654321')
-    await fillPassword(page, 'Nova senha(obrigatório)', 'girassol-1961')
-    await fillPassword(page, 'Digite a nova senha de novo(obrigatório)', 'girassol-1961')
+    await fillPassword(page, 'Nova senha (obrigatório)', 'girassol-1961')
+    await fillPassword(page, 'Digite a nova senha de novo (obrigatório)', 'girassol-1961')
     await page.getByRole('button', { name: 'Trocar senha' }).click()
     await expect(page.locator('#code-error')).toHaveText('O código não confere. Confira o último e-mail que enviamos.')
     await expect(page).toHaveURL(/\/meu-perfil$/)

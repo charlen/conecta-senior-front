@@ -21,10 +21,12 @@ export function ProfileField({ id, label, required, hint, error, hideRequirement
     <div className={md ? 'space-y-1.5' : 'space-y-2'}>
       <label htmlFor={id} className={`block font-bold text-slate-800 ${md ? 'text-base' : 'text-xl'}`}>
         {label}
+        {/* Real space so the accessible name reads "Senha atual (obrigatório)", not "Senha atual(obrigatório)" */}
+        {hideRequirement ? null : ' '}
         {hideRequirement ? null : required ? (
-          <span className={`ml-2 font-semibold text-red-700 ${md ? 'text-sm' : 'text-base'}`}>(obrigatório)</span>
+          <span className={`ml-1 font-semibold text-red-700 ${md ? 'text-sm' : 'text-base'}`}>(obrigatório)</span>
         ) : (
-          <span className={`ml-2 font-normal text-slate-600 ${md ? 'text-sm' : 'text-base'}`}>(opcional)</span>
+          <span className={`ml-1 font-normal text-slate-600 ${md ? 'text-sm' : 'text-base'}`}>(opcional)</span>
         )}
       </label>
       {hint && <p id={`${id}-hint`} className={`text-slate-600 ${md ? 'text-sm' : 'text-lg'}`}>{hint}</p>}
