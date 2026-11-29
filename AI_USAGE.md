@@ -582,3 +582,12 @@ Comentários do usuário nos prints, repassados como tarefas com critérios: cam
 - **Dados enviados a modelos:** nenhum
 - Testes: lint, build, vitest e e2e (recrutador, candidato, public-auth, ia-curriculo) verdes
 
+## 2026-11-29 CS-1036, CS-1038 e CS-1065: testar o roteiro, persona na entrevista e comparar versões (Claude Code)
+
+**O que foi pedido:** no editor de roteiros, testar uma pergunta (inclusive rascunho) e ver o que a IA faria sem criar sessão; garantir que saudação, despedida e tom da persona são usados de fato; comparar duas versões do roteiro de forma legível para leigos.
+**Como foi pedido:** agente Claude Code (Opus) em worktree próprio (`feat/roteiro-teste-diff`), em paralelo com outros agentes; backend do teste na mesma branch do repositório da API.
+**O que foi entregue:**
+- `components/organisms/ScriptTestPanel.tsx` (teste com texto ou gravação, aprofundamento encadeado, itens extraídos, prompt recolhível) e `testTurn` em `services/adminApi.ts`
+- `EntrevistaPage`: saudação antes da primeira pergunta e despedida no fim; editor com botões para ouvir abertura e encerramento
+- `utils/scriptDiff.ts` + `ScriptDiffView.tsx` e "Comparar com…" em `AdminRoteirosPage`
+- Testes: vitest do diff; e2e `e2e/admin-roteiro.spec.ts` (capturas a40–a42) e ajustes em `entrevista.spec.ts`/`admin.spec.ts`
