@@ -28,7 +28,7 @@ src/
   pages/         WelcomePage, RegistrationPage, InterviewPage, ResumePage, PreferencesPage, JobsPage, MatchingPage, DashboardPage, WizardPage, CurriculoPage, VozPage, RevisaoPage, ConfirmadoPage, HomePage, PerfilPage, PrivacidadePage, TermosPage, CadastroPage, EntrarPage, CandidatosVagaPage, MinhasVagasPage, IncluirVagaPage, EditarVagaPage, MinhaEmpresaPage, MelhorarCurriculoPage
   services/      mockApi.ts, authApi.ts, profileApi.ts, jobsApi.ts, companyJobsApi.ts, aiResumeApi.ts
   types/         candidate.ts, job.ts, jobCandidates.ts, companyJob.ts, legal.ts, perfil.ts, profile.ts, resume.ts, aiResume.ts
-  utils/         contact.ts, profileMapping.ts, profileValidation.ts, wizardValidation.ts, image.ts, jobLabels.ts, money.ts, jobValidation.ts, roles.ts, jwt.ts, session.ts, textDiff.ts, aiResumeLabels.ts
+  utils/         contact.ts, profileMapping.ts, profileValidation.ts, wizardValidation.ts, image.ts, jobLabels.ts, money.ts, jobValidation.ts, roles.ts, jwt.ts, session.ts, textDiff.ts, aiResumeLabels.ts, code.ts
   styles/        tokens.css
   index.css      Tailwind entry
   App.tsx
@@ -80,6 +80,8 @@ Playwright 1.65.1 com API simulada no próprio Playwright (`page.route` em `http
 
 **Grupo IA no currículo** (`e2e/ia-curriculo.spec.ts`, prints 90–99): entrada em `/vagas` e `/meu-perfil`, autorização antes do primeiro uso (nenhuma chamada à IA antes), seu perfil hoje, gerar (carregando), aceitar/editar/recusar, `precisa_info`, bloqueada, 409, 503 com tentar de novo, 403 `consent_required`, versões com confirmação, desligar a IA e empresa sem acesso.
 
+**Prints alterados**: depois da rodada final do `e2e:shots` (que apaga `e2e/shots/`), escreva `e2e/shots/<dispositivo>/<shot>.png.change` (pt-BR, 1–2 frases: o que mudou e por quê, com o id da tarefa) ao lado de cada print cuja imagem mudou; para achar quais, compare com uma rodada de antes da mudança.
+
 **Nomes dos prints**: `NN-slug` (dois dígitos, slug ASCII minúsculo com hífens), únicos entre todas as specs; o número é a ordem na jornada. Faixas: `01–29` `public-auth.spec.ts`, `30–59` candidato (onboarding, perfil, vagas), `60–89` recrutador (empresa, vagas, candidatos), `90–99` IA no currículo (faixa cheia: um grupo novo precisa combinar números livres, ex.: 69, 70, 72, 73, 76, 77, 80). Título com acentos, como o revisor deve ler na galeria.
 
 ## Fluxo de trabalho
@@ -98,6 +100,8 @@ Playwright 1.65.1 com API simulada no próprio Playwright (`page.route` em `http
 - Autenticação (`/cadastro`, `/entrar`) usa `AuthStepTemplate`: uma pergunta por tela, "Passo X de Y", erros no campo via `ProfileField`/`useFieldError`; chamadas só via `authApi`
 - Páginas legais públicas: `/privacidade` e `/termos` (conteúdo em `src/content/legal.ts`, e-mail de contato em `LEGAL_CONTACT_EMAIL`)
 - Melhorar meu currículo com IA (`/melhorar-curriculo`, Titan CS-0955, CS-0957..0961, CS-0967, CS-0979): toda chamada do contrato `/profiles/me/ai/*` e `/profiles/me/versoes` passa por `services/aiResumeApi.ts` (mapeadores `to*` completam campos ausentes; erros viram `AiResumeError` com `kind` `consent_required` | `ai_unavailable` | `already_decided` | `other`). Nada é enviado à IA antes da autorização (`AI_CONSENT_VERSION` vai no `PUT`); quem desliga volta para a autorização. Sugestão bloqueada nunca mostra "Aceitar"; `precisa_info` não tem "Aceitar" e a resposta vai como `editar` + `texto`. Diff ANTES/DEPOIS por palavra em `utils/textDiff.ts`; rótulos em `utils/aiResumeLabels.ts`. "Ouvir" não existe porque o front não usa `POST /voice/synthesize`
+- `PageTemplate`: no celular sem cartão de fora (conteúdo na largura toda, em `<main>`); cartão só a partir do `md`. Componentes dentro dele não criam outro cartão em volta da tela inteira (ex.: `PhotoEditor`)
+- Código por e-mail: sempre `CodeField` (um campo só, largura do formulário, `normalizeCode` guarda só os dígitos colados)
 - Ícones: sempre do conjunto `atoms/icons.tsx` (monocromáticos, `currentColor`, decorativos); padrão visual = ícone `text-primary` em quadrado `bg-blue-100`. Nunca emoji como ícone
 - `/comecar/metodo` e `/comecar/voz` usam `OnboardingTemplate` (título h1); a voz só libera "Continuar" com transcrição
 - Rotas onboarding: `/comecar/metodo`, `/comecar/voz`, `/comecar/curriculo`, `/comecar/passo/:n`, `/comecar/revisao`, `/comecar/confirmado`

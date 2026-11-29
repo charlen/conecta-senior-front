@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Fixed (CS-1023: campo do código na largura inteira)
+- `CodeField` (cadastro e entrar): o campo do código ocupa a largura do formulário, igual ao botão "Entrar"/"Confirmar e entrar" (sem `max-w-sm`), com fonte maior (`text-4xl`, `md:text-5xl`), dígitos espaçados e altura mínima de 80px; continua um campo só, com `inputMode="numeric"`, `autoComplete="one-time-code"`, rótulo, dica e erro acessíveis
+- Colar o código com espaços, traço ou texto em volta ("123 456", "123-456", "Seu código é: 123456") guarda só os dígitos (`utils/code.ts`, `normalizeCode`, com testes vitest)
+- E2E: um único campo, largura e posição iguais às do botão, `inputmode`/`autocomplete`/descrição acessível e colagem "123 - 456"; prints 09, 10, 14, 15 e 20 refeitos
+
+### Fixed (CS-1024: tela "Sua foto" sem cartão de fora no celular)
+- `PageTemplate` (Meu perfil, revisão do onboarding, páginas legais): no celular o conteúdo ocupa a largura toda, sem o cartão branco de fora (bordas e margens deixam de dobrar com os cartões internos); a partir do `md` continua um cartão só. O conteúdo agora fica num `<main>`
+- `PhotoEditor`: sem cartão próprio (um bloco só no celular, um cartão só no desktop), prévia maior (`Avatar size="2xl"`, 240–256px) e botões empilhados do mesmo tamanho na ordem Salvar, Escolher outra foto, Cancelar; sem foto nova o botão principal é "Escolher foto" (o "Salvar" desabilitado deixou de aparecer)
+- E2E: ordem e tamanho dos botões da prévia, "Escolher foto" antes de escolher; prints 44 e 46 (desktop e celular) e, no celular, 02, 03, 35, 38, 40–43, 45, 47–49 refeitos
+
 ### Changed (CS-1020: telas de método e de voz com ícones azuis)
 - `/comecar/metodo`: cada opção do `CartaoOpcao` ganhou ícone azul em quadrado azul-claro (documento, teclado, microfone) e seta à direita; o cartão inteiro é o botão (nome acessível = título + descrição), com borda azul no hover, anel de foco e estado pressionado
 - `/comecar/voz` refeita no mesmo modelo do método (`OnboardingTemplate`: barra com o nome, título h1, subtítulo): botão grande de microfone (círculo azul de 112–128px) com rótulo "Toque para começar a falar" e estados pronto / gravando (anel pulsando só sem `prefers-reduced-motion`) / processando, mensagem de status (`role="status"`), "O que entendemos" com a transcrição, 3 dicas numeradas com ícones azuis, nota de privacidade; "Continuar" desabilitado até haver transcrição, com a dica "Grave sua fala para continuar."; erro de microfone bloqueado ou de áudio não entendido em `Alerta`. Chamadas `/api/stt` e `/api/talk` iguais

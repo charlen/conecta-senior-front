@@ -502,3 +502,16 @@ Todas as solicitações foram interpretadas por linguagem natural, traduzidas pa
 - `MetodoPage` e `VozPage` refeitas (comportamento da API de voz igual; só estados de tela e tratamento de erro novos)
 - E2E: 2 casos novos (estados da voz e microfone bloqueado) e asserções de nome acessível; prints 30 e 39 conferidos em celular e desktop
 
+
+## CS-1023 e CS-1024 - Campo do código e tela "Sua foto"
+
+**O que foi pedido**
+Revisão na galeria: o campo do código (prints 15 e 20) devia ocupar a largura inteira; a tela "Sua foto" no celular (print 44) tinha espaçamento ruim e devia ser cheia, sem o cartão de fora.
+
+**Como foi pedido**
+Comentários do usuário nos prints, repassados como tarefas com critérios: campo único com `inputMode`/`autoComplete`, colar com espaços/traços; no celular sem cartão externo, prévia maior, botões iguais na ordem Salvar, Escolher outra foto, Cancelar; `.png.change` ao lado de cada print alterado.
+
+**O que foi entregue**
+- `CodeField` na largura do formulário com dígitos grandes; `utils/code.ts` (`normalizeCode`) com testes
+- `PageTemplate` sem cartão de fora no celular; `PhotoEditor` em um bloco, prévia `2xl`, botões empilhados
+- E2E com asserções de largura, atributos, colagem e ordem/tamanho dos botões; prints refeitos e arquivos `.change`
