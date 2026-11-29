@@ -125,7 +125,10 @@ export default function BuscarCandidatosPage() {
   }, [])
 
   useEffect(() => {
-    if (initial.current.q.trim().length >= 3) void run(initial.current)
+    if (initial.current.q.trim().length >= 3) {
+      rememberSearch(window.location.pathname + window.location.search)
+      void run(initial.current)
+    }
   }, [run])
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm(prev => ({ ...prev, [key]: value }))

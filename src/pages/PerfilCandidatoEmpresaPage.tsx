@@ -84,7 +84,7 @@ function InterestStatus({ interest }: { interest: Interest }) {
     return (
       <div role="status" className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3">
         <p className="text-base font-bold text-emerald-900">A pessoa aceitou seu interesse{job}</p>
-        <p className="text-sm text-emerald-900">Respondeu em {shortDate(interest.responded_at)}. Os dados de contato estão liberados abaixo.</p>
+        <p className="text-sm text-emerald-900">Respondeu em {shortDate(interest.responded_at)}. Os dados de contato estão liberados acima.</p>
       </div>
     )
   }

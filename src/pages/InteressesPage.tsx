@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Button } from '../components/atoms/Button'
 import { Spinner } from '../components/atoms/Spinner'
 import { ConfirmModal } from '../components/molecules/ConfirmModal'
+import { CandidateHeader } from '../components/organisms/CandidateHeader'
 import { candidateSearchApi, CandidateSearchError } from '../services/candidateSearchApi'
 import type { MyInterestsResponse, ReceivedInterest } from '../types/candidateSearch'
 import { candidateInterestLabel, pendingInterestsText, shortDate } from '../utils/interest'
@@ -138,14 +139,7 @@ export default function InteressesPage() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <header className="bg-white border-b border-slate-200">
-        <div className="max-w-4xl mx-auto px-4 md:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-2xl font-bold text-slate-900">Conecta Sênior</p>
-          <a href="/vagas" className="inline-flex min-h-[48px] items-center rounded-2xl border-2 border-slate-300 bg-white px-5 text-lg font-semibold text-slate-800 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-primary/30">
-            ← Voltar para as vagas
-          </a>
-        </div>
-      </header>
+      <CandidateHeader current="/interesses" />
 
       <main id="conteudo" className="max-w-4xl mx-auto px-4 md:px-6 py-8 space-y-6">
         <div className="space-y-2">

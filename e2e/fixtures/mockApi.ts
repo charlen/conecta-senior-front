@@ -161,6 +161,8 @@ const routes: Default[] = [
   ['POST /voice/talk', req => needAuth(req) ?? { body: { response: 'Obrigado! Anotamos sua experiência.' } }],
 
   // ---- candidate jobs (match_me.go, application_handler.go) ----
+  // ---- interesses recebidos (candidate_search_handler.go, CS-1073); empresa-candidatos.spec.ts sobrescreve com dados ----
+  ['GET /profiles/me/interests', req => needRole(req, 'candidate') ?? { body: { pending_count: 0, total: 0, interests: [] } }],
   ['GET /match/me', (req, { state }) => {
     const denied = needRole(req, 'candidate')
     if (denied) return denied

@@ -208,6 +208,7 @@ export function useCandidateSearchLikeBackend(api: MockApi): SearchStore {
   })
 
   api.on('GET /companies/me/candidates/:id', (req, { state }) => {
+    if (req.params.id === 'search') return undefined // static route, answered above (overrides run newest first)
     const denied = needRole(req, 'company')
     if (denied) return denied
     const p = people.find(x => x.profile_id === req.params.id)
