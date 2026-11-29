@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Fixed (CS-1029: voz do onboarding dava 405 em produção)
+- `/comecar/voz` chamava `/api/stt` e `/api/talk` no domínio do front (o nginx não tem proxy: 405). Agora tudo passa por `services/voiceApi.ts`: `transcribe(blob)` → `POST ${API_URL}/voice/transcribe` em `multipart/form-data` (campo `audio`, arquivo `fala.webm`/`fala.mp4` com o tipo real da gravação) e `talk(prompt)` → `POST ${API_URL}/voice/talk` (JSON `{prompt}`), com `Authorization: Bearer`
+- Erros viram `VoiceError` com mensagem própria em pt-BR: 401 sessão expirada (fica na tela, apaga o token e oferece "Entrar na minha conta"), 413 gravação longa demais, 400 gravação ilegível, 500/502/503/504 serviço de voz indisponível, falha de rede, transcrição vazia; outro código mostra o número do erro
+- Gravação: `MediaRecorder` com `audio/webm;codecs=opus`, senão `audio/mp4` (Safari/iOS), senão o padrão do navegador; o Blob vai com o tipo real; o microfone é desligado ao parar
+- A resposta do `/voice/talk` é opcional: se falhar, a transcrição continua na tela e "Continuar" funciona
+- Sem sessão (o onboarding abre sem login e `/voice/*` exige token): aviso "Para usar a voz, entre na sua conta." com link para `/entrar?voltar=/comecar/voz` e para preencher digitando; o microfone fica desabilitado. `afterLoginPath` passa a devolver o candidato a telas de `/comecar/*`
+- `utils/session.ts`: `keepPageOnSessionExpiry(init)` deixa uma chamada tratar o próprio 401 sem o redirecionamento global
+- Testes: vitest de `voiceApi` (corpo multipart, cabeçalhos, mapa de erros, formato), do redirecionamento de sessão e de `afterLoginPath`; E2E de voz agora simula `http://api.test/voice/*` (mock com `needAuth`), confere multipart e `Authorization`, e cobre mp4, `talk` com 503, 413/503/502, 401 e sem sessão até o login; prints novos 39b e 39c
+
 ### Fixed (CS-1023: campo do código na largura inteira)
 - `CodeField` (cadastro e entrar): o campo do código ocupa a largura do formulário, igual ao botão "Entrar"/"Confirmar e entrar" (sem `max-w-sm`), com fonte maior (`text-4xl`, `md:text-5xl`), dígitos espaçados e altura mínima de 80px; continua um campo só, com `inputMode="numeric"`, `autoComplete="one-time-code"`, rótulo, dica e erro acessíveis
 - Colar o código com espaços, traço ou texto em volta ("123 456", "123-456", "Seu código é: 123456") guarda só os dígitos (`utils/code.ts`, `normalizeCode`, com testes vitest)

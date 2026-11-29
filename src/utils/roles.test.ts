@@ -39,6 +39,12 @@ describe('roles', () => {
     expect(redirectFor('/melhorar-curriculo', 'company')).toBe('/minhas-vagas')
     expect(afterLoginPath('candidate', '/melhorar-curriculo')).toBe('/melhorar-curriculo')
   })
+  it('depois de entrar volta para a voz do onboarding (CS-1029), só para candidato', () => {
+    expect(isProtectedPath('/comecar/voz')).toBe(false)
+    expect(afterLoginPath('candidate', '/comecar/voz')).toBe('/comecar/voz')
+    expect(afterLoginPath('company', '/comecar/voz')).toBe('/minhas-vagas')
+    expect(afterLoginPath('candidate', '/privacidade')).toBe('/vagas')
+  })
   it('telas de entrada levam para a home do papel', () => {
     expect(redirectFor('/entrar', 'company')).toBe('/minhas-vagas')
     expect(redirectFor('/', 'candidate')).toBe('/vagas')

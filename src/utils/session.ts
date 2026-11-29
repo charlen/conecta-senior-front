@@ -24,6 +24,19 @@ export function sessionExpiredFromUrl(search: string = window.location.search): 
 /** Errors the API auth middleware returns for a missing/invalid session token. */
 const SESSION_ERRORS = new Set(['missing token', 'invalid token format', 'invalid token', 'invalid claims'])
 
+/** Requests whose 401 the caller handles on its own screen (see keepPageOnSessionExpiry). */
+const keepPage = new WeakSet<RequestInit>()
+
+/**
+ * Marks a request so a 401 does not end the session and leave the screen: the caller
+ * shows its own "entre de novo" message and keeps what the person already did
+ * (e.g. the voice transcription). Returns the same init object.
+ */
+export function keepPageOnSessionExpiry<T extends RequestInit>(init: T): T {
+  keepPage.add(init)
+  return init
+}
+
 function hasBearer(init?: RequestInit): boolean {
   const headers = new Headers(init?.headers)
   return (headers.get('Authorization') ?? '').startsWith('Bearer ')
@@ -32,7 +45,8 @@ function hasBearer(init?: RequestInit): boolean {
 /**
  * Wraps fetch once: a 401 from the API auth middleware on an authenticated
  * request ends the session and sends the user to /entrar (back here after).
- * Other 401s (wrong current password, wrong code) are left to the caller.
+ * Other 401s (wrong current password, wrong code) and requests marked with
+ * keepPageOnSessionExpiry are left to the caller.
  */
 export function installSessionExpiryHandler(apiUrl: string, onExpired: () => void): void {
   const w = window as Window & { __sessionExpiryInstalled?: boolean }
@@ -41,7 +55,7 @@ export function installSessionExpiryHandler(apiUrl: string, onExpired: () => voi
   const original = window.fetch.bind(window)
   window.fetch = async (input, init) => {
     const res = await original(input, init)
-    if (res.status !== 401 || !hasBearer(init)) return res
+    if (res.status !== 401 || !hasBearer(init) || (init && keepPage.has(init))) return res
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
     if (!url.startsWith(apiUrl)) return res
     try {

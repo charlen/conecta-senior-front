@@ -155,6 +155,10 @@ const routes: Default[] = [
   ['DELETE /profiles/me/photo', req => needRole(req, 'candidate') ?? { body: { photo_version: 0, photo_url: '' } }],
   ['POST /profiles/:id/resumes', req => needRole(req, 'candidate') ?? { status: 201, body: { message: 'resume uploaded' } }],
 
+  // ---- voice (voice_handler.go, protected group; CS-1029: transcribe takes multipart field `audio`) ----
+  ['POST /voice/transcribe', req => needAuth(req) ?? { body: { text: 'Trabalhei 20 anos como contador na Padaria Central.' } }],
+  ['POST /voice/talk', req => needAuth(req) ?? { body: { response: 'Obrigado! Anotamos sua experiência.' } }],
+
   // ---- candidate jobs (match_me.go, application_handler.go) ----
   ['GET /match/me', (req, { state }) => {
     const denied = needRole(req, 'candidate')

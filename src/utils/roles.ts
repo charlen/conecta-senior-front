@@ -40,7 +40,8 @@ export function isProtectedPath(path: string): boolean {
 export function afterLoginPath(role: string | null | undefined, requested: string | null): string {
   if (requested) {
     const path = requested.split(/[?#]/)[0]
-    if (isProtectedPath(path) && redirectFor(path, role) === null) return requested
+    // Onboarding (/comecar/*) is open without a session, but its voice screen asks to log in and come back.
+    if ((isProtectedPath(path) || isCandidateOnlyPath(path)) && redirectFor(path, role) === null) return requested
   }
   return homePathFor(role)
 }

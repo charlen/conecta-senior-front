@@ -3,6 +3,9 @@ import { Button } from '../components/atoms/Button'
 import { IconBriefcase, IconCheckCircle, IconClock, IconLock, IconMic } from '../components/atoms/icons'
 import { Alerta } from '../components/molecules/Alerta'
 import { OnboardingTemplate } from '../components/templates/OnboardingTemplate'
+import { useAuth } from '../contexts/AuthContext'
+import { VOICE_MESSAGES, VoiceError, pickRecorderMimeType, voiceApi } from '../services/voiceApi'
+import { loginPathFor } from '../utils/session'
 
 type Estado = 'pronto' | 'gravando' | 'processando'
 
@@ -21,11 +24,33 @@ const DICAS: { icone: ReactNode; titulo: string; texto: string }[] = [
 ]
 
 export default function VozPage() {
+  const { isAuthenticated } = useAuth()
   const [transcricao, setTranscricao] = useState('')
   const [resposta, setResposta] = useState('')
   const [estado, setEstado] = useState<Estado>('pronto')
   const [erro, setErro] = useState<string | null>(null)
+  // /voice/* needs a session; onboarding opens without one, so the screen asks to log in.
+  const [semSessao, setSemSessao] = useState<'no_session' | 'session_expired' | null>(isAuthenticated ? null : 'no_session')
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
+
+  const processar = async (blob: Blob) => {
+    try {
+      const { text } = await voiceApi.transcribe(blob)
+      setTranscricao(text)
+      setResposta('')
+      // The reply is a nicety: if it fails, the transcription stays and Continuar works.
+      try {
+        setResposta((await voiceApi.talk(text)).response)
+      } catch {
+        setResposta('')
+      }
+    } catch (e) {
+      if (e instanceof VoiceError && (e.kind === 'no_session' || e.kind === 'session_expired')) setSemSessao(e.kind)
+      else setErro(e instanceof VoiceError ? e.message : 'Não conseguimos entender o áudio agora. Tente gravar de novo.')
+    } finally {
+      setEstado('pronto')
+    }
+  }
 
   const iniciar = async () => {
     setErro(null)
@@ -36,26 +61,23 @@ export default function VozPage() {
       setErro('Não conseguimos usar o microfone. Permita o acesso ao microfone no navegador e tente de novo.')
       return
     }
-    const recorder = new MediaRecorder(stream)
+    const mimeType = pickRecorderMimeType()
+    let recorder: MediaRecorder
+    try {
+      recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream)
+    } catch {
+      setErro('Este navegador não consegue gravar áudio. Tente pelo Chrome ou pelo Safari atualizado, ou preencha digitando.')
+      return
+    }
     const chunks: Blob[] = []
-    recorder.ondataavailable = e => chunks.push(e.data)
-    recorder.onstop = async () => {
-      try {
-        const blob = new Blob(chunks, { type: 'audio/webm' })
-        const buf = await blob.arrayBuffer()
-        // STT
-        const sttRes = await fetch('/api/stt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ audio: Array.from(new Uint8Array(buf)) }) })
-        const sttJson = await sttRes.json()
-        setTranscricao(sttJson.text || '')
-        // Talker
-        const talkRes = await fetch('/api/talk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: sttJson.text }) })
-        const talkJson = await talkRes.json()
-        setResposta(talkJson.response || '')
-      } catch {
-        setErro('Não conseguimos entender o áudio agora. Tente gravar de novo.')
-      } finally {
-        setEstado('pronto')
-      }
+    recorder.ondataavailable = e => {
+      if (e.data && e.data.size > 0) chunks.push(e.data)
+    }
+    recorder.onstop = () => {
+      stream.getTracks?.().forEach(track => track.stop())
+      // The real format: what the recorder used, else what we asked for, else the chunk's own type.
+      const type = recorder.mimeType || mimeType || chunks[0]?.type || 'audio/webm'
+      void processar(new Blob(chunks, { type }))
     }
     recorder.start()
     mediaRecorderRef.current = recorder
@@ -66,7 +88,7 @@ export default function VozPage() {
     }, RECORDING_MS)
   }
 
-  const ocupado = estado !== 'pronto'
+  const ocupado = estado !== 'pronto' || semSessao !== null
   const podeContinuar = transcricao.trim() !== ''
 
   return (
@@ -110,7 +132,7 @@ export default function VozPage() {
               className={`relative flex items-center justify-center w-full h-full rounded-full text-white shadow-lg transition-all ${
                 estado === 'gravando'
                   ? 'bg-primary ring-8 ring-blue-200'
-                  : estado === 'processando'
+                  : estado === 'processando' || semSessao
                   ? 'bg-slate-400'
                   : 'bg-primary group-hover:bg-primary-dark group-active:scale-95 ring-8 ring-blue-100'
               }`}
@@ -123,10 +145,23 @@ export default function VozPage() {
           <span className="text-2xl font-bold text-text-primary">{ROTULO[estado]}</span>
         </button>
         <p id="voz-estado" role="status" className="mt-2 text-lg text-text-secondary min-h-[1.75rem]">
-          {estado === 'gravando' ? 'O microfone está ligado.' : estado === 'processando' ? 'Aguarde um momento.' : transcricao ? 'Se quiser, grave de novo.' : 'O microfone fica ligado por alguns segundos.'}
+          {semSessao ? 'Entre na sua conta para gravar.' : estado === 'gravando' ? 'O microfone está ligado.' : estado === 'processando' ? 'Aguarde um momento.' : transcricao ? 'Se quiser, grave de novo.' : 'O microfone fica ligado por alguns segundos.'}
         </p>
       </div>
 
+      {semSessao && (
+        <Alerta tipo={semSessao === 'session_expired' ? 'erro' : 'info'} titulo={VOICE_MESSAGES[semSessao]} className="mt-6">
+          <p>
+            Depois de entrar, você volta para esta tela.{' '}
+            <a href={loginPathFor('/comecar/voz', semSessao === 'session_expired')} className="font-semibold text-primary underline underline-offset-4 hover:text-primary-dark">
+              Entrar na minha conta
+            </a>
+          </p>
+          <p className="mt-2">
+            Se preferir, <a href="/comecar/passo/1" className="font-semibold text-primary underline underline-offset-4 hover:text-primary-dark">preencha digitando</a>.
+          </p>
+        </Alerta>
+      )}
       {erro && <Alerta tipo="erro" className="mt-6">{erro}</Alerta>}
 
       {transcricao && (
