@@ -10,7 +10,8 @@
  * - Name: `NN-slug` (two digits, lowercase ASCII slug with hyphens). The gallery sorts by
  *   name, so the number is the position in the journey. Ranges per spec file:
  *     01–29 public-auth.spec.ts · 30–59 candidate (onboarding, perfil, vagas) · 60–89 recruiter ·
- *     90–99 ia-curriculo.spec.ts.
+ *     90–99 ia-curriculo.spec.ts · e01–e99 entrevista.spec.ts (with 01–99 taken, a new group
+ *     gets a letter before the number: `e01-...` sorts after every numbered print).
  *   Names must be unique across ALL specs (the second writer fails the test). With a range
  *   full, a new screen goes after an existing one with a letter: `94b-...` sorts right after
  *   `94-...` and leaves the approved names (and their gallery history) untouched.
@@ -27,7 +28,7 @@ import type { Locator, Page, TestInfo } from '@playwright/test'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-const NAME = /^\d{2}[a-z]?-[a-z0-9]+(-[a-z0-9]+)*$/
+const NAME = /^[a-z]?\d{2}[a-z]?-[a-z0-9]+(-[a-z0-9]+)*$/
 
 export async function shot(page: Page, testInfo: TestInfo, name: string, title: string, opts: { fullPage?: boolean; element?: Locator; keepScroll?: boolean } = {}) {
   if (!NAME.test(name)) throw new Error(`shot name "${name}" must look like "03-cadastro-email"`)
