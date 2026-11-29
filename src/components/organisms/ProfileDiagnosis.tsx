@@ -17,7 +17,7 @@ export function ProfileDiagnosis({ diagnosis, experiences }: Props) {
 
   return (
     <section aria-labelledby="diag-title" className="space-y-10">
-      <h2 id="diag-title" className="text-3xl font-bold text-slate-900">Seu perfil hoje</h2>
+      <h2 id="diag-title" className="scroll-mt-28 text-3xl font-bold text-slate-900">Seu perfil hoje</h2>
 
       <div className="grid items-start gap-8 md:grid-cols-[auto_1fr]">
         <div className="rounded-3xl border-2 border-slate-200 p-6">

@@ -6,6 +6,8 @@ import { DiffText } from '../molecules/DiffText'
 
 export type SuggestionStatus = 'pendente' | 'aceita' | 'editada' | 'recusada' | 'ja_decidida'
 
+export type SuggestionCardState = { status: SuggestionStatus; busy: boolean; error: string | null }
+
 type Props = {
   suggestion: Suggestion
   /** Where it goes, in plain words ("Resumo", "Experiência: Contadora sênior") */
@@ -14,6 +16,8 @@ type Props = {
   busy: boolean
   error: string | null
   onDecide: (decisao: SuggestionDecision, texto?: string) => void
+  /** Id of a text read with the title when it gets focus ("Sugestão 3 de 7" in the one-at-a-time review) */
+  titleDescribedBy?: string
 }
 
 const DONE_TEXT: Record<Exclude<SuggestionStatus, 'pendente'>, string> = {
@@ -24,7 +28,7 @@ const DONE_TEXT: Record<Exclude<SuggestionStatus, 'pendente'>, string> = {
 }
 
 /** One suggestion: ANTES / DEPOIS with the changes highlighted, "Por que" and the decision (CS-0957..0961). */
-export function SuggestionCard({ suggestion: s, where, status, busy, error, onDecide }: Props) {
+export function SuggestionCard({ suggestion: s, where, status, busy, error, onDecide, titleDescribedBy }: Props) {
   const [mode, setMode] = useState<'view' | 'edit'>('view')
   const [draft, setDraft] = useState(s.sugerido)
   const [answer, setAnswer] = useState('')
@@ -32,12 +36,18 @@ export function SuggestionCard({ suggestion: s, where, status, busy, error, onDe
   const uid = useId()
   const titleId = `${uid}-titulo`
   const fieldId = `${uid}-campo`
+  // tabIndex -1: the one-at-a-time review moves the focus here after each decision
+  const title = (
+    <h4 id={titleId} tabIndex={-1} aria-describedby={titleDescribedBy} className="text-xl font-bold text-slate-900 focus:outline-none">
+      {where}
+    </h4>
+  )
 
   if (status !== 'pendente') {
     const tone = status === 'recusada' || status === 'ja_decidida' ? 'border-slate-300 bg-slate-50' : 'border-green-700 bg-green-50'
     return (
       <article aria-labelledby={titleId} className={`rounded-3xl border-2 p-6 ${tone}`}>
-        <h4 id={titleId} className="text-xl font-bold text-slate-900">{where}</h4>
+        {title}
         <p role="status" className="mt-2 text-xl leading-relaxed text-slate-900">
           <span aria-hidden="true" className="font-bold">{status === 'aceita' || status === 'editada' ? '✓ ' : ''}</span>
           {DONE_TEXT[status]}
@@ -49,7 +59,7 @@ export function SuggestionCard({ suggestion: s, where, status, busy, error, onDe
   if (s.bloqueada) {
     return (
       <article aria-labelledby={titleId} className="rounded-3xl border-2 border-amber-600 bg-amber-50 p-6">
-        <h4 id={titleId} className="text-xl font-bold text-slate-900">{where}</h4>
+        {title}
         <p className="mt-3 text-xl leading-relaxed text-slate-900">
           <strong>Não aplicamos esta sugestão porque</strong> {s.motivo_bloqueio || 'ela poderia mudar o sentido do que você contou.'}
         </p>
@@ -69,7 +79,7 @@ export function SuggestionCard({ suggestion: s, where, status, busy, error, onDe
 
   return (
     <article aria-labelledby={titleId} className="rounded-3xl border-2 border-slate-300 bg-white p-4 md:p-8">
-      <h4 id={titleId} className="text-xl font-bold text-slate-900">{where}</h4>
+      {title}
 
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <div className="rounded-2xl border-2 border-slate-200 bg-slate-50 p-4 md:p-5">

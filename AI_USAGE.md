@@ -523,3 +523,9 @@ Comentários do usuário nos prints, repassados como tarefas com critérios: cam
 - `JobForm` reescrito como etapas; `StepProgress` (molecule); `utils/jobSteps.ts`; `useUnsavedChangesGuard` com `onDiscard`
 - Não existe campo "área" no contrato de vagas (`JobInput`); a etapa "A vaga" tem título e descrição, sem mudar o backend
 - E2E do recrutador atualizado (prints 69–80) e testes unitários de `jobSteps`
+## 2026-11-29 CS-1027: sugestões da IA uma de cada vez (Claude Code)
+**O que foi pedido:** a tela de sugestões (print 94 do celular) tinha ~8,4 telas de rolagem; criar o modo padrão "uma de cada vez" (cabeçalho "Sugestão 3 de 6", progresso, título do grupo, as mesmas ações do cartão, bloqueada com motivo e "Próxima", avanço automático com aviso `aria-live` e foco no título, Anterior/Próxima, resumo final com links para Seu perfil hoje e vagas), manter "Ver todas de uma vez" e lembrar o modo no `localStorage`, sem mudar o contrato da API.
+**Como foi pedido:** linguagem natural pelo agente orquestrador, na worktree `fix/ux-ia-uma-por-vez`, sem push/merge/publicação; E2E nos dois modos, prints regenerados e conferidos, `.png.change` nos prints novos/alterados.
+- `organisms/SuggestionReview.tsx` e `utils/suggestionReview.ts` (+ vitest); `MelhorarCurriculoPage` com o alternador de modo; `decide` passa a devolver o status
+- A sugestão bloqueada entra na contagem ("Sugestão N de 7") e conta como vista ao aparecer; o aviso "vagas recalculadas" no modo uma de cada vez vai para o resumo (uma caixa verde por tela)
+- Faixa de prints 90–99 cheia: novos prints com letra (94b, 95b, 96b), sem renomear os aprovados

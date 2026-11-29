@@ -11,7 +11,9 @@
  *   name, so the number is the position in the journey. Ranges per spec file:
  *     01–29 public-auth.spec.ts · 30–59 candidate (onboarding, perfil, vagas) · 60–89 recruiter ·
  *     90–99 ia-curriculo.spec.ts.
- *   Names must be unique across ALL specs (the second writer fails the test).
+ *   Names must be unique across ALL specs (the second writer fails the test). With a range
+ *   full, a new screen goes after an existing one with a letter: `94b-...` sorts right after
+ *   `94-...` and leaves the approved names (and their gallery history) untouched.
  * - Title: what a reviewer reads in the gallery, in pt-BR with accents.
  * - Before calling `shot`, wait for the final state with an `expect(...)` (never a sleep):
  *   `shot` only waits for fonts/images and hides the caret; it can't know about your data.
@@ -23,7 +25,7 @@ import type { Locator, Page, TestInfo } from '@playwright/test'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-const NAME = /^\d{2}-[a-z0-9]+(-[a-z0-9]+)*$/
+const NAME = /^\d{2}[a-z]?-[a-z0-9]+(-[a-z0-9]+)*$/
 
 export async function shot(page: Page, testInfo: TestInfo, name: string, title: string, opts: { fullPage?: boolean; element?: Locator } = {}) {
   if (!NAME.test(name)) throw new Error(`shot name "${name}" must look like "03-cadastro-email"`)

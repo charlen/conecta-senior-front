@@ -65,6 +65,12 @@ export const IconChevronRight = (p: SvgIconProps) => (
   </SvgIcon>
 )
 
+export const IconChevronLeft = (p: SvgIconProps) => (
+  <SvgIcon {...p}>
+    <path d="m15 6-6 6 6 6" />
+  </SvgIcon>
+)
+
 export const IconClock = (p: SvgIconProps) => (
   <SvgIcon {...p}>
     <circle cx="12" cy="12" r="9" />
@@ -105,6 +111,7 @@ export const ICONS = {
   mic: IconMic,
   volume: IconVolume,
   'chevron-right': IconChevronRight,
+  'chevron-left': IconChevronLeft,
   clock: IconClock,
   briefcase: IconBriefcase,
   'check-circle': IconCheckCircle,
