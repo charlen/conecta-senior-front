@@ -28,11 +28,33 @@ test.describe('Páginas públicas', () => {
   test('política de privacidade e termos de uso', async ({ page }, info) => {
     await page.goto('/privacidade')
     await expect(heading(page, 'Política de Privacidade')).toBeVisible()
-    await shot(page, info, '02-privacidade', 'Política de Privacidade')
+    const sumario = page.getByRole('navigation', { name: 'Sumário' })
+    await expect(sumario.getByRole('link')).toHaveCount(12)
+    // Each heading has its own id, the target of its Sumário link.
+    await expect(page.getByRole('heading', { level: 2, name: '9. Seus direitos' })).toHaveAttribute('id', 'seus-direitos')
+    await expect(page.getByRole('button', { name: 'Voltar ao topo' })).toHaveCount(0)
+    await shot(page, info, '02-privacidade', 'Política de Privacidade: Sumário com link para cada parte')
+
+    // Sumário link → heading; "Voltar ao topo" appears and works from the keyboard.
+    await sumario.getByRole('link', { name: 'Seus direitos' }).click()
+    await expect(page).toHaveURL(/\/privacidade#seus-direitos$/)
+    await expect(page.getByRole('heading', { level: 2, name: '9. Seus direitos' })).toBeInViewport()
+    const backToTop = page.getByRole('button', { name: 'Voltar ao topo' })
+    await expect(backToTop).toBeVisible()
+    await backToTop.focus()
+    await page.keyboard.press('Enter')
+    await expect(heading(page, 'Política de Privacidade')).toBeFocused()
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+    await expect(backToTop).toHaveCount(0)
 
     await page.goto('/termos')
     await expect(heading(page, 'Termos de Uso')).toBeVisible()
-    await shot(page, info, '03-termos', 'Termos de Uso')
+    await expect(page.getByRole('navigation', { name: 'Sumário' }).getByRole('link')).toHaveCount(10)
+    await page.getByRole('navigation', { name: 'Sumário' }).getByRole('link', { name: 'Sobre as indicações de vagas' }).click()
+    await expect(page).toHaveURL(/\/termos#sobre-as-indicacoes-de-vagas$/)
+    await expect(page.getByRole('heading', { level: 2, name: '6. Sobre as indicações de vagas' })).toBeInViewport()
+    await expect(page.getByRole('button', { name: 'Voltar ao topo' })).toBeVisible()
+    await shot(page, info, '03-termos', 'Termos de Uso: depois de usar o Sumário, botão "Voltar ao topo" fica no canto da tela', { fullPage: false, keepScroll: true })
   })
 })
 
