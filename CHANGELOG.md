@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Changed (CS-1027: sugestões da IA uma de cada vez)
+- `/melhorar-curriculo`: as sugestões abrem no modo "uma de cada vez" (novo `SuggestionReview`): "Sugestão 3 de 7", barra de progresso e título do grupo, o mesmo `SuggestionCard` (Aceitar / Editar / Recusar, pergunta de `precisa_info`, bloqueada só com o motivo), "Anterior" e "Próxima"; depois de cada decisão a tela passa para a próxima em aberto, com aviso visível em `aria-live` e foco no título do cartão; no fim, resumo ("Você revisou 6 sugestões: 3 aceitas, 1 editada, …") com links para Seu perfil hoje e Ver minhas vagas e "Revisar as que faltam" se sobrou alguma. No celular, ~1,7 tela por sugestão em vez de ~8 telas de lista
+- "Ver todas de uma vez" / "Ver uma de cada vez" alterna para a lista anterior; a escolha fica em `localStorage` (`utils/suggestionReview.ts`, com try/catch). Contrato da API igual
+- `IconChevronLeft` em `atoms/icons.tsx`; título do `SuggestionCard` focável (`tabIndex=-1`) e ligado à posição por `aria-describedby`
+- `shot()` aceita uma letra depois do número (`94b-...`) porque a faixa 01–99 está cheia; E2E: caso "uma de cada vez" e caso "ver todas" (com modo lembrado após recarregar); prints 94, 95, 96 refeitos e 94b, 95b, 96b novos, com `.png.change`
+
 ### Changed (CS-1020: telas de método e de voz com ícones azuis)
 - `/comecar/metodo`: cada opção do `CartaoOpcao` ganhou ícone azul em quadrado azul-claro (documento, teclado, microfone) e seta à direita; o cartão inteiro é o botão (nome acessível = título + descrição), com borda azul no hover, anel de foco e estado pressionado
 - `/comecar/voz` refeita no mesmo modelo do método (`OnboardingTemplate`: barra com o nome, título h1, subtítulo): botão grande de microfone (círculo azul de 112–128px) com rótulo "Toque para começar a falar" e estados pronto / gravando (anel pulsando só sem `prefers-reduced-motion`) / processando, mensagem de status (`role="status"`), "O que entendemos" com a transcrição, 3 dicas numeradas com ícones azuis, nota de privacidade; "Continuar" desabilitado até haver transcrição, com a dica "Grave sua fala para continuar."; erro de microfone bloqueado ou de áudio não entendido em `Alerta`. Chamadas `/api/stt` e `/api/talk` iguais
