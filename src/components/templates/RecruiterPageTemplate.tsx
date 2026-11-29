@@ -8,6 +8,7 @@ const NAV: NavItem[] = [
   { href: '/empresa/painel', label: 'Painel', short: 'Painel' },
   { href: '/minhas-vagas', label: 'Minhas vagas', short: 'Vagas' },
   { href: '/vagas/nova', label: 'Nova vaga', short: 'Nova vaga' },
+  { href: '/empresa/buscar', label: 'Buscar candidatos', short: 'Buscar' },
   { href: '/minha-empresa', label: 'Dados da empresa', short: 'Empresa' }
 ]
 

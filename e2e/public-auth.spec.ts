@@ -232,7 +232,7 @@ test.describe('Entrar (/entrar)', () => {
     await expect(page.getByText('Contador(a) consultor(a)')).toBeVisible()
     await expect(page.getByText('Vagas ordenadas da mais compatível para a menos compatível com o seu perfil.')).toBeVisible()
     expect(api.calls).toEqual(expect.arrayContaining(['GET /profiles/me', 'GET /match/me']))
-    await shot(page, info, '21-entrar-sucesso-candidato', 'Entrar: candidato vai para as vagas compatíveis', { change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Meu perfil, Ajuda).' })
+    await shot(page, info, '21-entrar-sucesso-candidato', 'Entrar: candidato vai para as vagas compatíveis', { change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda).' })
   })
 
   test('com senha: erro de credencial e empresa vai para o painel', async ({ page }, info) => {

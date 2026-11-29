@@ -591,3 +591,12 @@ Comentários do usuário nos prints, repassados como tarefas com critérios: cam
 - `EntrevistaPage`: saudação antes da primeira pergunta e despedida no fim; editor com botões para ouvir abertura e encerramento
 - `utils/scriptDiff.ts` + `ScriptDiffView.tsx` e "Comparar com…" em `AdminRoteirosPage`
 - Testes: vitest do diff; e2e `e2e/admin-roteiro.spec.ts` (capturas a40–a42) e ajustes em `entrevista.spec.ts`/`admin.spec.ts`
+
+## 2026-11-29 - Busca de candidatos e "Demonstrar interesse", CS-1073 / CS-1074 (Claude Code, agente empresa-candidatos)
+
+**O que foi pedido:** telas da empresa para buscar candidatos por similaridade (texto livre, filtros, percentual mínimo) e ver o perfil respeitando a privacidade, com "Demonstrar interesse"; lado do candidato para ver e responder os interesses.
+**Como foi pedido:** linguagem natural pelo agente orquestrador, branch `feat/empresa-busca-interesse` (com merge de `feat/candidato-ajuda-candidaturas` para usar o `CandidateHeader`), sem merge/PR; `.change` nos prints novos e alterados.
+**O que foi entregue:**
+- `BuscarCandidatosPage`, `PerfilCandidatoEmpresaPage`, `InteressesPage`, `InteressesAviso`, `CompatBadge`, `services/candidateSearchApi.ts`, `utils/interest.ts` (+ vitest), rotas e papéis
+- E2E `empresa-candidatos.spec.ts` (prints c01–c15) com `fixtures/empresaCandidatosData.ts`; mock padrão `GET /profiles/me/interests` vazio
+- Validação: `npm run lint`, `npm run build`, vitest e e2e completo no Docker

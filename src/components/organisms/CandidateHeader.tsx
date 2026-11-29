@@ -8,6 +8,7 @@ import { useAuth } from '../../contexts/AuthContext'
 export const CANDIDATE_LINKS: { href: string; label: string }[] = [
   { href: '/vagas', label: 'Vagas sugeridas' },
   { href: '/minhas-candidaturas', label: 'Minhas candidaturas' },
+  { href: '/interesses', label: 'Interesses recebidos' },
   { href: '/meu-perfil', label: 'Meu perfil' },
   { href: '/ajuda', label: 'Ajuda' }
 ]

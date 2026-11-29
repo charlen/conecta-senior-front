@@ -654,14 +654,14 @@ test.describe('Candidatos da vaga (/vagas/:id/candidatos)', () => {
     await expect(cards.nth(0).getByRole('link', { name: 'Conversar com José Carlos Almeida pelo WhatsApp' })).toHaveAttribute('href', /^https:\/\/wa\.me\/5511912345678/)
     await expect(cards.nth(0).getByRole('link', { name: /^Enviar e-mail para José Carlos Almeida/ })).toHaveAttribute('href', /^mailto:jose\.almeida@example\.com/)
     expect(api.calls).toContain(`GET /jobs/${JOB_IDS.atendente}/candidates`)
-    await shot(page, info, '82-candidatos-lista', 'Candidatos da vaga: do mais compatível para o menos')
+    await shot(page, info, '82-candidatos-lista', 'Candidatos da vaga: do mais compatível para o menos', { change: 'Cada cartão ganhou o link “Ver perfil completo”, que abre o perfil do candidato com a compatibilidade com a vaga. O menu da empresa ganhou “Buscar candidatos”.' })
 
     const filters = page.getByRole('group', { name: 'Filtrar por compatibilidade' })
     await filters.getByRole('button', { name: '80% ou mais' }).click()
     await expect(filters.getByRole('button', { name: '80% ou mais' })).toHaveAttribute('aria-pressed', 'true')
     await expect(cardName(cards.first())).toHaveText('José Carlos Almeida')
     await expect(cards).toHaveCount(1)
-    await shot(page, info, '83-candidatos-filtro-80', 'Candidatos da vaga: filtro “80% ou mais”')
+    await shot(page, info, '83-candidatos-filtro-80', 'Candidatos da vaga: filtro “80% ou mais”', { change: 'Cada cartão ganhou o link “Ver perfil completo”, que abre o perfil do candidato com a compatibilidade com a vaga. O menu da empresa ganhou “Buscar candidatos”.' })
 
     await filters.getByRole('button', { name: 'Todos' }).click()
     await filters.getByRole('button', { name: 'Só quem se candidatou' }).click()
