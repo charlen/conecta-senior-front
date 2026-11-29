@@ -440,7 +440,7 @@ test.describe('Meu perfil (/meu-perfil)', () => {
       await expect(page.getByText('Contadora sênior')).toBeVisible()
       await expect(page.getByRole('img', { name: 'Sem foto. Iniciais MS' })).toBeVisible()
     }
-    await shot(page, info, '40-perfil-resumo', 'Meu perfil: índice "Neste perfil" com situação de cada parte; no celular, partes completas fechadas')
+    await shot(page, info, '40-perfil-resumo', 'Meu perfil: índice "Neste perfil" com situação de cada parte; no celular, partes completas fechadas', { change: 'Novo bloco “Baixar meu currículo” no fim do perfil, com o PDF acessível.' })
 
     // An index link jumps to the card and opens it if it was closed.
     await profileIndex(page).getByRole('link', { name: 'Resumo', exact: true }).click()
@@ -470,7 +470,7 @@ test.describe('Meu perfil (/meu-perfil)', () => {
     await expect(page.getByText('(11) 91111-2222')).toBeVisible()
     await expect(page.getByRole('img', { name: 'Sem foto. Iniciais MS' })).toBeVisible()
     expect(api.lastBody('PUT /profiles/me')).toEqual({ ...completeProfile, phone: '(11) 91111-2222' })
-    await shot(page, info, '42-perfil-salvo', 'Meu perfil: telefone alterado e salvo')
+    await shot(page, info, '42-perfil-salvo', 'Meu perfil: telefone alterado e salvo', { change: 'Novo bloco “Baixar meu currículo” no fim do perfil, com o PDF acessível.' })
 
     // Unsaved changes: Cancelar asks before throwing them away; nothing is sent.
     const puts = api.calls.filter(c => c === 'PUT /profiles/me').length
@@ -556,7 +556,7 @@ test.describe('Meu perfil (/meu-perfil)', () => {
     if (!isMobile(info.project.name)) expect(photo.uploaded?.bytes).toBeGreaterThan(1000)
     expect(api.lastBody('PUT /profiles/me/photo')).toEqual({ key: 'profiles/e2e/photo.jpg' })
     await expect(page.getByRole('button', { name: 'Alterar foto' })).toBeVisible()
-    await shot(page, info, '45-foto-salva', 'Foto: enviada e exibida no perfil')
+    await shot(page, info, '45-foto-salva', 'Foto: enviada e exibida no perfil', { change: 'Novo bloco “Baixar meu currículo” no fim do perfil, com o PDF acessível.' })
 
     await page.getByRole('button', { name: 'Alterar foto' }).click()
     await page.getByRole('button', { name: 'Remover foto' }).click()
@@ -618,7 +618,7 @@ test.describe('Meu perfil (/meu-perfil)', () => {
     await expect(page.getByText('Pronto, sua senha foi trocada. Use a nova senha no próximo acesso.')).toBeVisible()
     expect(api.lastBody('PUT /users/me/password')).toEqual({ code: VALID_CODE, new_password: 'girassol-1961' })
     await expect(page).toHaveURL(/\/meu-perfil$/)
-    await shot(page, info, '49-senha-trocada', 'Trocar senha: senha trocada com sucesso')
+    await shot(page, info, '49-senha-trocada', 'Trocar senha: senha trocada com sucesso', { change: 'Novo bloco “Baixar meu currículo” no fim do perfil, com o PDF acessível.' })
   })
 })
 
@@ -635,7 +635,7 @@ test.describe('Vagas (/vagas)', () => {
     await expect(jobCard(page, 'Consultora de atendimento').getByText('Remoto', { exact: true })).toHaveCount(1)
     await expect(page.getByRole('heading', { level: 2, name: 'Maria Aparecida Souza' })).toBeVisible()
     expect(api.calls).toContain('GET /match/me')
-    await shot(page, info, '50-vagas-lista', 'Vagas: ordenadas da mais para a menos compatível')
+    await shot(page, info, '50-vagas-lista', 'Vagas: ordenadas da mais para a menos compatível', { change: 'Cada vaga ganhou o link “Adaptar currículo e carta para esta vaga”, que leva para a preparação da candidatura.' })
   })
 
   test('nenhuma vaga aberta', async ({ page, api }, info) => {
@@ -662,7 +662,7 @@ test.describe('Vagas (/vagas)', () => {
     await expect(page.getByRole('heading', { name: 'Quer saber quais vagas combinam com você?' })).toBeVisible()
     await expect(page.locator('article h3')).toHaveText(['Atendente de balcão', 'Auxiliar administrativo', 'Consultora de atendimento', 'Contador(a) consultor(a)'])
     await expect(page.getByText('compatível com você')).toHaveCount(0)
-    await shot(page, info, '53-vagas-sem-compatibilidade', 'Vagas: perfil incompleto, sem percentual de compatibilidade')
+    await shot(page, info, '53-vagas-sem-compatibilidade', 'Vagas: perfil incompleto, sem percentual de compatibilidade', { change: 'Cada vaga ganhou o link “Adaptar currículo e carta para esta vaga”, que leva para a preparação da candidatura.' })
 
     await page.getByRole('button', { name: 'Completar meu perfil' }).click()
     await expect(page).toHaveURL(/\/meu-perfil$/)
@@ -678,19 +678,19 @@ test.describe('Candidatura', () => {
     await expect(dialog(page).getByRole('heading', { name: 'Candidatar-se a esta vaga?' })).toBeVisible()
     await expect(dialog(page)).toContainText('Padaria Bom Dia vai ver seu perfil, com seu nome, telefone e e-mail, para entrar em contato sobre "Auxiliar administrativo".')
     expect(api.calls).not.toContain(`POST /jobs/${JOB_IDS.auxiliar}/apply`)
-    await shot(page, info, '54-candidatura-confirmar', 'Candidatura: confirmação antes de enviar', { fullPage: false })
+    await shot(page, info, '54-candidatura-confirmar', 'Candidatura: confirmação antes de enviar', { fullPage: false, change: 'Ao fundo, os cartões das vagas agora têm o link “Adaptar currículo e carta para esta vaga”.' })
 
     await dialog(page).getByRole('button', { name: 'Sim, quero me candidatar' }).click()
     await expect(page.getByText('Pronto! Sua candidatura para "Auxiliar administrativo" foi enviada. A empresa já pode ver seu perfil.')).toBeVisible()
     await expect(auxiliar.getByText('Você se candidatou a esta vaga')).toBeVisible()
     expect(api.calls).toContain(`POST /jobs/${JOB_IDS.auxiliar}/apply`)
-    await shot(page, info, '55-candidatura-enviada', 'Candidatura enviada: vaga marcada como candidatada')
+    await shot(page, info, '55-candidatura-enviada', 'Candidatura enviada: vaga marcada como candidatada', { change: 'Cada vaga ganhou o link “Adaptar currículo e carta para esta vaga”, que leva para a preparação da candidatura.' })
 
     const contador = jobCard(page, 'Contador(a) consultor(a)')
     await contador.getByRole('button', { name: 'Desistir da candidatura' }).click()
     await expect(dialog(page).getByRole('heading', { name: 'Desistir desta candidatura?' })).toBeVisible()
     await expect(dialog(page).getByRole('button', { name: 'Não, manter' })).toBeFocused()
-    await shot(page, info, '56-candidatura-desistir-confirmar', 'Desistir da candidatura: confirmação (ação destrutiva)', { fullPage: false })
+    await shot(page, info, '56-candidatura-desistir-confirmar', 'Desistir da candidatura: confirmação (ação destrutiva)', { fullPage: false, change: 'Ao fundo, os cartões das vagas agora têm o link “Adaptar currículo e carta para esta vaga”.' })
 
     await dialog(page).getByRole('button', { name: 'Sim, desistir' }).click()
     await expect(page.getByText('Sua candidatura para "Contador(a) consultor(a)" foi cancelada.')).toBeVisible()
@@ -707,7 +707,7 @@ test.describe('Candidatura', () => {
     await dialog(page).getByRole('button', { name: 'Sim, quero me candidatar' }).click()
     await expect(page.getByText('Complete seu perfil antes de se candidatar. As empresas precisam dessas informações para entrar em contato.')).toBeVisible()
     await expect(jobCard(page, 'Auxiliar administrativo').getByRole('button', { name: 'Candidatar-me' })).toBeEnabled()
-    await shot(page, info, '57-candidatura-perfil-incompleto', 'Candidatura recusada: falta completar o perfil')
+    await shot(page, info, '57-candidatura-perfil-incompleto', 'Candidatura recusada: falta completar o perfil', { change: 'Cada vaga ganhou o link “Adaptar currículo e carta para esta vaga”, que leva para a preparação da candidatura.' })
 
     await page.getByRole('button', { name: 'Completar meu perfil' }).click()
     await expect(page).toHaveURL(/\/meu-perfil$/)
@@ -723,7 +723,7 @@ test.describe('Sair', () => {
     await page.getByRole('button', { name: 'Sair' }).click()
     await expect(dialog(page).getByRole('heading', { name: 'Sair' })).toBeVisible()
     await expect(dialog(page)).toContainText('Tem certeza que deseja sair?')
-    await shot(page, info, '58-sair-confirmar', 'Sair: confirmação', { fullPage: false })
+    await shot(page, info, '58-sair-confirmar', 'Sair: confirmação', { fullPage: false, change: 'Ao fundo, os cartões das vagas agora têm o link “Adaptar currículo e carta para esta vaga”.' })
 
     await dialog(page).getByRole('button', { name: 'Confirmar' }).click()
     await expect(page).toHaveURL(/\/$/)

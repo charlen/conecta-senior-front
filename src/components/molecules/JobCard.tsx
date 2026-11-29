@@ -19,9 +19,11 @@ type JobCardProps = {
    * "Candidatar-me" (not focusable) and placeholders for empty fields.
    */
   preview?: boolean
+  /** Link to "Preparar candidatura" (currículo e carta para esta vaga) */
+  prepareHref?: string
 }
 
-export function JobCard({ job, onApply, onWithdraw, busy, preview }: JobCardProps) {
+export function JobCard({ job, onApply, onWithdraw, busy, preview, prepareHref }: JobCardProps) {
   const salary = formatSalaryRange(job.salary_min, job.salary_max, job.salary_negotiable)
   const tags = uniqueTags([job.location, modalityLabel(job.modality), jobTypeLabel(job.job_type), salary])
   const skills = job.skills ?? []
@@ -60,6 +62,14 @@ export function JobCard({ job, onApply, onWithdraw, busy, preview }: JobCardProp
             ))}
           </ul>
         </div>
+      )}
+      {prepareHref && !preview && (
+        <a
+          href={prepareHref}
+          className="mt-6 inline-flex min-h-[56px] w-full items-center justify-center rounded-2xl border-2 border-[#2563eb] px-6 text-xl font-semibold text-[#1d4ed8] hover:bg-blue-50 focus:outline-none focus:ring-4 focus:ring-[#2563eb]/30 md:w-auto"
+        >
+          Adaptar currículo e carta para esta vaga
+        </a>
       )}
       {preview ? (
         <div className="mt-6 flex md:justify-end" aria-hidden="true">

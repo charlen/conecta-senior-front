@@ -3,6 +3,7 @@ import { ProfileReviewFlow } from "../components/organisms/ProfileReviewFlow";
 import { Button } from "../components/atoms/Button";
 import { AiResumeCta } from "../components/molecules/AiResumeCta";
 import { CartaoOpcao } from "../components/molecules/CartaoOpcao";
+import { ResumePdfButton } from "../components/molecules/ResumePdfButton";
 import { IconDocument, IconKeyboard, IconMic } from "../components/atoms/icons";
 
 export default function PerfilPage() {
@@ -33,6 +34,11 @@ export default function PerfilPage() {
                 <CartaoOpcao titulo="Responder digitando" descricao="Perguntas passo a passo" icone={<IconKeyboard size={30} />} seta onClick={() => (window.location.href = "/comecar/passo/1")} />
                 <CartaoOpcao titulo="Responder falando" descricao="Ouça as perguntas e responda falando, como numa conversa" icone={<IconMic size={30} />} seta onClick={() => (window.location.href = "/comecar/entrevista")} />
               </div>
+            </section>
+            <section aria-labelledby="baixar-curriculo" className="space-y-4 border-t-2 border-slate-100 pt-8">
+              <h2 id="baixar-curriculo" className="text-2xl md:text-3xl font-bold text-slate-900">Baixar meu currículo</h2>
+              <p className="text-lg md:text-xl text-slate-700">Um PDF com letra grande, que programas de seleção e leitores de tela conseguem ler.</p>
+              <ResumePdfButton />
             </section>
             <div className="flex flex-col gap-4 border-t-2 border-slate-100 pt-8 md:flex-row md:justify-between">
               <Button

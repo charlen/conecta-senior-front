@@ -32,14 +32,19 @@ export function isCompanyOnlyPath(path: string): boolean {
   )
 }
 
+/** "Preparar candidatura" (/vagas/:id/preparar): candidates only. */
+export function isJobPrepPath(path: string): boolean {
+  return /^\/vagas\/[^/]+\/preparar\/?$/.test(path)
+}
+
 /** Screens only candidates use (companies have no candidate profile) */
 export function isCandidateOnlyPath(path: string): boolean {
-  return path === '/vagas' || path === '/meu-perfil' || path === '/melhorar-curriculo' || path === '/comecar' || path.startsWith('/comecar/')
+  return path === '/vagas' || path === '/meu-perfil' || path === '/melhorar-curriculo' || path === '/comecar' || path.startsWith('/comecar/') || isJobPrepPath(path)
 }
 
 /** Screens that need a session (either role). */
 export function isProtectedPath(path: string): boolean {
-  return isAdminPath(path) || isCompanyOnlyPath(path) || path === '/vagas' || path === '/meu-perfil' || path === '/melhorar-curriculo'
+  return isAdminPath(path) || isCompanyOnlyPath(path) || path === '/vagas' || path === '/meu-perfil' || path === '/melhorar-curriculo' || isJobPrepPath(path)
 }
 
 /** Where to go after login: the requested screen if the role may see it, else the role's home. */

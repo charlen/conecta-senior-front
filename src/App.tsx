@@ -32,6 +32,7 @@ import PrivacidadePage from './pages/PrivacidadePage'
 import TermosPage from './pages/TermosPage'
 import MinhaEmpresaPage from './pages/MinhaEmpresaPage'
 import MelhorarCurriculoPage from './pages/MelhorarCurriculoPage'
+import PreparoCandidaturaPage from './pages/PreparoCandidaturaPage'
 import AdminApp from './pages/admin/AdminApp'
 import { useFlow } from './hooks/useFlow'
 import { afterLoginPath, isProtectedPath, redirectFor } from './utils/roles'
@@ -140,6 +141,9 @@ function AppRoutes() {
   }
   if (path.startsWith('/vagas/editar/')) {
     return <EditarVagaPage />
+  }
+  if (/^\/vagas\/[^/]+\/preparar\/?$/.test(path)) {
+    return <PreparoCandidaturaPage />
   }
   if (/^\/vagas\/[^/]+\/candidatos\/?$/.test(path)) {
     return <CandidatosVagaPage />

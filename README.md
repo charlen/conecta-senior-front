@@ -22,6 +22,16 @@ Diferencial do produto, em `/melhorar-curriculo` (só candidato). Entradas: cart
 
 Todas as chamadas ficam em `src/services/aiResumeApi.ts` (contrato `/profiles/me/ai/*` e `/profiles/me/versoes`).
 
+## Preparar candidatura: currículo e carta por vaga, PDF acessível
+Em `/vagas/:id/preparar` (só candidato; entrada pelo link "Adaptar currículo e carta para esta vaga" no cartão da vaga em `/vagas`). Titan #971 #972 #974.
+
+1. **O que a vaga pede**: cada habilidade da vaga e se ela já aparece no perfil (e onde). O que não está no perfil não entra no currículo.
+2. **Currículo para esta vaga**: a IA realça e reordena só o que o perfil já tem; cada mudança com HOJE × PARA ESTA VAGA, "Por que" e Aceitar / Editar / Manter o original; sugestão bloqueada com o motivo; número que a IA não sabe vira `[?]` para o candidato completar; nova ordem das habilidades (as mesmas, as da vaga primeiro). "Enviar junto com a candidatura" é opcional. O perfil base não muda.
+3. **Carta de apresentação**: tom (cordial, formal, direto), sugestão curta editável ou "Escrever a minha carta"; aviso de expressões que falam da idade; enviar junto é opcional.
+4. **PDF acessível**: currículo de sempre e o desta vaga (também em `/meu-perfil`, "Baixar meu currículo"). O PDF é gerado no backend (tagged PDF, pt-BR).
+
+Chamadas em `src/services/jobPrepApi.ts` (contrato `/profiles/me/vagas/:id/preparo*` e `/profiles/me/curriculo.pdf`). Consentimento da IA: o mesmo do "Melhorar meu currículo".
+
 ## Tecnologias
 TypeScript strict, TailwindCSS 4, tokens via `@theme`
 

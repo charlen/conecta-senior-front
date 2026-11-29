@@ -230,7 +230,7 @@ test.describe('Entrar (/entrar)', () => {
     await expect(page.getByText('Contador(a) consultor(a)')).toBeVisible()
     await expect(page.getByText('Vagas ordenadas da mais compatível para a menos compatível com o seu perfil.')).toBeVisible()
     expect(api.calls).toEqual(expect.arrayContaining(['GET /profiles/me', 'GET /match/me']))
-    await shot(page, info, '21-entrar-sucesso-candidato', 'Entrar: candidato vai para as vagas compatíveis')
+    await shot(page, info, '21-entrar-sucesso-candidato', 'Entrar: candidato vai para as vagas compatíveis', { change: 'Cada vaga ganhou o link “Adaptar currículo e carta para esta vaga”, que leva para a preparação da candidatura.' })
   })
 
   test('com senha: erro de credencial e empresa vai para /minhas-vagas', async ({ page }, info) => {

@@ -36,7 +36,8 @@ import { FIXED_NOW, VALID_CODE, emptyProfile, missingFields, profileResponse, se
 
 export const API = 'http://api.test'
 
-export type MockReply = { status?: number; body?: unknown; headers?: Record<string, string> }
+/** `raw`: body sent as is (e.g. a PDF), instead of JSON */
+export type MockReply = { status?: number; body?: unknown; headers?: Record<string, string>; raw?: string | Buffer }
 export type MockRequest = {
   method: string
   path: string
@@ -341,7 +342,7 @@ export async function mockApi(page: Page): Promise<MockApi> {
     return route.fulfill({
       status: reply.status ?? 200,
       headers: { ...CORS, 'content-type': 'application/json', ...reply.headers },
-      body: reply.status === 204 ? '' : JSON.stringify(reply.body ?? {})
+      body: reply.raw ?? (reply.status === 204 ? '' : JSON.stringify(reply.body ?? {}))
     })
   })
   return api

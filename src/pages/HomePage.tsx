@@ -193,6 +193,7 @@ export function HomePage() {
                 key={j.id}
                 job={j}
                 busy={busyJobId === j.id}
+                prepareHref={role !== 'company' ? `/vagas/${encodeURIComponent(j.id)}/preparar` : undefined}
                 onApply={job => setPendingApply({ job, action: 'apply' })}
                 onWithdraw={job => setPendingApply({ job, action: 'withdraw' })}
               />

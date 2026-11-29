@@ -557,3 +557,12 @@ Comentários do usuário nos prints, repassados como tarefas com critérios: cam
 - `services/voiceApi.ts` (+ vitest), `VozPage` usando o serviço, aviso de login com volta para a voz (`afterLoginPath`), `keepPageOnSessionExpiry` em `utils/session.ts`
 - O nome do arquivo segue o formato (`fala.webm`, ou `fala.mp4` no Safari) para o backend reconhecer o áudio pela extensão também
 - E2E: mock `/voice/transcribe` e `/voice/talk` em `fixtures/mockApi.ts`; casos de voz reescritos e novos; prints novos 39b (sem sessão) e 39c (transcrição); nenhum print existente mudou
+
+## 2026-11-29 #971/#972/#974: preparar candidatura (currículo e carta por vaga, PDF acessível) (Claude Code, agente em paralelo)
+
+**O que foi pedido:** na vaga, antes de se candidatar, adaptar o currículo (reordenar/realçar o que já existe, termos da vaga que a pessoa tem) com diff e aceitar/editar, sem alterar o perfil base e ligado à candidatura; carta de apresentação curta e editável que vai junto se o candidato quiser; PDF acessível do currículo. Mínimo de mudança em `/vagas` (outros agentes mexem lá).
+**Como foi pedido:** agente na branch `feat/curriculo-carta-pdf` (front e backend), sem merge; prints com prefixo `f`.
+**O que foi entregue:**
+- Tela `PreparoCandidaturaPage`, `TailorItemCard`, `ResumePdfButton`, `services/jobPrepApi.ts` (+ vitest), rota e papéis
+- Em `/vagas` só um link no cartão da vaga; em `/meu-perfil` um bloco para baixar o PDF
+- E2E `preparo.spec.ts` (consentimento, decisões, carta, PDF, carregando, IA fora do ar, vaga inexistente) com prints f01–f12
