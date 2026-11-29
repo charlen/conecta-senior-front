@@ -8,6 +8,10 @@
 - `CandidateHeader`: topo das telas do candidato com menu (Vagas sugeridas, Minhas candidaturas, Meu perfil, Ajuda; `CANDIDATE_LINKS`) e "Sair" com confirmação; fixo só a partir de `md`
 - `/minhas-candidaturas` (candidato, protegida): `GET /applications/me`, vagas com data da candidatura e situação da vaga (`open`/`paused`/`closed` → Vaga aberta/pausada/encerrada; `freeze`/`close` tolerados), desistir com confirmação, estados de carregando, vazio e erro com "Tentar de novo"
 - Meu perfil: ao salvar, o aviso diz se as vagas sugeridas foram atualizadas na hora (`matching_updated` do `PUT /profiles/me`) ou se serão em alguns minutos, com link "Ver vagas sugeridas"
+### Added (CS-1057, CS-1058, CS-985: métricas no painel admin)
+- `/admin/metricas` deixa de ser "em breve" (só a linha de Métricas no menu mudou): período (De/Até e atalhos de 7, 30 e 90 dias) e três partes — força do perfil antes e depois da entrevista (cartões e barras por parte do perfil), onde as pessoas param na entrevista (funil por pergunta, por versão do roteiro, com desistências, pulos, pedidos de mais detalhes e tempo médio) e o que fazem com as sugestões da IA (aceitas, editadas e recusadas por tipo, filtro por origem: assistente ou entrevista)
+- Gráficos em barras HTML escondidos do leitor de tela, sempre com tabela equivalente (botão "Ver em tabela" mostra na tela); estados de carregando, vazio e erro por parte
+- `services/adminMetricsApi.ts` (`GET /admin/metrics/interview|profile-strength|suggestions?de=&ate=`), `components/organisms/MetricsCharts.tsx`; vitest do serviço; e2e `admin-metricas.spec.ts` com prints a60–a62
 
 ### Fixed (CS-1029: voz do onboarding dava 405 em produção)
 - `/comecar/voz` chamava `/api/stt` e `/api/talk` no domínio do front (o nginx não tem proxy: 405). Agora tudo passa por `services/voiceApi.ts`: `transcribe(blob)` → `POST ${API_URL}/voice/transcribe` em `multipart/form-data` (campo `audio`, arquivo `fala.webm`/`fala.mp4` com o tipo real da gravação) e `talk(prompt)` → `POST ${API_URL}/voice/talk` (JSON `{prompt}`), com `Authorization: Bearer`

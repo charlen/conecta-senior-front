@@ -566,3 +566,8 @@ Comentários do usuário nos prints, repassados como tarefas com critérios: cam
 - `AjudaPage` + `content/ajuda.ts`, `MinhasCandidaturasPage`, `CandidateHeader`, `utils/applicationStatus.ts` (+ vitest), aviso de vagas atualizadas no `ProfileReviewFlow`
 - E2E `candidato-ajuda.spec.ts` (prints d01–d07), mock `GET /applications/me` e `matching_updated` no `PUT /profiles/me`
 ---
+## 2026-11-29 Métricas do painel admin (Claude Code, agente em paralelo)
+
+**O que foi pedido:** página `/admin/metricas` com a força do perfil antes e depois da entrevista (CS-1057), o funil da entrevista por pergunta (CS-1058) e a aceitação das sugestões por tipo (CS-985), com gráficos simples e acessíveis e linguagem simples.
+**O que foi entregue:** `AdminMetricasPage`, `MetricsCharts` (barras + tabela para leitor de tela), `adminMetricsApi` com mapeadores tolerantes; menu sem "em breve" em Métricas; vitest e e2e com prints a60–a62. Backend na branch `feat/metricas-admin` do conecta-senior-backend.
+
