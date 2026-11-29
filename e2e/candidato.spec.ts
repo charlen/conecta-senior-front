@@ -338,7 +338,9 @@ test.describe('Meu perfil (/meu-perfil)', () => {
     await page.goto('/meu-perfil')
     await page.getByRole('button', { name: 'Adicionar foto' }).click()
     await expect(h1(page, 'Sua foto')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Salvar' })).toBeDisabled()
+    // Nothing to save yet: the main action is choosing the photo.
+    await expect(page.getByRole('button', { name: 'Salvar' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Escolher foto' })).toBeVisible()
 
     await page.locator('#photo-input').setInputFiles({ name: 'maria.png', mimeType: 'image/png', buffer: photoPng() })
     await expect(page.getByText('Assim vai ficar sua foto. Gostou? Toque em Salvar.')).toBeVisible()
@@ -346,6 +348,14 @@ test.describe('Meu perfil (/meu-perfil)', () => {
     await expect(preview).toHaveJSProperty('complete', true)
     // Cropped to a centered 512x512 square before upload (utils/image.ts).
     expect(await preview.evaluate(img => [(img as HTMLImageElement).naturalWidth, (img as HTMLImageElement).naturalHeight])).toEqual([512, 512])
+    // CS-1024: Salvar, Escolher outra foto, Cancelar, all the same size.
+    const actions = page.getByRole('main').getByRole('button')
+    await expect(actions).toHaveText(['Salvar', 'Escolher outra foto', 'Cancelar'])
+    const boxes = await Promise.all([0, 1, 2].map(i => actions.nth(i).boundingBox()))
+    for (const b of boxes) {
+      expect(Math.round(b!.width)).toBe(Math.round(boxes[0]!.width))
+      expect(Math.abs(b!.height - boxes[0]!.height)).toBeLessThan(3) // secondary has a 1px border
+    }
     await shot(page, info, '44-foto-previa', 'Foto: prévia recortada em quadrado antes de salvar')
 
     await page.getByRole('button', { name: 'Salvar' }).click()

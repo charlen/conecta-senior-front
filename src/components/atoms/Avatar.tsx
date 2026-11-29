@@ -1,10 +1,10 @@
 type AvatarProps = {
   src?: string | null
   name: string
-  size?: 'md' | 'lg' | 'xl'
+  size?: 'md' | 'lg' | 'xl' | '2xl'
 }
 
-const sizes = { md: 'h-16 w-16 text-2xl', lg: 'h-28 w-28 text-4xl', xl: 'h-44 w-44 text-6xl' }
+const sizes = { md: 'h-16 w-16 text-2xl', lg: 'h-28 w-28 text-4xl', xl: 'h-44 w-44 text-6xl', '2xl': 'h-60 w-60 text-7xl md:h-64 md:w-64' }
 
 /** Round profile photo with initials fallback. */
 export function Avatar({ src, name, size = 'lg' }: AvatarProps) {
