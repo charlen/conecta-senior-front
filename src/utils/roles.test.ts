@@ -84,7 +84,7 @@ describe('roles', () => {
     expect(redirectFor('/empresa/candidatos/abc', 'candidate')).toBe('/vagas')
     expect(isProtectedPath('/interesses')).toBe(true)
     expect(redirectFor('/interesses', 'candidate')).toBeNull()
-    expect(redirectFor('/interesses', 'company')).toBe('/minhas-vagas')
+    expect(redirectFor('/interesses', 'company')).toBe('/empresa/painel')
     expect(afterLoginPath('company', '/empresa/candidatos/abc?vaga=1')).toBe('/empresa/candidatos/abc?vaga=1')
   })
 })
