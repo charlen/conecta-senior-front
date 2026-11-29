@@ -4,8 +4,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
  * Guards navigation while a form has unsaved changes.
  * - In-app links call `navigate(href)`; when dirty, a ConfirmModal is opened via `modal`.
  * - Closing/reloading the tab triggers the browser's own "leave site?" prompt.
+ * - `onDiscard` runs when the user confirms "Sair sem salvar" (e.g. drop a stored draft).
  */
-export function useUnsavedChangesGuard(dirty: boolean) {
+export function useUnsavedChangesGuard(dirty: boolean, onDiscard?: () => void) {
   const [pendingHref, setPendingHref] = useState<string | null>(null)
   const leaving = useRef(false)
 
@@ -36,9 +37,12 @@ export function useUnsavedChangesGuard(dirty: boolean) {
 
   const cancel = useCallback(() => setPendingHref(null), [])
   const confirm = useCallback(() => {
-    if (pendingHref) leave(pendingHref)
+    if (pendingHref) {
+      onDiscard?.()
+      leave(pendingHref)
+    }
     setPendingHref(null)
-  }, [pendingHref, leave])
+  }, [pendingHref, leave, onDiscard])
 
   return {
     navigate,

@@ -1,6 +1,7 @@
 /**
  * Group "recrutador/empresa": Minhas vagas, Dados da empresa, Nova vaga, Editar vaga,
  * Candidatos da vaga, role restrictions and logout. Prints 60–89 (see fixtures/shots.ts).
+ * Nova vaga / Editar vaga are a stepper since CS-1025 (prints 69–80).
  *
  * Group data/handlers live in fixtures/recrutadorData.ts (registered per test with
  * `api.on`), so the shared mockApi.ts/data.ts stay untouched.
@@ -68,17 +69,6 @@ async function shot(page: Page, info: TestInfo, name: string, title: string, opt
     Promise.all(document.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished.catch(() => undefined)))
   )
   await baseShot(page, info, name, title, opts)
-}
-
-/**
- * Full-page print of a JobForm screen. The action bar is `sticky bottom-0`: in a full-page
- * capture it lands in the middle of the page, covering fields. Only for the print, it goes
- * back to the normal flow (end of the form).
- */
-async function formShot(page: Page, info: TestInfo, name: string, title: string) {
-  const style = await page.addStyleTag({ content: '.sticky.bottom-0 { position: static !important; }' })
-  await shot(page, info, name, title)
-  await style.evaluate(el => (el as Element).remove())
 }
 
 const candidateCards = (page: Page) => page.getByTestId('candidate-card')
@@ -200,44 +190,53 @@ test.describe('Dados da empresa (/minha-empresa)', () => {
   })
 })
 
+/**
+ * Nova vaga / Editar vaga are a stepper (CS-1025): [Empresa] → A vaga → Requisitos e
+ * habilidades → Condições → Revisão. Checks "Passo X de N", `aria-current="step"`, the
+ * `?etapa=N` in the URL and that the step heading got the focus (only after a move).
+ */
+async function expectStep(page: Page, n: number, total: number, title: string, short: string, opts: { focused?: boolean } = {}) {
+  await expect(page.getByTestId('step-progress')).toContainText(`Passo ${n} de ${total}`)
+  await expect(page.getByRole('list', { name: 'Etapas da vaga' }).locator('[aria-current="step"]')).toContainText(`${n}. ${short} (atual)`)
+  const h2 = page.getByRole('heading', { level: 2, name: title, exact: true })
+  await expect(h2).toBeVisible()
+  if (opts.focused !== false) await expect(h2).toBeFocused()
+  await expect(page).toHaveURL(new RegExp(`[?&]etapa=${n}$`))
+}
+
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+
 test.describe('Nova vaga (/vagas/nova)', () => {
-  test('validação, Dropdown, habilidades, faixa salarial, prévia e publicação', async ({ page, api }, info) => {
+  test('etapas com validação, Dropdown, habilidades, faixa salarial, revisão e publicação', async ({ page, api }, info) => {
     const mobile = isMobile(info.project.name)
-    await page.goto('/vagas/nova')
+    // A link straight to a later step can't skip unfinished ones.
+    await page.goto('/vagas/nova?etapa=3')
     await expect(heading(page, 'Nova vaga')).toBeVisible()
     await expect(page.getByTestId('company-name')).toHaveText('Publicando como Padaria Bom Dia')
-    const preview = page.getByTestId('job-preview')
-    await expect(preview).toContainText('Título da vaga')
-    await expect(preview).toContainText('A descrição da vaga aparece aqui.')
-    await expect(byId(page, 'job-status')).toContainText('Aberta')
-    await formShot(page, info, '69-nova-vaga-vazia', 'Nova vaga: formulário vazio com prévia ao vivo')
+    await expectStep(page, 1, 4, 'A vaga', 'A vaga', { focused: false })
+    await expect(byId(page, 'job-modality')).toHaveCount(0)
+    await shot(page, info, '69-nova-vaga-passo-vaga', 'Nova vaga, passo 1 de 4: título e descrição')
 
-    await page.getByRole('button', { name: 'Publicar vaga' }).click()
-    await expect(page.getByRole('alert').filter({ hasText: 'Revise os campos destacados antes de salvar.' })).toBeVisible()
+    // Step 1 checks only its own fields (title, description).
+    await button(page, 'Continuar').click()
+    await expect(page.getByRole('alert').filter({ hasText: 'Revise os campos destacados para continuar.' })).toBeVisible()
     await expect(fieldError(page, 'job-title')).toHaveText('Informe o título da vaga.')
-    await expect(fieldError(page, 'job-modality')).toHaveText('Escolha a modalidade de trabalho.')
     await expect(fieldError(page, 'job-description')).toHaveText('Descreva a vaga: atividades, requisitos e benefícios.')
     await expect(byId(page, 'job-title')).toBeFocused()
-    expect(api.calls).not.toContain('POST /jobs')
-    await formShot(page, info, '70-nova-vaga-erros', 'Nova vaga: campos obrigatórios destacados')
+    await expect(page).toHaveURL(/etapa=1$/)
+    await shot(page, info, '70-nova-vaga-erros', 'Nova vaga, passo 1: campos obrigatórios destacados')
 
     await byId(page, 'job-title').fill(newJob.title)
-    await expect(preview.getByRole('heading', { name: newJob.title })).toBeVisible()
-    await byId(page, 'job-modality').click()
-    const listbox = page.getByRole('listbox')
-    await expect(listbox).toBeVisible()
-    await expect(listbox.getByRole('option')).toHaveCount(3)
-    await expect(byId(page, 'job-modality')).toHaveAttribute('aria-expanded', 'true')
-    await shot(page, info, '71-nova-vaga-modalidade-aberta', 'Nova vaga: lista de modalidades aberta', { fullPage: false })
-    await page.getByRole('option', { name: /^Presencial/ }).click()
-    await expect(fieldError(page, 'job-modality')).toHaveCount(0)
-    await choose(page, 'job-job-type', newJob.jobTypeLabel)
-    await byId(page, 'job-location').fill(newJob.location)
-
+    await expect(fieldError(page, 'job-title')).toHaveCount(0)
     await byId(page, 'job-description').fill('Atender clientes no balcão')
     await expect(byId(page, 'job-description-count')).toHaveText('26 caracteres · mínimo 30')
+    await button(page, 'Continuar').click()
+    await expect(fieldError(page, 'job-description')).toHaveText('Descreva um pouco mais: faltam 4 caracteres (mínimo 30).')
+    await expect(byId(page, 'job-description')).toBeFocused()
     await byId(page, 'job-description').fill(newJob.description)
     await expect(byId(page, 'job-description-count')).toHaveText(`${newJob.description.length} caracteres ✓`)
+    await button(page, 'Continuar').click()
+    await expectStep(page, 2, 4, 'Requisitos e habilidades', 'Requisitos')
 
     // SkillsInput: Enter, comma and the "Adicionar" button add; duplicates are refused.
     const skills = byId(page, 'job-skills')
@@ -246,7 +245,7 @@ test.describe('Nova vaga (/vagas/nova)', () => {
     await skills.fill(newJob.skills[1])
     await skills.press(',')
     await skills.fill(newJob.skills[2])
-    await page.getByRole('button', { name: 'Adicionar', exact: true }).click()
+    await button(page, 'Adicionar').click()
     const chips = page.getByRole('list', { name: 'Habilidades adicionadas' }).getByRole('listitem')
     await expect(chips).toHaveText(newJob.skills)
     await expect(byId(page, 'job-skills-count')).toHaveText('3 de 20 · Enter ou vírgula para adicionar')
@@ -254,39 +253,78 @@ test.describe('Nova vaga (/vagas/nova)', () => {
     await skills.press('Enter')
     await expect(byId(page, 'job-skills-local-error')).toHaveText('"atendimento ao cliente" já está na lista.')
     await expect(chips).toHaveCount(3)
+    await expect(page).toHaveURL(/etapa=2$/)
+    await shot(page, info, '71-nova-vaga-habilidade-repetida', 'Nova vaga, passo 2 de 4: habilidade repetida é recusada')
+
+    // Typing in the skills field clears its error.
+    await skills.fill('x')
+    await skills.fill('')
+    await expect(byId(page, 'job-skills-local-error')).toHaveCount(0)
+
+    // "Voltar" keeps what was typed; the browser back button walks the steps too.
+    await button(page, 'Voltar').click()
+    await expectStep(page, 1, 4, 'A vaga', 'A vaga')
+    await expect(byId(page, 'job-title')).toHaveValue(newJob.title)
+    await expect(byId(page, 'job-description')).toHaveValue(newJob.description)
+    await page.goBack()
+    await expectStep(page, 2, 4, 'Requisitos e habilidades', 'Requisitos')
+    await expect(chips).toHaveText(newJob.skills)
+    await button(page, 'Continuar').click()
+    await expectStep(page, 3, 4, 'Condições de trabalho', 'Condições')
+
+    await button(page, 'Continuar').click()
+    await expect(fieldError(page, 'job-modality')).toHaveText('Escolha a modalidade de trabalho.')
+    await expect(byId(page, 'job-modality')).toBeFocused()
+    await byId(page, 'job-modality').click()
+    const listbox = page.getByRole('listbox')
+    await expect(listbox).toBeVisible()
+    await expect(listbox.getByRole('option')).toHaveCount(3)
+    await expect(byId(page, 'job-modality')).toHaveAttribute('aria-expanded', 'true')
+    await page.getByRole('option', { name: /^Presencial/ }).click()
+    await expect(fieldError(page, 'job-modality')).toHaveCount(0)
+    await byId(page, 'job-location').fill(newJob.location)
+    await choose(page, 'job-job-type', newJob.jobTypeLabel)
 
     // Salary range typed cents-first (utils/money maskBRL); min > max is refused.
     await byId(page, 'job-salary-min').fill(newJob.salaryMaxDigits)
     await byId(page, 'job-salary-max').fill(newJob.salaryMinDigits)
     await expect(byId(page, 'job-salary-min')).toHaveValue('3.200,00')
     await expect(byId(page, 'job-salary-max')).toHaveValue('2.500,00')
-    await page.getByRole('button', { name: 'Publicar vaga' }).click()
+    await button(page, 'Continuar').click()
     await expect(fieldError(page, 'job-salary-max')).toHaveText('O máximo precisa ser maior ou igual ao mínimo.')
     await expect(byId(page, 'job-salary-max')).toBeFocused()
-    expect(api.calls).not.toContain('POST /jobs')
-    await formShot(page, info, '72-nova-vaga-salario-invertido', 'Nova vaga: habilidade repetida e salário máximo menor que o mínimo')
+    await expect(page).toHaveURL(/etapa=3$/)
+    await shot(page, info, '72-nova-vaga-salario-invertido', 'Nova vaga, passo 3 de 4: salário máximo menor que o mínimo')
 
-    // Typing in the skills field clears its error.
-    await skills.fill('x')
-    await skills.fill('')
-    await expect(byId(page, 'job-skills-local-error')).toHaveCount(0)
     await byId(page, 'job-salary-min').fill(newJob.salaryMinDigits)
     await byId(page, 'job-salary-max').fill(newJob.salaryMaxDigits)
-    await expect(byId(page, 'job-salary-min')).toHaveValue('2.500,00')
-    await expect(byId(page, 'job-salary-max')).toHaveValue('3.200,00')
     await expect(fieldError(page, 'job-salary-max')).toHaveCount(0)
+    await button(page, 'Continuar').click()
+    await expectStep(page, 4, 4, 'Revisão', 'Revisão')
+
+    const summary = page.getByTestId('job-summary')
+    await expect(summary).toContainText(newJob.title)
+    await expect(summary).toContainText(newJob.skills.join(', '))
+    await expect(summary).toContainText(`Presencial · ${newJob.location} · R$ 2.500 a R$ 3.200 · CLT`)
+    const preview = page.getByTestId('job-preview')
+    await expect(page.getByRole('heading', { name: 'Como o candidato verá' })).toBeVisible()
     await expect(preview).toContainText('Padaria Bom Dia')
     await expect(preview).toContainText(newJob.description)
     await expect(preview).toContainText('R$ 2.500 a R$ 3.200')
     for (const tag of [newJob.location, newJob.modalityLabel, newJob.jobTypeLabel]) await expect(preview).toContainText(tag)
     await expect(preview.getByRole('list', { name: 'Habilidades desejadas' }).getByRole('listitem')).toHaveText(newJob.skills)
+    await expect(byId(page, 'job-status')).toContainText('Aberta')
     if (!mobile) await expect(page.getByText('Alterações não salvas')).toBeVisible()
-    await formShot(page, info, '73-nova-vaga-preenchida', 'Nova vaga: preenchida, com a prévia como o candidato verá')
+    // Draft kept in sessionStorage while moving between steps (nothing sent yet).
+    expect(await page.evaluate(() => sessionStorage.getItem('conecta.vaga.rascunho.nova'))).toContain(newJob.title)
+    expect(api.calls).not.toContain('POST /jobs')
+    await shot(page, info, '73-nova-vaga-revisao', 'Nova vaga, passo 4 de 4: revisão com a prévia como o candidato verá')
 
-    await page.getByRole('button', { name: 'Publicar vaga' }).click()
+    await button(page, 'Publicar vaga').click()
     await expect(page).toHaveURL(/\/minhas-vagas$/)
     await expect(page.getByRole('status').filter({ hasText: 'Vaga publicada' })).toHaveText(/Vaga publicada\. Em instantes ela será analisada/)
     expect(api.lastBody('POST /jobs')).toEqual(newJobBody)
+    expect(await page.evaluate(() => sessionStorage.getItem('conecta.vaga.rascunho.nova'))).toBeNull()
     const jobs = await expectJobsView(page, info, 5)
     await expect(jobs.items.first()).toContainText(newJob.title)
     await expect(jobs.item(newJob.title)).toContainText('Aberta')
@@ -294,59 +332,106 @@ test.describe('Nova vaga (/vagas/nova)', () => {
     await shot(page, info, '74-nova-vaga-publicada', 'Nova vaga publicada: aparece em Minhas vagas sendo analisada')
   })
 
-  test('empresa sem cadastro preenche os dados antes de publicar', async ({ page, api }, info) => {
+  test('empresa sem cadastro preenche os dados no passo 1 antes da vaga', async ({ page, api }, info) => {
     api.state.companies = {}
     await page.goto('/vagas/nova')
+    await expectStep(page, 1, 5, 'Dados da empresa', 'Empresa', { focused: false })
     const block = page.getByTestId('company-block')
-    await expect(block).toContainText('Passo 1 de 2')
-    await expect(block.getByRole('heading', { name: 'Dados da empresa' })).toBeVisible()
+    await expect(block).toContainText('Antes da primeira vaga, conte qual é a sua empresa.')
     await expect(page.getByTestId('company-name')).toHaveCount(0)
-    await shot(page, info, '75-nova-vaga-sem-empresa', 'Nova vaga: empresa sem cadastro preenche os dados primeiro')
+    await shot(page, info, '75-nova-vaga-sem-empresa', 'Nova vaga, passo 1 de 5: empresa sem cadastro preenche os dados primeiro')
+
+    await block.getByRole('button', { name: 'Salvar e continuar' }).click()
+    await expect(fieldError(page, 'company-company_name')).toHaveText('Informe o nome da empresa.')
+    await expect(byId(page, 'company-company_name')).toBeFocused()
+    expect(api.calls).not.toContain('PUT /companies/me')
 
     await byId(page, 'company-company_name').fill('Mercadinho Esperança')
-    await block.getByRole('button', { name: 'Salvar dados da empresa' }).click()
+    await block.getByRole('button', { name: 'Salvar e continuar' }).click()
+    await expectStep(page, 2, 5, 'A vaga', 'A vaga')
     await expect(page.getByTestId('company-name')).toHaveText('Publicando como Mercadinho Esperança')
     await expect(block).toHaveCount(0)
     expect(api.lastBody('PUT /companies/me')).toEqual({ company_name: 'Mercadinho Esperança', cnpj: '', website: '' })
+
+    await byId(page, 'job-title').fill(newJob.title)
+    await byId(page, 'job-description').fill(newJob.description)
+    await button(page, 'Continuar').click()
+    await expectStep(page, 3, 5, 'Requisitos e habilidades', 'Requisitos')
+    await button(page, 'Continuar').click()
+    await expectStep(page, 4, 5, 'Condições de trabalho', 'Condições')
+    await choose(page, 'job-modality', 'Remoto')
+    await byId(page, 'job-salary-negotiable').check()
+    await expect(byId(page, 'job-salary-min')).toBeDisabled()
+    await button(page, 'Continuar').click()
+    await expectStep(page, 5, 5, 'Revisão', 'Revisão')
+    await expect(page.getByTestId('job-summary')).toContainText('Mercadinho Esperança')
+    await expect(page.getByTestId('job-summary')).toContainText('Nenhuma habilidade listada')
+    await expect(page.getByTestId('job-preview')).toContainText('Salário a combinar')
+    await button(page, 'Publicar vaga').click()
+    await expect(page).toHaveURL(/\/minhas-vagas$/)
+    expect(api.lastBody('POST /jobs')).toEqual({
+      ...newJobBody,
+      location: '',
+      modality: 'remoto',
+      job_type: '',
+      skills: [],
+      salary_min: null,
+      salary_max: null,
+      salary_negotiable: true
+    })
   })
 })
 
 test.describe('Editar vaga (/vagas/editar/:id)', () => {
   const editUrl = (id: string) => `/vagas/editar/${id}`
 
-  test('carregar, congelar, aviso de sair sem salvar e salvar', async ({ page, api }, info) => {
+  test('abre na revisão, alterar uma etapa, congelar, aviso de sair sem salvar e salvar', async ({ page, api }, info) => {
     await page.goto(editUrl(JOB_IDS.atendente))
     await expect(heading(page, 'Editar: Atendente de balcão')).toBeVisible()
-    await expect(byId(page, 'job-title')).toHaveValue('Atendente de balcão')
-    await expect(byId(page, 'job-modality')).toContainText('Presencial')
-    await expect(byId(page, 'job-job-type')).toContainText('CLT')
-    await expect(byId(page, 'job-salary-min')).toHaveValue('2.200,00')
-    await expect(byId(page, 'job-salary-max')).toHaveValue('2.600,00')
+    await expectStep(page, 4, 4, 'Revisão', 'Revisão', { focused: false })
+    const summary = page.getByTestId('job-summary')
+    await expect(summary).toContainText('Atendente de balcão')
+    await expect(summary).toContainText('Atendimento ao cliente, Organização')
+    await expect(summary).toContainText('Presencial · São Paulo - SP · R$ 2.200 a R$ 2.600 · CLT')
     await expect(byId(page, 'job-status')).toContainText('Aberta')
-    await expect(page.getByRole('list', { name: 'Habilidades adicionadas' }).getByRole('listitem')).toHaveText(['Atendimento ao cliente', 'Organização'])
     await expect(page.getByText('3 candidaturas')).toBeVisible()
     await expect(page.getByTestId('job-preview')).toContainText('R$ 2.200 a R$ 2.600')
     expect(api.calls).toContain(`GET /jobs/${JOB_IDS.atendente}`)
-    await formShot(page, info, '76-editar-vaga', 'Editar vaga: dados carregados')
+    await shot(page, info, '76-editar-vaga-revisao', 'Editar vaga: abre na revisão, com “Alterar” em cada parte')
 
+    // "Alterar" opens only that step; its main button goes back to the review.
+    await button(page, 'Alterar: A vaga').click()
+    await expectStep(page, 1, 4, 'A vaga', 'A vaga')
+    await expect(byId(page, 'job-title')).toHaveValue('Atendente de balcão')
+    await expect(button(page, 'Continuar')).toHaveCount(0)
+    await byId(page, 'job-title').fill('')
+    await button(page, 'Voltar à revisão').click()
+    await expect(fieldError(page, 'job-title')).toHaveText('Informe o título da vaga.')
+    await expect(byId(page, 'job-title')).toBeFocused()
     await byId(page, 'job-title').fill('Atendente de balcão (manhã)')
+    await expect(fieldError(page, 'job-title')).toHaveCount(0)
+    await shot(page, info, '77-editar-vaga-alterar', 'Editar vaga: “Alterar” abre só a etapa da vaga, com “Voltar à revisão”')
+
+    await button(page, 'Voltar à revisão').click()
+    await expectStep(page, 4, 4, 'Revisão', 'Revisão')
+    await expect(summary).toContainText('Atendente de balcão (manhã)')
     await choose(page, 'job-status', 'Congelada')
     await expect(byId(page, 'job-status-hint')).toHaveText('Pausada: sai da busca, candidaturas mantidas')
     await expect(page.getByText('Com o status “Congelada”, a vaga não aparece para os candidatos.')).toBeVisible()
-    await formShot(page, info, '77-editar-vaga-congelar', 'Editar vaga: status “Congelada” avisa que sai da busca')
+    await shot(page, info, '78-editar-vaga-congelar', 'Editar vaga: na revisão, status “Congelada” avisa que sai da busca')
 
     await page.getByRole('link', { name: '← Minhas vagas' }).click()
     const dialog = page.getByRole('alertdialog', { name: 'Sair sem salvar?' })
     await expect(dialog).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'Continuar editando' })).toBeFocused()
-    await shot(page, info, '78-editar-vaga-sair-sem-salvar', 'Editar vaga: aviso de alterações não salvas', { fullPage: false })
+    await shot(page, info, '79-editar-vaga-sair-sem-salvar', 'Editar vaga: aviso de alterações não salvas', { fullPage: false })
 
     await dialog.getByRole('button', { name: 'Continuar editando' }).click()
     await expect(dialog).toBeHidden()
-    await expect(page).toHaveURL(new RegExp(`${editUrl(JOB_IDS.atendente)}$`))
-    await expect(byId(page, 'job-title')).toHaveValue('Atendente de balcão (manhã)')
+    await expect(page).toHaveURL(new RegExp(`${editUrl(JOB_IDS.atendente)}\\?etapa=4$`))
+    await expect(byId(page, 'job-status')).toContainText('Congelada')
 
-    await page.getByRole('button', { name: 'Salvar alterações' }).click()
+    await button(page, 'Salvar alterações').click()
     await expect(page).toHaveURL(/\/minhas-vagas$/)
     await expect(page.getByRole('status').filter({ hasText: 'Alterações salvas' })).toHaveText(/Alterações salvas\./)
     expect(api.lastBody(`PUT /jobs/:id`)).toEqual({
@@ -364,33 +449,43 @@ test.describe('Editar vaga (/vagas/editar/:id)', () => {
     expect(api.calls).toContain(`PUT /jobs/${JOB_IDS.atendente}`)
     const jobs = await expectJobsView(page, info, 4)
     await expect(jobs.item('Atendente de balcão (manhã)')).toContainText('Congelada')
-    await shot(page, info, '79-editar-vaga-salva', 'Editar vaga: alterações salvas, vaga agora congelada')
+    await shot(page, info, '80-editar-vaga-salva', 'Editar vaga: alterações salvas, vaga agora congelada')
   })
 
-  test('sair sem salvar descarta as alterações', async ({ page, api }) => {
+  test('voltar do navegador entre etapas e sair sem salvar descarta as alterações', async ({ page, api }) => {
     await page.goto(editUrl(JOB_IDS.caixa))
     await expect(heading(page, 'Editar: Operador(a) de caixa')).toBeVisible()
+    await button(page, 'Alterar: Condições').click()
+    await expectStep(page, 3, 4, 'Condições de trabalho', 'Condições')
     await byId(page, 'job-location').fill('Guarulhos, SP')
+    await page.goBack()
+    await expectStep(page, 4, 4, 'Revisão', 'Revisão')
+    await expect(page.getByTestId('job-summary')).toContainText('Guarulhos, SP')
+    expect(await page.evaluate(id => sessionStorage.getItem(`conecta.vaga.rascunho.${id}`), JOB_IDS.caixa)).toContain('Guarulhos, SP')
     await page.getByRole('link', { name: '← Minhas vagas' }).click()
     await page.getByRole('alertdialog', { name: 'Sair sem salvar?' }).getByRole('button', { name: 'Sair sem salvar' }).click()
     await expect(page).toHaveURL(/\/minhas-vagas$/)
     await expect(page.getByTestId('company-title')).toHaveText('Padaria Bom Dia')
     expect(api.calls.filter(c => c.startsWith('PUT /jobs'))).toEqual([])
     expect(api.state.companyJobs.find(j => j.id === JOB_IDS.caixa)!.location).toBe('São Paulo - SP')
+    expect(await page.evaluate(id => sessionStorage.getItem(`conecta.vaga.rascunho.${id}`), JOB_IDS.caixa)).toBeNull()
   })
 
   test('vaga congelada a combinar: encerrar', async ({ page, api }, info) => {
     await page.goto(editUrl(JOB_IDS.confeiteira))
     await expect(heading(page, 'Editar: Confeiteira(o)')).toBeVisible()
+    await expect(page.getByTestId('job-summary')).toContainText('Salário a combinar')
+    await expect(page.getByTestId('job-preview')).toContainText('Salário a combinar')
+    await button(page, 'Alterar: Condições').click()
     await expect(byId(page, 'job-salary-negotiable')).toBeChecked()
     await expect(byId(page, 'job-salary-min')).toBeDisabled()
-    await expect(page.getByTestId('job-preview')).toContainText('Salário a combinar')
+    await button(page, 'Voltar à revisão').click()
+    await expectStep(page, 4, 4, 'Revisão', 'Revisão')
     await choose(page, 'job-status', 'Fechada')
     await expect(byId(page, 'job-status-hint')).toHaveText('Encerrada: não recebe mais candidaturas')
     await expect(page.getByText('Com o status “Fechada”, a vaga não aparece para os candidatos.')).toBeVisible()
-    await formShot(page, info, '80-editar-vaga-encerrar', 'Editar vaga: salário a combinar e status “Fechada”')
 
-    await page.getByRole('button', { name: 'Salvar alterações' }).click()
+    await button(page, 'Salvar alterações').click()
     await expect(page).toHaveURL(/\/minhas-vagas$/)
     expect(api.lastBody('PUT /jobs/:id')).toMatchObject({ status: 'close', salary_min: null, salary_max: null, salary_negotiable: true })
     await expect(jobsView(page, info).item('Confeiteira(o)')).toContainText('Fechada')

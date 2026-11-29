@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Button } from '../components/atoms/Button'
 import { Spinner } from '../components/atoms/Spinner'
 import { ConfirmModal } from '../components/molecules/ConfirmModal'
@@ -8,22 +8,28 @@ import { RecruiterPageTemplate } from '../components/templates/RecruiterPageTemp
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard'
 import { companyJobsApi, CompanyApiError } from '../services/companyJobsApi'
 import type { Company, JobInput } from '../types/companyJob'
+import { clearJobDraft } from '../utils/jobSteps'
 import { EMPTY_JOB_FORM } from '../utils/jobValidation'
+
+/** sessionStorage key of the Nova vaga draft */
+const NEW_JOB_DRAFT = 'conecta.vaga.rascunho.nova'
 
 export default function IncluirVagaPage() {
   const [company, setCompany] = useState<Company | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
-  const [companyRequired, setCompanyRequired] = useState(false)
+  /** Company step shown (no company profile at load, or 409 `company_required` on publish) */
+  const [needsCompany, setNeedsCompany] = useState(false)
   const [dirty, setDirty] = useState(false)
-  const companyRef = useRef<HTMLElement>(null)
-  const guard = useUnsavedChangesGuard(dirty)
+  const guard = useUnsavedChangesGuard(dirty, () => clearJobDraft(NEW_JOB_DRAFT))
 
   const load = useCallback(async () => {
     setLoading(true)
     setLoadError('')
     try {
-      setCompany(await companyJobsApi.getCompany())
+      const c = await companyJobsApi.getCompany()
+      setCompany(c)
+      setNeedsCompany(!c)
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : 'Não conseguimos carregar os dados da empresa.')
     } finally {
@@ -34,13 +40,6 @@ export default function IncluirVagaPage() {
   useEffect(() => {
     void load()
   }, [load])
-
-  const revealCompany = () => {
-    setCompany(null)
-    setCompanyRequired(true)
-    companyRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
-    setTimeout(() => document.getElementById('company-company_name')?.focus({ preventScroll: true }), 50)
-  }
 
   const submit = async (input: JobInput) => {
     if (!company) {
@@ -58,7 +57,7 @@ export default function IncluirVagaPage() {
           ← Minhas vagas
         </a>
         <h1 className="mt-2 text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900">Nova vaga</h1>
-        <p className="mt-1 text-base text-slate-600">Preencha os dados e confira à direita como os candidatos verão a vaga.</p>
+        <p className="mt-1 text-base text-slate-600">Em poucos passos, um assunto por vez. No fim você confere como o candidato verá a vaga antes de publicar.</p>
       </div>
 
       {loading && (
@@ -73,20 +72,7 @@ export default function IncluirVagaPage() {
       )}
 
       {!loading && !loadError && (
-        <div className="space-y-6">
-          {!company && (
-            <section ref={companyRef} aria-labelledby="company-block-title" data-testid="company-block"
-              className={`scroll-mt-24 rounded-2xl border-2 bg-white p-5 md:p-6 shadow-sm ${companyRequired ? 'border-amber-500' : 'border-primary/40'}`}>
-              <p className="text-xs font-bold uppercase tracking-wide text-primary">Passo 1 de 2</p>
-              <h2 id="company-block-title" className="mt-1 text-lg font-bold text-slate-900">Dados da empresa</h2>
-              <p className="mt-1 mb-5 text-sm text-slate-600">
-                {companyRequired
-                  ? 'Para publicar a vaga, salve primeiro os dados da sua empresa. O que você preencheu na vaga continua aqui.'
-                  : 'Antes da primeira vaga, conte qual é a sua empresa. Você só precisa fazer isso uma vez.'}
-              </p>
-              <CompanyForm onSaved={c => { setCompany(c); setCompanyRequired(false) }} />
-            </section>
-          )}
+        <div className="space-y-4">
           {company && (
             <p className="text-sm text-slate-600" data-testid="company-name">
               Publicando como <strong className="text-slate-900">{company.company_name}</strong>
@@ -99,7 +85,32 @@ export default function IncluirVagaPage() {
             onSubmit={submit}
             onCancel={() => guard.navigate('/minhas-vagas')}
             onDirtyChange={setDirty}
-            onCompanyRequired={revealCompany}
+            onCompanyRequired={() => {
+              setCompany(null)
+              setNeedsCompany(true)
+            }}
+            draftKey={NEW_JOB_DRAFT}
+            companyStep={needsCompany ? {
+              ready: Boolean(company),
+              render: next => (
+                <>
+                  <p className="text-base text-slate-600">
+                    {company
+                      ? 'Dados salvos. Se quiser, ajuste e salve de novo; senão, siga para a vaga.'
+                      : 'Antes da primeira vaga, conte qual é a sua empresa. Você só precisa fazer isso uma vez.'}
+                  </p>
+                  <CompanyForm
+                    initial={company}
+                    submitLabel="Salvar e continuar"
+                    secondaryAction={{ label: 'Cancelar', onClick: () => guard.navigate('/minhas-vagas') }}
+                    onSaved={c => {
+                      setCompany(c)
+                      next()
+                    }}
+                  />
+                </>
+              )
+            } : undefined}
           />
         </div>
       )}

@@ -65,6 +65,31 @@ export const IconChevronRight = (p: SvgIconProps) => (
   </SvgIcon>
 )
 
+export const IconChevronLeft = (p: SvgIconProps) => (
+  <SvgIcon {...p}>
+    <path d="m15 6-6 6 6 6" />
+  </SvgIcon>
+)
+
+export const IconChevronDown = (p: SvgIconProps) => (
+  <SvgIcon {...p}>
+    <path d="m6 9 6 6 6-6" />
+  </SvgIcon>
+)
+
+export const IconArrowUp = (p: SvgIconProps) => (
+  <SvgIcon {...p}>
+    <path d="M12 19V5M5 12l7-7 7 7" />
+  </SvgIcon>
+)
+
+export const IconAlertCircle = (p: SvgIconProps) => (
+  <SvgIcon {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7.5v5M12 16.5h.01" />
+  </SvgIcon>
+)
+
 export const IconClock = (p: SvgIconProps) => (
   <SvgIcon {...p}>
     <circle cx="12" cy="12" r="9" />
@@ -105,6 +130,10 @@ export const ICONS = {
   mic: IconMic,
   volume: IconVolume,
   'chevron-right': IconChevronRight,
+  'chevron-down': IconChevronDown,
+  'chevron-left': IconChevronLeft,
+  'arrow-up': IconArrowUp,
+  'alert-circle': IconAlertCircle,
   clock: IconClock,
   briefcase: IconBriefcase,
   'check-circle': IconCheckCircle,

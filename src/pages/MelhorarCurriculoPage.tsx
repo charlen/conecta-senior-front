@@ -1,7 +1,8 @@
 /**
  * "Melhorar meu currículo com IA" (/melhorar-curriculo), the main differentiator.
  * Titan CS-0955 (diagnóstico), CS-0957..0961 (sugestões e decisões), CS-0967 (versões),
- * CS-0979 (consentimento). All API calls go through services/aiResumeApi.
+ * CS-0979 (consentimento), CS-1027 (revisão "uma de cada vez"). All API calls go through
+ * services/aiResumeApi.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from '../components/atoms/Button'
@@ -9,17 +10,19 @@ import { Spinner } from '../components/atoms/Spinner'
 import { ConfirmModal } from '../components/molecules/ConfirmModal'
 import { AiConsentPanel } from '../components/organisms/AiConsentPanel'
 import { ProfileDiagnosis } from '../components/organisms/ProfileDiagnosis'
-import { SuggestionCard, type SuggestionStatus } from '../components/organisms/SuggestionCard'
+import { SuggestionCard, type SuggestionCardState, type SuggestionStatus } from '../components/organisms/SuggestionCard'
+import { SuggestionReview } from '../components/organisms/SuggestionReview'
 import { VersionHistory } from '../components/organisms/VersionHistory'
 import { AiResumeError, aiResumeApi } from '../services/aiResumeApi'
 import { profileApi } from '../services/profileApi'
 import type { Diagnosis, ProfileVersion, SuggestionDecision, SuggestionSession } from '../types/aiResume'
 import type { CandidateExperience } from '../types/candidate'
 import { fieldLabel, formatDateTime, groupSuggestions } from '../utils/aiResumeLabels'
+import { loadReviewMode, saveReviewMode, type ReviewMode } from '../utils/suggestionReview'
 
 type Phase = 'loading' | 'consent' | 'ready' | 'error'
 type GenState = 'idle' | 'loading' | 'done' | 'unavailable' | 'error'
-type CardState = { status: SuggestionStatus; busy: boolean; error: string | null }
+type CardState = SuggestionCardState
 
 const card = 'rounded-none md:rounded-[2rem] border-0 md:border border-slate-200 bg-white p-6 md:p-10 shadow-none md:shadow-sm'
 const message = (err: unknown) => (err as Error)?.message || 'Algo deu errado. Tente novamente.'
@@ -39,6 +42,7 @@ export default function MelhorarCurriculoPage() {
   const [session, setSession] = useState<SuggestionSession | null>(null)
   const [cards, setCards] = useState<Record<string, CardState>>({})
   const [updated, setUpdated] = useState<{ embedding: boolean } | null>(null)
+  const [reviewMode, setReviewMode] = useState<ReviewMode>(loadReviewMode)
 
   const [versions, setVersions] = useState<ProfileVersion[]>([])
   const [versionsLoading, setVersionsLoading] = useState(false)
@@ -139,7 +143,13 @@ export default function MelhorarCurriculoPage() {
     }
   }
 
-  const decide = async (id: string, decisao: SuggestionDecision, texto?: string) => {
+  const changeReviewMode = (mode: ReviewMode) => {
+    setReviewMode(mode)
+    saveReviewMode(mode)
+  }
+
+  /** Resolves with the new status, or null when it failed (the card shows the error). */
+  const decide = async (id: string, decisao: SuggestionDecision, texto?: string): Promise<SuggestionStatus | null> => {
     setCards(prev => ({ ...prev, [id]: { ...prev[id], busy: true, error: null } }))
     try {
       const result = await aiResumeApi.decide(id, decisao, texto)
@@ -150,12 +160,14 @@ export default function MelhorarCurriculoPage() {
         void loadDiagnosis()
         void loadVersions()
       }
+      return status
     } catch (err) {
       if (err instanceof AiResumeError && err.kind === 'already_decided') {
         setCards(prev => ({ ...prev, [id]: { status: 'ja_decidida', busy: false, error: null } }))
-        return
+        return 'ja_decidida'
       }
       setCards(prev => ({ ...prev, [id]: { ...prev[id], busy: false, error: message(err) } }))
+      return null
     }
   }
 
@@ -180,6 +192,20 @@ export default function MelhorarCurriculoPage() {
   const sugestoes = session?.sugestoes ?? []
   const reviewable = sugestoes.filter(s => !s.bloqueada)
   const reviewed = reviewable.filter(s => cards[s.id] && cards[s.id].status !== 'pendente').length
+  const groups = groupSuggestions(sugestoes)
+  const updatedBanner = updated && (
+    <div role="status" className="rounded-2xl border-2 border-green-700 bg-green-50 p-6">
+      <p className="text-xl font-bold text-slate-900">
+        <span aria-hidden="true">✓ </span>Seu currículo foi atualizado.
+      </p>
+      {updated.embedding && (
+        <p className="mt-2 text-xl leading-relaxed text-slate-900">
+          Suas vagas compatíveis foram recalculadas.{' '}
+          <a href="/vagas" className="font-semibold text-[#1d4ed8] underline underline-offset-4">Ver minhas vagas</a>
+        </p>
+      )}
+    </div>
+  )
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -278,22 +304,30 @@ export default function MelhorarCurriculoPage() {
 
               {gen === 'done' && (
                 <div className="mt-4 space-y-8">
-                  {updated && (
-                    <div role="status" className="rounded-2xl border-2 border-green-700 bg-green-50 p-6">
-                      <p className="text-xl font-bold text-slate-900">
-                        <span aria-hidden="true">✓ </span>Seu currículo foi atualizado.
-                      </p>
-                      {updated.embedding && (
-                        <p className="mt-2 text-xl leading-relaxed text-slate-900">
-                          Suas vagas compatíveis foram recalculadas.{' '}
-                          <a href="/vagas" className="font-semibold text-[#1d4ed8] underline underline-offset-4">Ver minhas vagas</a>
-                        </p>
-                      )}
-                    </div>
+                  {sugestoes.length > 0 && (
+                    <Button
+                      variant="secondary"
+                      className="w-full md:w-auto"
+                      onClick={() => changeReviewMode(reviewMode === 'uma' ? 'todas' : 'uma')}
+                    >
+                      {reviewMode === 'uma' ? 'Ver todas de uma vez' : 'Ver uma de cada vez'}
+                    </Button>
                   )}
+
+                  {reviewMode === 'todas' && updatedBanner}
 
                   {sugestoes.length === 0 ? (
                     <p className="text-xl text-slate-800">A IA não encontrou nada para mudar. Seu currículo já está bem escrito.</p>
+                  ) : reviewMode === 'uma' ? (
+                    <SuggestionReview
+                      key={session?.sessao_id}
+                      items={groups.flatMap(g =>
+                        g.sugestoes.map(s => ({ suggestion: s, where: fieldLabel(s.campo, experiences), groupTitle: g.titulo, groupDescription: g.descricao }))
+                      )}
+                      cards={cards}
+                      onDecide={decide}
+                      jobsRecalculated={!!updated?.embedding}
+                    />
                   ) : (
                     reviewable.length > 0 && (
                       <div>
@@ -307,7 +341,7 @@ export default function MelhorarCurriculoPage() {
                     )
                   )}
 
-                  {groupSuggestions(sugestoes).map(g => (
+                  {reviewMode === 'todas' && groups.map(g => (
                     <section key={g.tipo} aria-labelledby={`grupo-${g.tipo}`} className="space-y-4">
                       <div>
                         <h3 id={`grupo-${g.tipo}`} className="text-2xl font-bold text-slate-900">{g.titulo}</h3>
@@ -321,7 +355,7 @@ export default function MelhorarCurriculoPage() {
                           status={cards[s.id]?.status ?? 'pendente'}
                           busy={cards[s.id]?.busy ?? false}
                           error={cards[s.id]?.error ?? null}
-                          onDecide={(d, t) => decide(s.id, d, t)}
+                          onDecide={(d, t) => void decide(s.id, d, t)}
                         />
                       ))}
                     </section>

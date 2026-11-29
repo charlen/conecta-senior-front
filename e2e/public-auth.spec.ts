@@ -14,6 +14,18 @@ const stepLabel = (page: Page, current: number, total: number) => page.getByText
 const backButton = (page: Page, name = 'Voltar') => page.getByRole('navigation', { name: 'Navegação da etapa' }).getByRole('button', { name })
 const fieldError = (page: Page, id: string) => page.locator(`#${id}-error`)
 
+/** CS-1023: one code field, as wide as the submit button, numeric keyboard and OS autofill. */
+async function expectFullWidthCodeField(page: Page, submit: string) {
+  const field = page.getByLabel('Código de 6 números')
+  await expect(page.locator('form input')).toHaveCount(1)
+  await expect(field).toHaveAttribute('inputmode', 'numeric')
+  await expect(field).toHaveAttribute('autocomplete', 'one-time-code')
+  await expect(field).toHaveAccessibleDescription(/Está no e-mail que enviamos/)
+  const [f, b] = await Promise.all([field.boundingBox(), page.getByRole('button', { name: submit, exact: true }).boundingBox()])
+  expect(Math.round(f!.width)).toBe(Math.round(b!.width))
+  expect(Math.round(f!.x)).toBe(Math.round(b!.x))
+}
+
 test.describe('Páginas públicas', () => {
   test('landing com chamada para começar', async ({ page }, info) => {
     await page.goto('/')
@@ -28,11 +40,33 @@ test.describe('Páginas públicas', () => {
   test('política de privacidade e termos de uso', async ({ page }, info) => {
     await page.goto('/privacidade')
     await expect(heading(page, 'Política de Privacidade')).toBeVisible()
-    await shot(page, info, '02-privacidade', 'Política de Privacidade')
+    const sumario = page.getByRole('navigation', { name: 'Sumário' })
+    await expect(sumario.getByRole('link')).toHaveCount(12)
+    // Each heading has its own id, the target of its Sumário link.
+    await expect(page.getByRole('heading', { level: 2, name: '9. Seus direitos' })).toHaveAttribute('id', 'seus-direitos')
+    await expect(page.getByRole('button', { name: 'Voltar ao topo' })).toHaveCount(0)
+    await shot(page, info, '02-privacidade', 'Política de Privacidade: Sumário com link para cada parte')
+
+    // Sumário link → heading; "Voltar ao topo" appears and works from the keyboard.
+    await sumario.getByRole('link', { name: 'Seus direitos' }).click()
+    await expect(page).toHaveURL(/\/privacidade#seus-direitos$/)
+    await expect(page.getByRole('heading', { level: 2, name: '9. Seus direitos' })).toBeInViewport()
+    const backToTop = page.getByRole('button', { name: 'Voltar ao topo' })
+    await expect(backToTop).toBeVisible()
+    await backToTop.focus()
+    await page.keyboard.press('Enter')
+    await expect(heading(page, 'Política de Privacidade')).toBeFocused()
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+    await expect(backToTop).toHaveCount(0)
 
     await page.goto('/termos')
     await expect(heading(page, 'Termos de Uso')).toBeVisible()
-    await shot(page, info, '03-termos', 'Termos de Uso')
+    await expect(page.getByRole('navigation', { name: 'Sumário' }).getByRole('link')).toHaveCount(10)
+    await page.getByRole('navigation', { name: 'Sumário' }).getByRole('link', { name: 'Sobre as indicações de vagas' }).click()
+    await expect(page).toHaveURL(/\/termos#sobre-as-indicacoes-de-vagas$/)
+    await expect(page.getByRole('heading', { level: 2, name: '6. Sobre as indicações de vagas' })).toBeInViewport()
+    await expect(page.getByRole('button', { name: 'Voltar ao topo' })).toBeVisible()
+    await shot(page, info, '03-termos', 'Termos de Uso: depois de usar o Sumário, botão "Voltar ao topo" fica no canto da tela', { fullPage: false, keepScroll: true })
   })
 })
 
@@ -132,6 +166,7 @@ test.describe('Cadastro (/cadastro)', () => {
     await page.getByRole('button', { name: 'Continuar' }).click()
 
     await expect(page.getByText('Você já tinha começado o cadastro com este e-mail. Enviamos um novo código para terminar.')).toBeVisible()
+    await expectFullWidthCodeField(page, 'Confirmar e entrar')
     await shot(page, info, '15-cadastro-pendente', 'Cadastro: cadastro já iniciado recebe novo código')
   })
 
@@ -179,6 +214,7 @@ test.describe('Entrar (/entrar)', () => {
     await page.getByRole('button', { name: 'Receber código por e-mail' }).click()
     await expect(heading(page, 'Digite o código que enviamos')).toBeVisible()
     await expect(stepLabel(page, 2, 2)).toBeVisible()
+    await expectFullWidthCodeField(page, 'Entrar')
     await shot(page, info, '20-entrar-codigo', 'Entrar, passo 2 de 2: código enviado por e-mail')
 
     await backButton(page).click()
@@ -186,7 +222,9 @@ test.describe('Entrar (/entrar)', () => {
     await expect(page.getByLabel('E-mail')).toHaveValue(candidate.email)
     await page.getByRole('button', { name: 'Receber código por e-mail' }).click()
 
-    await page.getByLabel('Código de 6 números').fill(VALID_CODE)
+    // Pasting the code as it comes in some e-mails ("123 456" / "123-456") keeps only the digits.
+    await page.getByLabel('Código de 6 números').fill(`${VALID_CODE.slice(0, 3)} - ${VALID_CODE.slice(3)}`)
+    await expect(page.getByLabel('Código de 6 números')).toHaveValue(VALID_CODE)
     await page.getByRole('button', { name: 'Entrar', exact: true }).click()
     await expect(page).toHaveURL(/\/vagas$/)
     await expect(page.getByText('Contador(a) consultor(a)')).toBeVisible()

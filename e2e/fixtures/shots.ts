@@ -11,21 +11,25 @@
  *   name, so the number is the position in the journey. Ranges per spec file:
  *     01–29 public-auth.spec.ts · 30–59 candidate (onboarding, perfil, vagas) · 60–89 recruiter ·
  *     90–99 ia-curriculo.spec.ts.
- *   Names must be unique across ALL specs (the second writer fails the test).
+ *   Names must be unique across ALL specs (the second writer fails the test). With a range
+ *   full, a new screen goes after an existing one with a letter: `94b-...` sorts right after
+ *   `94-...` and leaves the approved names (and their gallery history) untouched.
  * - Title: what a reviewer reads in the gallery, in pt-BR with accents.
  * - Before calling `shot`, wait for the final state with an `expect(...)` (never a sleep):
  *   `shot` only waits for fonts/images and hides the caret; it can't know about your data.
  * - Default is full page; pass `{ fullPage: false }` for the viewport only (e.g. modals), or
  *   `{ element: locator }` for one region of a very long page (full-page prints of the iPhone
  *   project fail above 32767 device pixels, about 10900 CSS px).
+ * - `{ fullPage: false, keepScroll: true }` prints the viewport where the test left it (e.g. a
+ *   floating button that only shows after scrolling); by default the page goes back to the top.
  */
 import type { Locator, Page, TestInfo } from '@playwright/test'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-const NAME = /^\d{2}-[a-z0-9]+(-[a-z0-9]+)*$/
+const NAME = /^\d{2}[a-z]?-[a-z0-9]+(-[a-z0-9]+)*$/
 
-export async function shot(page: Page, testInfo: TestInfo, name: string, title: string, opts: { fullPage?: boolean; element?: Locator } = {}) {
+export async function shot(page: Page, testInfo: TestInfo, name: string, title: string, opts: { fullPage?: boolean; element?: Locator; keepScroll?: boolean } = {}) {
   if (!NAME.test(name)) throw new Error(`shot name "${name}" must look like "03-cadastro-email"`)
   const dir = path.join('e2e', 'shots', testInfo.project.name)
   const file = path.join(dir, `${name}.png`)
@@ -40,7 +44,7 @@ export async function shot(page: Page, testInfo: TestInfo, name: string, title: 
     Promise.all(document.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished.catch(() => undefined)))
   )
 
-  await page.evaluate(async () => {
+  await page.evaluate(async keepScroll => {
     await document.fonts.ready
     const pending = Array.from(document.images).filter(img => !img.complete)
     await Promise.all(
@@ -50,8 +54,8 @@ export async function shot(page: Page, testInfo: TestInfo, name: string, title: 
       }))
     )
     // Fixed headers come out shifted in full-page prints when the page is scrolled.
-    window.scrollTo(0, 0)
-  })
+    if (!keepScroll) window.scrollTo(0, 0)
+  }, opts.keepScroll ?? false)
   if (opts.element) {
     // A tall element is captured while scrolling: sticky headers would be painted over it.
     await page.addStyleTag({ content: '.sticky { position: static !important; }' })
