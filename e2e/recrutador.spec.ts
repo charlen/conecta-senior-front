@@ -653,8 +653,13 @@ test.describe('Candidatos da vaga (/vagas/:id/candidatos)', () => {
     await expect(cards.nth(2).getByLabel('41% compatível com a vaga')).toContainText('Pouco compatível')
     await expect(cards.nth(0).getByRole('link', { name: 'Conversar com José Carlos Almeida pelo WhatsApp' })).toHaveAttribute('href', /^https:\/\/wa\.me\/5511912345678/)
     await expect(cards.nth(0).getByRole('link', { name: /^Enviar e-mail para José Carlos Almeida/ })).toHaveAttribute('href', /^mailto:jose\.almeida@example\.com/)
+    // CS-1077: sugerida sem candidatura nem aceite não mostra contato
+    await expect(cards.nth(1).getByTestId('contact-protected')).toContainText('Contato liberado após candidatura ou aceite')
+    await expect(cards.nth(1).getByRole('link', { name: /WhatsApp|Ligar|e-mail/ })).toHaveCount(0)
+    await expect(cards.nth(1).getByRole('link', { name: 'Ver perfil completo de Helena Rocha' }))
+      .toHaveAttribute('href', `/empresa/candidatos/p0000000-0000-4000-8000-000000000003?vaga=${JOB_IDS.atendente}`)
     expect(api.calls).toContain(`GET /jobs/${JOB_IDS.atendente}/candidates`)
-    await shot(page, info, '82-candidatos-lista', 'Candidatos da vaga: do mais compatível para o menos', { change: 'Cada cartão ganhou o link “Ver perfil completo”, que abre o perfil do candidato com a compatibilidade com a vaga. O menu da empresa ganhou “Buscar candidatos”.' })
+    await shot(page, info, '82-candidatos-lista', 'Candidatos da vaga: do mais compatível para o menos', { change: 'Cada cartão ganhou o link “Ver perfil completo”. Quem só foi sugerido (sem candidatura nem aceite do interesse) aparece com “Contato liberado após candidatura ou aceite”, sem e-mail, telefone ou foto.' })
 
     const filters = page.getByRole('group', { name: 'Filtrar por compatibilidade' })
     await filters.getByRole('button', { name: '80% ou mais' }).click()
