@@ -1,0 +1,131 @@
+/**
+ * Voice onboarding (/comecar/voz): every call to the backend voice contract lives here
+ * (Titan CS-1029). Both routes are behind the API auth middleware.
+ *
+ *   POST /voice/transcribe   multipart/form-data, field `audio` (the recording) → { text }
+ *   POST /voice/talk         JSON { prompt }                                    → { response }
+ *
+ * Errors become `VoiceError` with a `kind` the screen branches on and a plain pt-BR message.
+ * A 401 does NOT end the session globally (keepPageOnSessionExpiry): the voice screen keeps
+ * what was already transcribed and offers the login link itself.
+ */
+import { keepPageOnSessionExpiry } from '../utils/session'
+
+const API_URL = import.meta.env.VITE_API_URL || 'https://senior-api.zoryuz.com'
+
+export type VoiceErrorKind =
+  | 'no_session' // no token in this browser: the person never logged in
+  | 'session_expired' // 401 from the API
+  | 'too_long' // 413
+  | 'invalid_audio' // 400: the backend could not read the recording
+  | 'unavailable' // 500/502/503/504: STT/LLM service down
+  | 'network' // fetch failed (offline, DNS, CORS)
+  | 'empty' // transcription came back empty
+  | 'unexpected' // any other status, with the code in the message
+
+export class VoiceError extends Error {
+  kind: VoiceErrorKind
+  status: number
+  constructor(kind: VoiceErrorKind, status = 0) {
+    super(kind === 'unexpected' ? `Algo deu errado do nosso lado (erro ${status}). Grave de novo em alguns instantes.` : VOICE_MESSAGES[kind])
+    this.name = 'VoiceError'
+    this.kind = kind
+    this.status = status
+  }
+}
+
+export const VOICE_MESSAGES: Record<Exclude<VoiceErrorKind, 'unexpected'>, string> = {
+  no_session: 'Para usar a voz, entre na sua conta.',
+  session_expired: 'Sua sessão expirou. Entre de novo para continuar usando a voz.',
+  too_long: 'A gravação ficou longa demais. Grave de novo, falando um pouco de cada vez.',
+  invalid_audio: 'Não conseguimos ler a gravação. Grave de novo.',
+  unavailable: 'O serviço de voz está indisponível agora. Tente de novo em alguns instantes.',
+  network: 'Não conseguimos falar com o servidor. Confira sua internet e tente de novo.',
+  empty: 'Não ouvimos nada na gravação. Fale mais perto do microfone e grave de novo.'
+}
+
+/** MediaRecorder formats in order of preference: Chrome/Firefox/Android record webm+opus, Safari/iOS only mp4. */
+export const RECORDER_MIME_TYPES = ['audio/webm;codecs=opus', 'audio/mp4'] as const
+
+/**
+ * First supported recording format, or undefined to let the browser choose
+ * (also when MediaRecorder.isTypeSupported does not exist).
+ */
+export function pickRecorderMimeType(isTypeSupported?: (type: string) => boolean): string | undefined {
+  const check =
+    isTypeSupported ??
+    (typeof MediaRecorder !== 'undefined' && typeof MediaRecorder.isTypeSupported === 'function'
+      ? (t: string) => MediaRecorder.isTypeSupported(t)
+      : undefined)
+  if (!check) return undefined
+  return RECORDER_MIME_TYPES.find(t => {
+    try {
+      return check(t)
+    } catch {
+      return false
+    }
+  })
+}
+
+/** File name sent with the recording; the extension follows the real format (webm by default). */
+export function recordingFileName(mimeType: string): string {
+  const base = mimeType.split(';')[0].trim().toLowerCase()
+  if (base === 'audio/mp4' || base === 'audio/aac' || base === 'audio/x-m4a') return 'fala.mp4'
+  if (base === 'audio/ogg') return 'fala.ogg'
+  return 'fala.webm'
+}
+
+function errorKindFor(status: number): VoiceErrorKind {
+  if (status === 401) return 'session_expired'
+  if (status === 413) return 'too_long'
+  if (status === 400) return 'invalid_audio'
+  if (status === 500 || status === 502 || status === 503 || status === 504) return 'unavailable'
+  return 'unexpected'
+}
+
+function bearer(): string {
+  const token = localStorage.getItem('token')
+  if (!token) throw new VoiceError('no_session')
+  return `Bearer ${token}`
+}
+
+async function post(path: string, init: RequestInit): Promise<Record<string, unknown>> {
+  let res: Response
+  try {
+    res = await fetch(`${API_URL}${path}`, keepPageOnSessionExpiry({ method: 'POST', ...init }))
+  } catch {
+    throw new VoiceError('network')
+  }
+  if (res.status === 401) {
+    // Same as the global handler, minus the redirect: without this, /entrar would see a
+    // "logged in" user and send them straight back here.
+    localStorage.removeItem('token')
+  }
+  if (!res.ok) throw new VoiceError(errorKindFor(res.status), res.status)
+  const body = (await res.json().catch(() => null)) as unknown
+  return body && typeof body === 'object' ? (body as Record<string, unknown>) : {}
+}
+
+/** Sends the recording as multipart field `audio`; the part keeps the blob's real mime type. */
+async function transcribe(blob: Blob): Promise<{ text: string }> {
+  const authorization = bearer()
+  const form = new FormData()
+  form.append('audio', blob, recordingFileName(blob.type))
+  // No Content-Type header: the browser sets multipart/form-data with the boundary.
+  const body = await post('/voice/transcribe', { headers: { Authorization: authorization }, body: form })
+  const text = typeof body.text === 'string' ? body.text.trim() : ''
+  if (!text) throw new VoiceError('empty', 200)
+  return { text }
+}
+
+/** Short spoken-style reply to what the person said (optional for the screen). */
+async function talk(prompt: string): Promise<{ response: string }> {
+  const authorization = bearer()
+  const body = await post('/voice/talk', {
+    headers: { Authorization: authorization, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ prompt })
+  })
+  return { response: typeof body.response === 'string' ? body.response.trim() : '' }
+}
+
+export const voiceApi = { transcribe, talk }

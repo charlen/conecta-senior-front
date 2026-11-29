@@ -546,3 +546,14 @@ Comentários do usuário nos prints, repassados como tarefas com critérios: cam
 - `ProfileIndex`, `SummaryCard` com título que abre/fecha e `SectionStatusChip`, `utils/profileSections.ts`; aplicado em `ProfileReviewFlow` (mesmo componente do perfil e das revisões; na revisão tudo começa aberto)
 - `LegalPageTemplate` com Sumário, `id` por título (`utils/slug.ts`) e `BackToTop`
 - Testes: vitest de `profileSections` e `slug`; E2E com um caso novo (perfil incompleto) e asserções novas; sem prints novos (faixas 01–99 cheias), prints 02, 03, 35, 38, 40, 42, 45 e 49 refeitos
+
+---
+
+## 2026-11-29 CS-1029: voz do onboarding chamando a API certa (Claude Code)
+
+**O que foi pedido:** em produção `/comecar/voz` fazia `POST /api/stt` e `/api/talk` no domínio do front e recebia 405. Criar `services/voiceApi.ts` (`transcribe` em multipart com campo `audio` para `${API_URL}/voice/transcribe`, `talk` em JSON para `/voice/talk`, token Bearer, mensagens pt-BR para 401, 413, 502/503 e rede), escolher o formato do `MediaRecorder` (webm/opus, mp4 no Safari), manter a transcrição se o `talk` falhar, tratar o acesso sem login, testes unitários e E2E com interceptação da API.
+**Como foi pedido:** linguagem natural pelo agente orquestrador, branch `fix/voz`, sem push/merge/publicação; lint, unit, build e E2E completo verdes; `.png.change` só nos prints que mudaram.
+**O que foi entregue:**
+- `services/voiceApi.ts` (+ vitest), `VozPage` usando o serviço, aviso de login com volta para a voz (`afterLoginPath`), `keepPageOnSessionExpiry` em `utils/session.ts`
+- O nome do arquivo segue o formato (`fala.webm`, ou `fala.mp4` no Safari) para o backend reconhecer o áudio pela extensão também
+- E2E: mock `/voice/transcribe` e `/voice/talk` em `fixtures/mockApi.ts`; casos de voz reescritos e novos; prints novos 39b (sem sessão) e 39c (transcrição); nenhum print existente mudou

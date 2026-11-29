@@ -3,9 +3,10 @@
  * password), Vagas (matching, empty, error, no matching), applications and logout.
  * Prints 30–59 (see fixtures/shots.ts). Group-only data/handlers: fixtures/candidatoData.ts.
  */
-import type { Page } from '@playwright/test'
+import type { Page, Request } from '@playwright/test'
 import { loginAs } from './fixtures/auth'
-import { CANDIDATE_ID, JOB_IDS, NEW_CANDIDATE_ID, PASSWORD, VALID_CODE, candidate, completeProfile } from './fixtures/data'
+import { CANDIDATE_ID, JOB_IDS, NEW_CANDIDATE_ID, PASSWORD, VALID_CODE, candidate, completeProfile, newCandidate } from './fixtures/data'
+import { API } from './fixtures/mockApi'
 import { fillPassword } from './fixtures/forms'
 import { photoDataUrl, photoPng, resumeDraft, resumePdf, useProfileValidation, usePasswordChange, usePhotoStorage, useResumeUpload } from './fixtures/candidatoData'
 import { shot } from './fixtures/shots'
@@ -29,6 +30,40 @@ async function expectIndexComplete(page: Page) {
     const item = profileIndex(page).getByRole('listitem').filter({ has: page.getByRole('link', { name: label, exact: true }) })
     await expect(item).toContainText('Completo')
   }
+}
+/**
+ * Fake microphone + MediaRecorder (no real audio in the container). `supported` is what
+ * MediaRecorder.isTypeSupported answers: webm/opus like Chrome, or only mp4 like Safari/iOS.
+ */
+async function fakeMicrophone(page: Page, supported: string[]) {
+  await page.addInitScript(types => {
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: async () => ({ getTracks: () => [] }) as unknown as MediaStream }
+    })
+    class FakeRecorder {
+      static isTypeSupported = (t: string) => types.includes(t)
+      mimeType: string
+      ondataavailable: ((e: { data: Blob }) => void) | null = null
+      onstop: (() => void) | null = null
+      constructor(_stream: unknown, options?: { mimeType?: string }) {
+        this.mimeType = options?.mimeType ?? ''
+      }
+      start() {}
+      stop() {
+        this.ondataavailable?.({ data: new Blob(['audio'], { type: this.mimeType }) })
+        this.onstop?.()
+      }
+    }
+    ;(window as unknown as { MediaRecorder: unknown }).MediaRecorder = FakeRecorder
+  }, supported)
+}
+/** Multipart part `audio` with file name and the recorder's real type. WebKit hides fetch bodies with a Blob, so only Chrome checks it. */
+function expectAudioPart(request: Request, project: string, filename: string, type: string) {
+  if (isMobile(project)) return
+  const body = request.postDataBuffer()?.toString('latin1') ?? ''
+  expect(body).toContain(`Content-Disposition: form-data; name="audio"; filename="${filename}"`)
+  expect(body).toContain(`Content-Type: ${type}`)
 }
 /** Opens a Dropdown (WAI-ARIA combobox) and picks the option whose label starts with `label`. */
 async function choose(page: Page, comboId: string, label: string) {
@@ -239,46 +274,121 @@ test.describe('Onboarding do candidato novo', () => {
     await shot(page, info, '39-voz-inicial', 'Preencher por voz: tela inicial')
   })
 
-  test('voz: gravando, processando e transcrição (microfone simulado)', async ({ page }) => {
-    // Fake microphone + MediaRecorder: the screen states only, the voice calls stay the same
-    await page.addInitScript(() => {
-      Object.defineProperty(navigator, 'mediaDevices', {
-        configurable: true,
-        value: { getUserMedia: async () => ({}) as MediaStream }
-      })
-      class FakeRecorder {
-        ondataavailable: ((e: { data: Blob }) => void) | null = null
-        onstop: (() => void) | null = null
-        start() {}
-        stop() {
-          this.ondataavailable?.({ data: new Blob(['audio']) })
-          this.onstop?.()
-        }
-      }
-      ;(window as unknown as { MediaRecorder: unknown }).MediaRecorder = FakeRecorder
-    })
-    let releaseStt: () => void = () => {}
-    const sttHeld = new Promise<void>(resolve => (releaseStt = resolve))
-    await page.route('**/api/stt', async route => {
-      await sttHeld
-      await route.fulfill({ json: { text: 'Trabalhei 20 anos como contador na Padaria Central.' } })
-    })
-    await page.route('**/api/talk', route => route.fulfill({ json: { response: 'Obrigado! Anotamos sua experiência.' } }))
+  test('voz: gravando, processando e transcrição (microfone simulado)', async ({ page, api }, info) => {
+    await fakeMicrophone(page, ['audio/webm;codecs=opus', 'audio/mp4'])
+    const releaseStt = api.hold('POST /voice/transcribe')
     await loginAs(page, 'newCandidate')
     await page.goto('/comecar/voz')
 
     await page.getByRole('button', { name: 'Toque para começar a falar' }).click()
     await expect(page.getByRole('button', { name: 'Gravando… pode falar' })).toBeDisabled()
     await expect(page.getByRole('status')).toHaveText('O microfone está ligado.')
+    const transcribe = page.waitForRequest(r => r.method() === 'POST' && r.url() === `${API}/voice/transcribe`)
     await page.clock.runFor(5000)
     await expect(page.getByRole('button', { name: 'Escrevendo o que você disse…' })).toBeDisabled()
+
+    // The recording goes to the API host (not the front's /api/stt), as multipart field `audio`
+    const request = await transcribe
+    expect(request.headers()['authorization']).toMatch(/^Bearer /)
+    expect(request.headers()['content-type']).toMatch(/^multipart\/form-data; boundary=/)
+    expectAudioPart(request, info.project.name, 'fala.webm', 'audio/webm;codecs=opus')
     releaseStt()
+
     await expect(page.getByRole('region', { name: 'O que entendemos' })).toContainText('Trabalhei 20 anos como contador na Padaria Central.')
+    await expect(page.getByRole('region', { name: 'O que entendemos' })).toContainText('Obrigado! Anotamos sua experiência.')
+    expect(api.lastBody('POST /voice/talk')).toEqual({ prompt: 'Trabalhei 20 anos como contador na Padaria Central.' })
+    expect(api.calls).not.toContain('POST /api/stt')
     await expect(page.getByRole('button', { name: 'Toque para começar a falar' })).toBeEnabled()
+    await page.mouse.move(0, 0) // no hover color on the mic button in the print
+    await shot(page, info, '39c-voz-transcricao', 'Preencher por voz: o que entendemos da fala')
     const next = page.getByRole('button', { name: 'Continuar' })
     await expect(next).toBeEnabled()
     await next.click()
     await expect(page).toHaveURL(/\/comecar\/passo\/1$/)
+  })
+
+  test('voz: Safari grava em mp4 e a resposta falhou, mas a transcrição fica', async ({ page, api }, info) => {
+    await fakeMicrophone(page, ['audio/mp4'])
+    api.on('POST /voice/talk', () => ({ status: 503, body: { error: 'talker unavailable' } }))
+    await loginAs(page, 'newCandidate')
+    await page.goto('/comecar/voz')
+    const transcribe = page.waitForRequest(r => r.method() === 'POST' && r.url() === `${API}/voice/transcribe`)
+    await page.getByRole('button', { name: 'Toque para começar a falar' }).click()
+    await expect(page.getByRole('status')).toHaveText('O microfone está ligado.')
+    await page.clock.runFor(5000)
+    expectAudioPart(await transcribe, info.project.name, 'fala.mp4', 'audio/mp4')
+
+    const region = page.getByRole('region', { name: 'O que entendemos' })
+    await expect(region).toContainText('Trabalhei 20 anos como contador na Padaria Central.')
+    expect(api.calls).toContain('POST /voice/talk')
+    await expect(region).not.toContainText('Obrigado!')
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await expect(page.getByText(/indisponível/)).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Continuar' })).toBeEnabled()
+  })
+
+  test('voz: gravação longa demais e serviço de voz fora do ar mostram o aviso e permitem gravar de novo', async ({ page, api }) => {
+    await fakeMicrophone(page, ['audio/webm;codecs=opus'])
+    let status = 413
+    api.on('POST /voice/transcribe', () => ({ status, body: { error: 'x' } }))
+    await loginAs(page, 'newCandidate')
+    await page.goto('/comecar/voz')
+    const gravar = page.getByRole('button', { name: 'Toque para começar a falar' })
+
+    await gravar.click()
+    await expect(page.getByRole('status')).toHaveText('O microfone está ligado.')
+    await page.clock.runFor(5000)
+    await expect(page.getByText('A gravação ficou longa demais. Grave de novo, falando um pouco de cada vez.')).toBeVisible()
+    await expect(gravar).toBeEnabled()
+    await expect(page.getByRole('button', { name: 'Continuar' })).toBeDisabled()
+
+    for (const s of [503, 502]) {
+      status = s
+      await gravar.click()
+      await expect(page.getByRole('status')).toHaveText('O microfone está ligado.')
+      await page.clock.runFor(5000)
+      await expect(page.getByText('O serviço de voz está indisponível agora. Tente de novo em alguns instantes.')).toBeVisible()
+      await expect(gravar).toBeEnabled()
+    }
+    expect(api.calls).not.toContain('POST /voice/talk')
+    await expect(page).toHaveURL(/\/comecar\/voz$/)
+  })
+
+  test('voz: sessão expirada fica na tela e oferece entrar de novo', async ({ page, api }) => {
+    await fakeMicrophone(page, ['audio/webm;codecs=opus'])
+    api.on('POST /voice/transcribe', () => ({ status: 401, body: { error: 'invalid token' } }))
+    await loginAs(page, 'newCandidate')
+    await page.goto('/comecar/voz')
+    await page.getByRole('button', { name: 'Toque para começar a falar' }).click()
+    await expect(page.getByRole('status')).toHaveText('O microfone está ligado.')
+    await page.clock.runFor(5000)
+
+    await expect(page.getByText('Sua sessão expirou. Entre de novo para continuar usando a voz.')).toBeVisible()
+    await expect(page).toHaveURL(/\/comecar\/voz$/)
+    await expect(page.getByRole('link', { name: 'Entrar na minha conta' })).toHaveAttribute('href', '/entrar?voltar=%2Fcomecar%2Fvoz&sessao=expirada')
+    await expect(page.getByRole('button', { name: 'Toque para começar a falar' })).toBeDisabled()
+    expect(await page.evaluate(() => localStorage.getItem('token'))).toBeNull()
+  })
+
+  test('voz: sem sessão pede para entrar e volta para a voz depois do login', async ({ page, api }, info) => {
+    await page.goto('/comecar/voz')
+    await expect(h1(page, 'Preencher por voz')).toBeVisible()
+    await expect(page.getByText('Para usar a voz, entre na sua conta.')).toBeVisible()
+    await expect(page.getByRole('status')).toHaveText('Entre na sua conta para gravar.')
+    await expect(page.getByRole('button', { name: 'Toque para começar a falar' })).toBeDisabled()
+    await expect(page.getByRole('link', { name: 'preencha digitando' })).toHaveAttribute('href', '/comecar/passo/1')
+    await shot(page, info, '39b-voz-sem-sessao', 'Preencher por voz sem estar logado: pede para entrar')
+
+    await page.getByRole('link', { name: 'Entrar na minha conta' }).click()
+    await expect(page).toHaveURL(/\/entrar\?voltar=%2Fcomecar%2Fvoz$/)
+    await page.getByRole('button', { name: 'Prefiro entrar com minha senha' }).click()
+    await page.getByLabel('E-mail').fill(newCandidate.email)
+    await fillPassword(page, 'Senha', PASSWORD)
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+    await expect(page).toHaveURL(/\/comecar\/voz$/)
+    await expect(page.getByRole('button', { name: 'Toque para começar a falar' })).toBeEnabled()
+    await expect(page.getByText('Para usar a voz, entre na sua conta.')).toHaveCount(0)
+    expect(api.calls.filter(c => c.startsWith('POST /voice/'))).toEqual([])
   })
 
   test('voz: microfone bloqueado mostra o aviso', async ({ page }) => {
