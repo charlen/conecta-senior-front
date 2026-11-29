@@ -1,0 +1,438 @@
+/**
+ * Group "candidato": onboarding (manual, PDF, voice), Meu perfil (sections, photo,
+ * password), Vagas (matching, empty, error, no matching), applications and logout.
+ * Prints 30–59 (see fixtures/shots.ts). Group-only data/handlers: fixtures/candidatoData.ts.
+ */
+import type { Page } from '@playwright/test'
+import { loginAs } from './fixtures/auth'
+import { CANDIDATE_ID, JOB_IDS, NEW_CANDIDATE_ID, PASSWORD, VALID_CODE, candidate, completeProfile } from './fixtures/data'
+import { fillPassword } from './fixtures/forms'
+import { photoDataUrl, photoPng, resumeDraft, resumePdf, useProfileValidation, usePasswordChange, usePhotoStorage, useResumeUpload } from './fixtures/candidatoData'
+import { shot } from './fixtures/shots'
+import { expect, isMobile, test } from './fixtures/test'
+import type { CandidateProfile } from '../src/types/candidate'
+
+const h1 = (page: Page, name: string | RegExp) => page.getByRole('heading', { level: 1, name })
+const h2 = (page: Page, name: string | RegExp) => page.getByRole('heading', { level: 2, name })
+const dialog = (page: Page) => page.getByRole('alertdialog')
+const wizardStep = (page: Page, n: number) => h2(page, `Passo ${n} de 7`)
+const jobCard = (page: Page, title: string) => page.locator('article').filter({ has: page.getByRole('heading', { level: 3, name: title, exact: true }) })
+const storage = (page: Page, key: string) => page.evaluate(k => localStorage.getItem(k), key)
+/**
+ * The submit button is disabled while saving; WebKit sometimes keeps its focus ring after
+ * it is re-enabled and sometimes not. Drop focus so the print is the same every run.
+ */
+const blurActive = (page: Page) => page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+
+// Long journeys with full-page prints: WebKit (mobile) under the full parallel run needs >30s.
+test.describe.configure({ timeout: 90_000 })
+
+test.describe('Onboarding do candidato novo', () => {
+  test('manual: método, passos, revisão e confirmação', async ({ page, api }, info) => {
+    await loginAs(page, 'newCandidate')
+    useProfileValidation(api)
+    // Empty profile: /vagas sends the person to choose how to fill it (HomePage).
+    await page.goto('/vagas')
+    await expect(page).toHaveURL(/\/comecar\/metodo$/)
+    await expect(h2(page, 'Como você prefere preencher?')).toBeVisible()
+    await shot(page, info, '30-onboarding-metodo', 'Onboarding: como você prefere preencher o perfil')
+
+    await page.getByRole('button', { name: /Preencher digitando/ }).click()
+    await expect(page).toHaveURL(/\/comecar\/passo\/1$/)
+    await expect(wizardStep(page, 1)).toBeVisible()
+    await page.getByLabel('Cidade').fill('Campinas')
+    await page.getByLabel('Estado').fill('sp')
+    await page.getByLabel('Telefone').fill('(19) 99876-5432')
+    await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '14')
+    await shot(page, info, '31-onboarding-dados-basicos', 'Onboarding, passo 1 de 7: cidade, estado e telefone')
+
+    await page.getByRole('button', { name: 'Continuar' }).click()
+    await expect(wizardStep(page, 2)).toBeVisible()
+    await page.getByRole('button', { name: 'Adicionar outra' }).click()
+    await page.getByPlaceholder('Cargo').nth(0).fill('Eletricista predial')
+    await page.getByPlaceholder('Empresa').nth(0).fill('Condomínio Parque das Flores')
+    await page.getByRole('button', { name: 'Adicionar outra' }).click()
+    await page.getByPlaceholder('Cargo').nth(1).fill('Auxiliar de manutenção')
+    await page.getByPlaceholder('Empresa').nth(1).fill('Shopping Iguatemi Campinas')
+    await expect(page.getByPlaceholder('Cargo')).toHaveCount(2)
+    await shot(page, info, '32-onboarding-experiencias', 'Onboarding, passo 2 de 7: duas experiências com "Adicionar outra"')
+
+    await page.getByRole('button', { name: 'Continuar' }).click()
+    await expect(wizardStep(page, 3)).toBeVisible()
+    await page.getByRole('button', { name: 'Adicionar outra' }).click()
+    await page.getByPlaceholder('Curso').nth(0).fill('Técnico em Eletrotécnica')
+    await page.getByPlaceholder('Instituição').nth(0).fill('SENAI Campinas')
+    await page.getByRole('button', { name: 'Adicionar outra' }).click()
+    await page.getByPlaceholder('Curso').nth(1).fill('NR-10 Segurança em Eletricidade')
+    await page.getByPlaceholder('Instituição').nth(1).fill('SENAI Campinas')
+    await expect(page.getByPlaceholder('Curso')).toHaveCount(2)
+
+    await page.getByRole('button', { name: 'Continuar' }).click()
+    await expect(wizardStep(page, 4)).toBeVisible()
+    await page.getByRole('button', { name: 'Atendimento' }).click()
+    await page.getByRole('button', { name: 'Organização' }).click()
+
+    await page.getByRole('button', { name: 'Continuar' }).click()
+    await expect(wizardStep(page, 5)).toBeVisible()
+    await page.getByLabel('Tipo de vaga').fill('CLT')
+    await page.getByLabel('Localidade').fill('Campinas - SP')
+
+    await page.getByRole('button', { name: 'Continuar' }).click()
+    await expect(wizardStep(page, 6)).toBeVisible()
+    await page.getByLabel('Sobre você').fill('Trabalhei 35 anos com elétrica predial e gosto de ensinar.')
+
+    await page.getByRole('button', { name: 'Continuar' }).click()
+    await expect(wizardStep(page, 7)).toBeVisible()
+    await expect(page.getByText('Conteúdo do passo 7')).toBeVisible()
+    await shot(page, info, '33-onboarding-passo-7', 'Onboarding, passo 7 de 7: tela sem conteúdo (texto provisório)')
+
+    // Review: nothing was saved yet; the wizard never asks the name, so it is missing.
+    expect(api.calls).not.toContain('PUT /profiles/me')
+    await page.getByRole('button', { name: 'Continuar' }).click()
+    await expect(page).toHaveURL(/\/comecar\/revisao$/)
+    await expect(h1(page, 'Confira seu perfil')).toBeVisible()
+    await expect(page.getByText('Falta só 1 informação para seu perfil ficar completo')).toBeVisible()
+    await expect(page.getByText('• Falta seu nome completo.')).toBeVisible()
+    await expect(page.getByText('Eletricista predial', { exact: true }).first()).toBeVisible()
+    await shot(page, info, '34-onboarding-revisao-pendencias', 'Revisão do onboarding: falta o nome completo')
+
+    await page.getByRole('button', { name: 'Alterar: Seus dados' }).click()
+    await expect(h1(page, 'Seus dados')).toBeVisible()
+    await expect(page.getByLabel('Cidade')).toHaveValue('Campinas')
+    await page.getByLabel('Nome completo').fill('João Batista Pereira')
+    await page.getByRole('button', { name: 'Salvar' }).click()
+    await expect(page.getByText('Pronto, alterações salvas.')).toBeVisible()
+    await expect(page.getByText('Seu perfil está completo')).toBeVisible()
+    await shot(page, info, '35-onboarding-revisao-completa', 'Revisão do onboarding: perfil completo depois de salvar')
+
+    await page.getByRole('button', { name: 'Concluir' }).click()
+    await expect(page).toHaveURL(/\/comecar\/confirmado$/)
+    await expect(h2(page, 'Perfil confirmado!')).toBeVisible()
+    const body = api.lastBody('PUT /profiles/me') as CandidateProfile
+    expect(body).toMatchObject({
+      full_name: 'João Batista Pereira',
+      phone: '(19) 99876-5432',
+      city: 'Campinas',
+      state: 'SP',
+      headline: 'Eletricista predial',
+      summary: 'Trabalhei 35 anos com elétrica predial e gosto de ensinar.',
+      skills: ['Atendimento', 'Organização'],
+      experiences: [
+        { role: 'Eletricista predial', company: 'Condomínio Parque das Flores' },
+        { role: 'Auxiliar de manutenção', company: 'Shopping Iguatemi Campinas' }
+      ],
+      education: [
+        { course: 'Técnico em Eletrotécnica', institution: 'SENAI Campinas' },
+        { course: 'NR-10 Segurança em Eletricidade', institution: 'SENAI Campinas' }
+      ],
+      preferences: { locations: ['Campinas - SP'] }
+    })
+    expect(api.calls.filter(c => c === 'PUT /profiles/me')).toHaveLength(2)
+    await shot(page, info, '36-onboarding-confirmado', 'Onboarding concluído: perfil confirmado')
+
+    await page.getByRole('button', { name: 'Continuar' }).click()
+    await expect(page).toHaveURL(/\/vagas$/)
+    await expect(page.getByRole('heading', { level: 2, name: 'João Batista Pereira' })).toBeVisible()
+    await expect(jobCard(page, 'Contador(a) consultor(a)').getByText('92%')).toBeVisible()
+  })
+
+  test('currículo em PDF: arquivo inválido, envio e revisão', async ({ page, api }, info) => {
+    await loginAs(page, 'newCandidate')
+    useResumeUpload(api)
+    await page.goto('/comecar/curriculo')
+    await expect(h2(page, 'Enviar currículo em PDF')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Enviar' })).toBeDisabled()
+
+    await page.locator('#fileInput').setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: photoPng() })
+    await expect(page.getByText('Apenas arquivos PDF são aceitos')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Enviar' })).toBeDisabled()
+
+    await page.locator('#fileInput').setInputFiles({ name: 'curriculo-joao-pereira.pdf', mimeType: 'application/pdf', buffer: resumePdf() })
+    await expect(page.getByText('curriculo-joao-pereira.pdf')).toBeVisible()
+    await expect(page.getByText('Apenas arquivos PDF são aceitos')).toBeHidden()
+    await expect(page.getByRole('button', { name: 'Enviar' })).toBeEnabled()
+    await shot(page, info, '37-curriculo-arquivo-escolhido', 'Currículo: PDF escolhido, pronto para enviar')
+
+    const upload = page.waitForRequest(r => r.method() === 'POST' && r.url().endsWith(`/profiles/profile-${NEW_CANDIDATE_ID}/resumes`))
+    await page.getByRole('button', { name: 'Enviar' }).click()
+    const request = await upload
+    expect(request.headers()['content-type']).toMatch(/^multipart\/form-data; boundary=/)
+    expect(request.postDataBuffer()?.toString('latin1')).toContain('filename="curriculo-joao-pereira.pdf"')
+
+    await expect(page).toHaveURL(/\/comecar\/revisao$/)
+    await expect(h2(page, 'O que entendemos do seu currículo')).toBeVisible()
+    await expect(page.getByText('Estas informações vieram do seu currículo.', { exact: false })).toBeVisible()
+    await expect(page.getByText('Seu perfil está completo')).toBeVisible()
+    await expect(page.getByText('João Batista Pereira')).toBeVisible()
+    expect(api.calls).not.toContain('PUT /profiles/me')
+    await shot(page, info, '38-curriculo-revisao', 'Currículo lido: revisão com o que entendemos do PDF')
+
+    await page.getByRole('button', { name: 'Concluir' }).click()
+    await expect(page).toHaveURL(/\/comecar\/confirmado$/)
+    expect(api.lastBody('PUT /profiles/me')).toEqual(resumeDraft)
+    expect(await storage(page, 'cs_profile_draft')).toBeNull()
+  })
+
+  test('voz: tela inicial (sem simular áudio)', async ({ page }, info) => {
+    await loginAs(page, 'newCandidate')
+    await page.goto('/comecar/metodo')
+    await page.getByRole('button', { name: /Responder falando/ }).click()
+    await expect(page).toHaveURL(/\/comecar\/voz$/)
+    await expect(h2(page, 'Preencher por voz')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Iniciar gravação' })).toBeVisible()
+    await shot(page, info, '39-voz-inicial', 'Preencher por voz: tela inicial')
+  })
+})
+
+test.describe('Meu perfil (/meu-perfil)', () => {
+  test('resumo, erro de validação, salvar e sair sem salvar', async ({ page, api }, info) => {
+    await loginAs(page, 'candidate')
+    useProfileValidation(api)
+    await page.goto('/meu-perfil')
+    await expect(h1(page, 'Meu perfil')).toBeVisible()
+    await expect(page.getByText('Seu perfil está completo')).toBeVisible()
+    await expect(page.getByText('Contadora sênior')).toBeVisible()
+    await expect(page.getByRole('img', { name: 'Sem foto. Iniciais MS' })).toBeVisible()
+    await shot(page, info, '40-perfil-resumo', 'Meu perfil: resumo em cartões (perfil completo)')
+
+    await page.getByRole('button', { name: 'Alterar: Seus dados' }).click()
+    await expect(h1(page, 'Seus dados')).toBeVisible()
+    await page.getByLabel('Telefone com DDD').fill('9876')
+    await page.getByRole('button', { name: 'Salvar' }).click()
+    await expect(page.getByText('Uma informação precisa ser corrigida. Ela está marcada em vermelho.')).toBeVisible()
+    await expect(page.locator('#phone-error')).toHaveText('Confira o telefone: use DDD + número, por exemplo (11) 98765-4321.')
+    // The first invalid field gets focus in a setTimeout(0) (useCandidateProfile); the clock is frozen.
+    await page.clock.runFor(10)
+    await expect(page.getByLabel('Telefone com DDD')).toBeFocused()
+    await expect(page.getByLabel('Telefone com DDD')).toHaveAttribute('aria-invalid', 'true')
+    expect(api.state.profiles[CANDIDATE_ID].phone).toBe(completeProfile.phone)
+    await shot(page, info, '41-perfil-erro-validacao', 'Meu perfil: telefone inválido recusado pela API (422)')
+
+    await page.getByLabel('Telefone com DDD').fill('(11) 91111-2222')
+    await page.getByRole('button', { name: 'Salvar' }).click()
+    await expect(page.getByText('Pronto, alterações salvas.')).toBeVisible()
+    await expect(page.getByText('(11) 91111-2222')).toBeVisible()
+    expect(api.lastBody('PUT /profiles/me')).toEqual({ ...completeProfile, phone: '(11) 91111-2222' })
+    await shot(page, info, '42-perfil-salvo', 'Meu perfil: telefone alterado e salvo')
+
+    // Unsaved changes: Cancelar asks before throwing them away; nothing is sent.
+    const puts = api.calls.filter(c => c === 'PUT /profiles/me').length
+    await page.getByRole('button', { name: 'Alterar: Sua profissão' }).click()
+    await expect(h1(page, 'Sua profissão')).toBeVisible()
+    await page.getByLabel('Área ou profissão').fill('Contadora e professora')
+    await page.getByRole('button', { name: 'Cancelar' }).click()
+    await expect(dialog(page)).toBeVisible()
+    await expect(dialog(page).getByRole('heading', { name: 'Sair sem salvar?' })).toBeVisible()
+    await expect(dialog(page).getByRole('button', { name: 'Continuar editando' })).toBeFocused()
+    await shot(page, info, '43-perfil-sair-sem-salvar', 'Meu perfil: aviso de alterações não salvas', { fullPage: false })
+
+    await dialog(page).getByRole('button', { name: 'Continuar editando' }).click()
+    await expect(dialog(page)).toBeHidden()
+    await expect(page.getByLabel('Área ou profissão')).toHaveValue('Contadora e professora')
+    await page.getByRole('button', { name: 'Cancelar' }).click()
+    await dialog(page).getByRole('button', { name: 'Sim, sair sem salvar' }).click()
+    await expect(h1(page, 'Meu perfil')).toBeVisible()
+    await expect(page.locator('section[aria-labelledby="card-profession"]').getByText('Contadora', { exact: true })).toBeVisible()
+    expect(api.calls.filter(c => c === 'PUT /profiles/me')).toHaveLength(puts)
+  })
+
+  test('foto: escolher, recortar, enviar e remover', async ({ page, api }, info) => {
+    await loginAs(page, 'candidate')
+    const photo = usePhotoStorage(api)
+    await page.goto('/meu-perfil')
+    await page.getByRole('button', { name: 'Adicionar foto' }).click()
+    await expect(h1(page, 'Sua foto')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Salvar' })).toBeDisabled()
+
+    await page.locator('#photo-input').setInputFiles({ name: 'maria.png', mimeType: 'image/png', buffer: photoPng() })
+    await expect(page.getByText('Assim vai ficar sua foto. Gostou? Toque em Salvar.')).toBeVisible()
+    const preview = page.getByRole('img', { name: 'Foto de Maria Aparecida Souza' })
+    await expect(preview).toHaveJSProperty('complete', true)
+    // Cropped to a centered 512x512 square before upload (utils/image.ts).
+    expect(await preview.evaluate(img => [(img as HTMLImageElement).naturalWidth, (img as HTMLImageElement).naturalHeight])).toEqual([512, 512])
+    await shot(page, info, '44-foto-previa', 'Foto: prévia recortada em quadrado antes de salvar')
+
+    await page.getByRole('button', { name: 'Salvar' }).click()
+    await expect(page.getByText('Pronto, sua foto foi atualizada.')).toBeVisible()
+    await expect(page.getByRole('img', { name: 'Foto de Maria Aparecida Souza' })).toHaveAttribute('src', photoDataUrl())
+    expect(api.calls).toEqual(expect.arrayContaining(['POST /profiles/me/photo/upload-url', 'PUT /media-upload/profiles/e2e/photo.jpg', 'PUT /profiles/me/photo']))
+    expect(photo.uploaded?.contentType).toBe('image/jpeg')
+    // WebKit doesn't expose Blob request bodies to Playwright; Chrome does.
+    if (!isMobile(info.project.name)) expect(photo.uploaded?.bytes).toBeGreaterThan(1000)
+    expect(api.lastBody('PUT /profiles/me/photo')).toEqual({ key: 'profiles/e2e/photo.jpg' })
+    await expect(page.getByRole('button', { name: 'Alterar foto' })).toBeVisible()
+    await shot(page, info, '45-foto-salva', 'Foto: enviada e exibida no perfil')
+
+    await page.getByRole('button', { name: 'Alterar foto' }).click()
+    await page.getByRole('button', { name: 'Remover foto' }).click()
+    await expect(dialog(page).getByRole('heading', { name: 'Remover sua foto?' })).toBeVisible()
+    await expect(dialog(page).getByRole('button', { name: 'Não, manter' })).toBeFocused()
+    await shot(page, info, '46-foto-remover-confirmacao', 'Foto: confirmação antes de remover', { fullPage: false })
+
+    await dialog(page).getByRole('button', { name: 'Sim, remover' }).click()
+    await expect(page.getByText('Sua foto foi removida.')).toBeVisible()
+    await expect(page.getByRole('img', { name: 'Sem foto. Iniciais MS' })).toBeVisible()
+    expect(api.calls).toContain('DELETE /profiles/me/photo')
+  })
+
+  test('trocar senha: senha atual errada e certa', async ({ page, api }, info) => {
+    const token = await loginAs(page, 'candidate')
+    usePasswordChange(api)
+    await page.goto('/meu-perfil')
+    await page.getByRole('button', { name: 'Trocar senha: Senha de acesso' }).click()
+    await expect(h1(page, 'Trocar senha')).toBeVisible()
+
+    await fillPassword(page, 'Senha atual(obrigatório)', 'senha-errada-1')
+    await fillPassword(page, 'Nova senha(obrigatório)', 'girassol-1961')
+    await fillPassword(page, 'Digite a nova senha de novo(obrigatório)', 'girassol-1961')
+    await page.getByRole('button', { name: 'Trocar senha' }).click()
+    await expect(page.locator('#current_password-error')).toHaveText('A senha atual não confere.')
+    // 401 here means "wrong password", not "session expired": the person stays logged in.
+    await expect(page).toHaveURL(/\/meu-perfil$/)
+    expect(await storage(page, 'token')).toBe(token)
+    await blurActive(page)
+    await shot(page, info, '47-senha-atual-errada', 'Trocar senha: senha atual errada (401), continua logada')
+
+    await fillPassword(page, 'Senha atual(obrigatório)', PASSWORD)
+    await page.getByRole('button', { name: 'Trocar senha' }).click()
+    await expect(page.getByText('Pronto, sua senha foi trocada. Use a nova senha no próximo acesso.')).toBeVisible()
+    expect(api.lastBody('PUT /users/me/password')).toEqual({ current_password: PASSWORD, new_password: 'girassol-1961' })
+  })
+
+  test('trocar senha pelo código por e-mail: código errado e certo', async ({ page, api }, info) => {
+    const token = await loginAs(page, 'candidate')
+    usePasswordChange(api)
+    await page.goto('/meu-perfil')
+    await page.getByRole('button', { name: 'Trocar senha: Senha de acesso' }).click()
+    await page.getByRole('button', { name: 'Não lembro minha senha atual' }).click()
+    await expect(page.getByText(`Enviamos um código de 6 números para ${candidate.email}. Ele vale por 10 minutos.`)).toBeVisible()
+    expect(api.lastBody('POST /users/request-code')).toEqual({ email: candidate.email })
+
+    await page.getByLabel('Código enviado por e-mail').fill('654321')
+    await fillPassword(page, 'Nova senha(obrigatório)', 'girassol-1961')
+    await fillPassword(page, 'Digite a nova senha de novo(obrigatório)', 'girassol-1961')
+    await page.getByRole('button', { name: 'Trocar senha' }).click()
+    await expect(page.locator('#code-error')).toHaveText('O código não confere. Confira o último e-mail que enviamos.')
+    await expect(page).toHaveURL(/\/meu-perfil$/)
+    expect(await storage(page, 'token')).toBe(token)
+    await blurActive(page)
+    await shot(page, info, '48-senha-codigo-errado', 'Trocar senha pelo código: código errado (401), continua logada')
+
+    await page.getByLabel('Código enviado por e-mail').fill(VALID_CODE)
+    await page.getByRole('button', { name: 'Trocar senha' }).click()
+    await expect(page.getByText('Pronto, sua senha foi trocada. Use a nova senha no próximo acesso.')).toBeVisible()
+    expect(api.lastBody('PUT /users/me/password')).toEqual({ code: VALID_CODE, new_password: 'girassol-1961' })
+    await expect(page).toHaveURL(/\/meu-perfil$/)
+    await shot(page, info, '49-senha-trocada', 'Trocar senha: senha trocada com sucesso')
+  })
+})
+
+test.describe('Vagas (/vagas)', () => {
+  test('lista ordenada pela compatibilidade', async ({ page, api }, info) => {
+    await loginAs(page, 'candidate')
+    await page.goto('/vagas')
+    await expect(page.getByText('Vagas ordenadas da mais compatível para a menos compatível com o seu perfil.')).toBeVisible()
+    const titles = page.locator('article h3')
+    await expect(titles).toHaveText(['Contador(a) consultor(a)', 'Auxiliar administrativo', 'Consultora de atendimento', 'Atendente de balcão'])
+    await expect(page.locator('article').getByText(/^\d+%$/)).toHaveText(['92%', '78%', '64%', '41%'])
+    await expect(jobCard(page, 'Contador(a) consultor(a)').getByText('Você se candidatou a esta vaga')).toBeVisible()
+    await expect(page.getByRole('heading', { level: 2, name: 'Maria Aparecida Souza' })).toBeVisible()
+    expect(api.calls).toContain('GET /match/me')
+    await shot(page, info, '50-vagas-lista', 'Vagas: ordenadas da mais para a menos compatível')
+  })
+
+  test('nenhuma vaga aberta', async ({ page, api }, info) => {
+    await loginAs(page, 'candidate')
+    api.state.matchedJobs = []
+    await page.goto('/vagas')
+    await expect(page.getByText('Nenhuma vaga aberta no momento. Volte em breve!')).toBeVisible()
+    await expect(page.locator('article')).toHaveCount(0)
+    await shot(page, info, '51-vagas-vazio', 'Vagas: nenhuma vaga aberta no momento')
+  })
+
+  test('erro ao carregar as vagas', async ({ page, api }, info) => {
+    await loginAs(page, 'candidate')
+    api.on('GET /match/me', () => ({ status: 500, body: { error: 'db error' } }))
+    await page.goto('/vagas')
+    await expect(page.getByRole('alert')).toHaveText('Não conseguimos carregar as vagas agora. Tente novamente em instantes.')
+    await shot(page, info, '52-vagas-erro', 'Vagas: erro ao carregar (API fora do ar)')
+  })
+
+  test('perfil sem experiência: compatibilidade indisponível', async ({ page, api }, info) => {
+    await loginAs(page, 'candidate')
+    api.state.profiles[CANDIDATE_ID] = { ...completeProfile, experiences: [] }
+    await page.goto('/vagas')
+    await expect(page.getByRole('heading', { name: 'Quer saber quais vagas combinam com você?' })).toBeVisible()
+    await expect(page.locator('article h3')).toHaveText(['Atendente de balcão', 'Auxiliar administrativo', 'Consultora de atendimento', 'Contador(a) consultor(a)'])
+    await expect(page.getByText('compatível com você')).toHaveCount(0)
+    await shot(page, info, '53-vagas-sem-compatibilidade', 'Vagas: perfil incompleto, sem percentual de compatibilidade')
+
+    await page.getByRole('button', { name: 'Completar meu perfil' }).click()
+    await expect(page).toHaveURL(/\/meu-perfil$/)
+  })
+})
+
+test.describe('Candidatura', () => {
+  test('candidatar-se e desistir', async ({ page, api }, info) => {
+    await loginAs(page, 'candidate')
+    await page.goto('/vagas')
+    const auxiliar = jobCard(page, 'Auxiliar administrativo')
+    await auxiliar.getByRole('button', { name: 'Candidatar-me' }).click()
+    await expect(dialog(page).getByRole('heading', { name: 'Candidatar-se a esta vaga?' })).toBeVisible()
+    await expect(dialog(page)).toContainText('Padaria Bom Dia vai ver seu perfil, com seu nome, telefone e e-mail, para entrar em contato sobre "Auxiliar administrativo".')
+    expect(api.calls).not.toContain(`POST /jobs/${JOB_IDS.auxiliar}/apply`)
+    await shot(page, info, '54-candidatura-confirmar', 'Candidatura: confirmação antes de enviar', { fullPage: false })
+
+    await dialog(page).getByRole('button', { name: 'Sim, quero me candidatar' }).click()
+    await expect(page.getByText('Pronto! Sua candidatura para "Auxiliar administrativo" foi enviada. A empresa já pode ver seu perfil.')).toBeVisible()
+    await expect(auxiliar.getByText('Você se candidatou a esta vaga')).toBeVisible()
+    expect(api.calls).toContain(`POST /jobs/${JOB_IDS.auxiliar}/apply`)
+    await shot(page, info, '55-candidatura-enviada', 'Candidatura enviada: vaga marcada como candidatada')
+
+    const contador = jobCard(page, 'Contador(a) consultor(a)')
+    await contador.getByRole('button', { name: 'Desistir da candidatura' }).click()
+    await expect(dialog(page).getByRole('heading', { name: 'Desistir desta candidatura?' })).toBeVisible()
+    await expect(dialog(page).getByRole('button', { name: 'Não, manter' })).toBeFocused()
+    await shot(page, info, '56-candidatura-desistir-confirmar', 'Desistir da candidatura: confirmação (ação destrutiva)', { fullPage: false })
+
+    await dialog(page).getByRole('button', { name: 'Sim, desistir' }).click()
+    await expect(page.getByText('Sua candidatura para "Contador(a) consultor(a)" foi cancelada.')).toBeVisible()
+    await expect(contador.getByRole('button', { name: 'Candidatar-me' })).toBeVisible()
+    expect(api.calls).toContain(`DELETE /jobs/${JOB_IDS.contador}/apply`)
+    expect(api.state.matchedJobs.find(j => j.id === JOB_IDS.contador)?.applied).toBe(false)
+  })
+
+  test('perfil incompleto não consegue se candidatar (422)', async ({ page, api }, info) => {
+    await loginAs(page, 'candidate')
+    api.state.profiles[CANDIDATE_ID] = { ...completeProfile, phone: '' }
+    await page.goto('/vagas')
+    await jobCard(page, 'Auxiliar administrativo').getByRole('button', { name: 'Candidatar-me' }).click()
+    await dialog(page).getByRole('button', { name: 'Sim, quero me candidatar' }).click()
+    await expect(page.getByText('Complete seu perfil antes de se candidatar. As empresas precisam dessas informações para entrar em contato.')).toBeVisible()
+    await expect(jobCard(page, 'Auxiliar administrativo').getByRole('button', { name: 'Candidatar-me' })).toBeEnabled()
+    await shot(page, info, '57-candidatura-perfil-incompleto', 'Candidatura recusada: falta completar o perfil')
+
+    await page.getByRole('button', { name: 'Completar meu perfil' }).click()
+    await expect(page).toHaveURL(/\/meu-perfil$/)
+    await expect(page.getByText('• Falta um telefone com DDD.')).toBeVisible()
+  })
+})
+
+test.describe('Sair', () => {
+  test('sair com confirmação', async ({ page }, info) => {
+    await loginAs(page, 'candidate')
+    await page.goto('/vagas')
+    await expect(page.getByText('Contador(a) consultor(a)')).toBeVisible()
+    await page.getByRole('button', { name: 'Sair' }).click()
+    await expect(dialog(page).getByRole('heading', { name: 'Sair' })).toBeVisible()
+    await expect(dialog(page)).toContainText('Tem certeza que deseja sair?')
+    await shot(page, info, '58-sair-confirmar', 'Sair: confirmação', { fullPage: false })
+
+    await dialog(page).getByRole('button', { name: 'Confirmar' }).click()
+    await expect(page).toHaveURL(/\/$/)
+    await expect(page.getByRole('button', { name: 'Começar minha jornada' })).toBeVisible()
+    expect(await storage(page, 'token')).toBeNull()
+    await expect(page.locator('img[src="/assets/hero.jpg"]')).toHaveJSProperty('complete', true)
+    await shot(page, info, '59-sair-concluido', 'Depois de sair: volta para a página inicial, sem sessão')
+  })
+})

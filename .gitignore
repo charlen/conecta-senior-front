@@ -44,3 +44,10 @@ vite.config.*.ts
 
 # Worktrees temporárias de agentes do Claude Code
 .claude/worktrees/
+
+# E2E (Playwright): prints, relatórios e node_modules do container
+e2e/shots/
+test-results/
+playwright-report/
+dist-e2e/
+.e2e-node_modules/

@@ -33,12 +33,51 @@ src/
   index.css      Tailwind entry
   App.tsx
   main.tsx
+e2e/
+  fixtures/      test.ts, data.ts, mockApi.ts, auth.ts, shots.ts, forms.ts, candidatoData.ts (Playwright)
+  *.spec.ts      um arquivo por grupo de casos de uso (public-auth.spec.ts, candidato.spec.ts, ...)
+  build-gallery.mjs, docker-run.sh, publish-remote.sh
+  cypress/       Cypress legado contra produção (não usar nos prints)
+playwright.config.ts
 ```
 
 ## Scripts
 - `npm run dev`   → Vite dev server
 - `npm run build` → produção
 - `npm run lint`  → ESLint
+- `npm run e2e:shots` → Playwright (Docker) + prints para a galeria (ver abaixo)
+
+## Testes E2E e evidências
+Playwright 1.65.1 com API simulada no próprio Playwright (`page.route` em `http://api.test`): não toca backend nem produção (qualquer outro host é abortado e reprova o teste). O Cypress antigo (`e2e/cypress`, contra produção) segue à parte.
+
+**Rodar**
+- `npm run e2e:shots`: limpa `e2e/shots/`, roda tudo no container `mcr.microsoft.com/playwright:v1.65.1-noble` (`e2e/docker-run.sh`, com `node_modules` próprio em `.e2e-node_modules/` porque o do macOS tem binários darwin; `npm ci` só quando o lockfile muda) e gera `e2e/shots/index.html` para conferir localmente.
+- `npm run e2e:docker -- --project=mobile e2e/public-auth.spec.ts`: só um arquivo/dispositivo.
+- `npm run e2e`: Playwright local (precisa de `npx playwright install`); prints podem diferir do Docker (fontes do sistema).
+- `npm run e2e:typecheck`: TypeScript das specs e fixtures (o `npm run lint` só cobre `src`).
+- `npm run e2e:publish -- "<rótulo>" "<notas>"`: gera os prints e publica no titan-gallery do celta (`e2e/publish-remote.sh`: rsync via `cloudflared access ssh` para um diretório temporário e `~/workdir/titan-gallery/scripts/publish.sh conecta-senior-front ...` com `PROJECT_NAME="Conecta Sênior"`; host por `GALLERY_SSH`, padrão `zdev@celta-ssh.zoryuz.com`; branch e commit vão nas notas).
+
+**Ambiente fixo**: build de produção (`vite build` em `dist-e2e/` + `vite preview` na porta 5179), `VITE_API_URL=http://api.test`, projetos `desktop` (Chrome 1440x900) e `mobile` (iPhone 13, WebKit), `pt-BR`, fuso `America/Sao_Paulo`, relógio congelado em `FIXED_NOW` (2026-12-01 09:00; timers só andam com `page.clock.runFor`), `reducedMotion`, animações desligadas e fontes/imagens carregadas antes do print.
+
+**Arquivos**
+- `e2e/fixtures/test.ts`: `test`/`expect` compartilhados (relógio + API simulada automáticos; falha se o front chamar endpoint não simulado).
+- `e2e/fixtures/data.ts`: usuários (candidato completo, candidato vazio, empresa, cadastro pendente), perfis, empresa, vagas com % e candidaturas, candidatos por vaga.
+- `e2e/fixtures/mockApi.ts`: rotas no contrato do backend com estado em memória; `api.on('MÉTODO /rota/:id', handler)` sobrescreve, `api.hold(...)` segura uma resposta, `api.calls`/`api.lastBody(...)` para asserções.
+- `e2e/fixtures/auth.ts`: `loginAs(page, 'candidate' | 'newCandidate' | 'company')` e `tokenFor(user)` (JWT falso com `role`).
+- `e2e/fixtures/forms.ts`: `fillPassword(page, 'Senha', valor)`; use sempre em campos de senha (o WebKit do iPhone mostra o último caractere digitado e o print variava).
+- `e2e/fixtures/recrutadorData.ts`: dados e handlers do grupo recrutador (`useBackendRules`: validação completa de `PUT /companies/me`, `POST /jobs` e `PUT /jobs/:id` como em `internal/domain/company|job`; `useCandidatesLikeBackend`: 404 para id não UUID, vaga de outra empresa com `owned:false`/403 e lista vazia com `vector_ready:false`), registrados na spec com `api.on`.
+- `e2e/fixtures/shots.ts`: `shot(page, testInfo, 'NN-slug', 'Título em pt-BR')` grava `e2e/shots/<dispositivo>/NN-slug.png` + `.png.title`.
+- `e2e/fixtures/candidatoData.ts`: dados e handlers só do grupo candidato, registrados por teste (`useProfileValidation` = 422 `fields` do `PUT /profiles/me`, `useResumeUpload`, `usePhotoStorage` = presign → PUT na URL assinada → confirm/DELETE, `usePasswordChange` = 401 de senha atual/código), PDF e PNG gerados em código (`resumePdf()`, `photoPng()`).
+
+**Adicionar um caso**: crie/edite `e2e/<grupo>.spec.ts`, importe `test`/`expect` de `./fixtures/test`, ajuste dados por `api.state`/`api.on` antes do `page.goto`, espere o estado final com `expect` (nunca `waitForTimeout`) e chame `shot`. Um print por estado relevante.
+
+**Grupo candidato** (`e2e/candidato.spec.ts`, prints 30–59): onboarding manual (`/vagas` → `/comecar/metodo` → passos 1–7 → revisão → confirmado, com corpo do `PUT /profiles/me`), currículo em PDF, tela de voz, Meu perfil (resumo, 422, salvar, sair sem salvar), foto, troca de senha (senha atual e código, 401 sem sair da sessão), vagas (lista, vazio, erro, sem compatibilidade), candidatura/desistência e sair.
+
+**Armadilhas conhecidas**: o relógio está parado, então `setTimeout` do front (ex.: foco no primeiro campo inválido) só roda com `page.clock.runFor(...)`; o `ProfileField` tem nome acessível sem espaço antes do marcador (`'Senha atual(obrigatório)'` no `fillPassword`); o WebKit não expõe ao Playwright o corpo de `fetch` com `Blob`; specs longas no mobile pedem `test.describe.configure({ timeout: 90_000 })`.
+
+**Grupo recrutador** (`e2e/recrutador.spec.ts`, prints 60–89): Minhas vagas (lista com status, filtro, carregando, vazio, erro), Dados da empresa (validação do cliente, 422 do servidor, salvar), Nova vaga (validação, `Dropdown`, `SkillsInput`, faixa salarial, prévia, publicar, empresa sem cadastro), Editar vaga (congelar/fechar, `ConfirmModal` de sair sem salvar, outra empresa, inexistente), Candidatos da vaga (ordem, filtros, `vector_ready=false`, vazio, 403, 404) e Sair. Um `afterEach` afirma que a empresa nunca chama `/profiles/me`, `/match/me`, currículo nem candidatura. Em Minhas vagas as asserções vão só na tabela (desktop) ou na lista (mobile), a visível; o `shot` da spec tira o mouse de cima do último botão e espera as transições CSS (`transition-all` em botões/combos) terminarem antes do print, senão o anel de foco saía pela metade e o PNG variava; prints do `JobForm` usam `formShot` (barra de ações `sticky bottom-0` volta ao fluxo só no print). Timeouts da spec: 120 s por teste e 15 s por `expect` (o WebKit fica lento com dois grupos rodando no colima de 4 CPUs).
+
+**Nomes dos prints**: `NN-slug` (dois dígitos, slug ASCII minúsculo com hífens), únicos entre todas as specs; o número é a ordem na jornada. Faixas: `01–29` `public-auth.spec.ts`, `30–59` candidato (onboarding, perfil, vagas), `60–89` recrutador (empresa, vagas, candidatos). Título com acentos, como o revisor deve ler na galeria.
 
 ## Fluxo de trabalho
 - Fluxo guiado por `FlowContext` e `useFlow`
@@ -52,7 +91,7 @@ src/
 - Vagas do candidato (`/vagas`): ordenadas por compatibilidade via `GET /match/me` (`jobsApi`); candidatura com confirmação via `POST/DELETE /jobs/:id/apply`
 - Lado empresa (público recrutador, não 60+): `RecruiterPageTemplate` e `size="md"` (text-base, controles `min-h-[44px]`). Rotas: `/minhas-vagas`, `/vagas/nova`, `/vagas/editar/:id`, `/vagas/:id/candidatos`, `/minha-empresa`. Vagas via `companyJobsApi` (`GET/PUT /companies/me`, `GET /companies/me/jobs`, `POST/PUT /jobs`, `GET /jobs/:id/candidates`); enums exibidos sempre via `utils/jobLabels`
 - Papéis: roteamento centralizado em `utils/roles.ts` (`homePathFor`/`redirectFor`) a partir do `role` do JWT. Empresa não tem perfil de candidato e não chama `/profiles/me`, `/match/me` nem upload de currículo (o backend responde 403)
-- Sessão: telas protegidas (`isProtectedPath` em `utils/roles.ts`) sem token vão para `/entrar?voltar=<rota>`; após o login, `afterLoginPath` devolve à rota se o papel puder vê-la. JWT sempre lido via `utils/jwt.ts` (`decodeJwtPayload`), nunca `atob` direto. `installSessionExpiryHandler` (`utils/session.ts`) trata só os 401 do middleware de token (`missing token`, `invalid token`...) e leva a `/entrar?sessao=expirada`
+- Sessão: telas protegidas (`isProtectedPath` em `utils/roles.ts`) sem token vão para `/entrar?voltar=<rota>`; após o login, `afterLoginPath` devolve à rota se o papel puder vê-la. JWT sempre lido via `utils/jwt.ts` (`decodeJwtPayload`), nunca `atob` direto. `installSessionExpiryHandler` (`utils/session.ts`) trata só os 401 do middleware de token (`missing token`, `invalid token`...) e leva a `/entrar?sessao=expirada`. Para sair use `logout()` do `AuthContext`, nunca `setToken(null)` + navegação (a guarda redireciona antes)
 - Autenticação (`/cadastro`, `/entrar`) usa `AuthStepTemplate`: uma pergunta por tela, "Passo X de Y", erros no campo via `ProfileField`/`useFieldError`; chamadas só via `authApi`
 - Páginas legais públicas: `/privacidade` e `/termos` (conteúdo em `src/content/legal.ts`, e-mail de contato em `LEGAL_CONTACT_EMAIL`)
 - Rotas onboarding: `/comecar/metodo`, `/comecar/voz`, `/comecar/curriculo`, `/comecar/passo/:n`, `/comecar/revisao`, `/comecar/confirmado`

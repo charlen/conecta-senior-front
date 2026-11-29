@@ -412,6 +412,41 @@ Todas as solicitações foram interpretadas por linguagem natural, traduzidas pa
 
 ---
 
+## 2026-11-28 Base de testes E2E com evidências visuais (Claude Code, agente em worktree)
+
+**O que foi pedido:** montar a base de testes E2E com prints desktop/mobile para a galeria de aprovação (titan-gallery), extensível para os grupos candidato e recrutador, e cobrir o grupo "público e autenticação" antes da apresentação de 2026-12-01.
+**Como foi pedido:** linguagem natural com especificação detalhada (copiar o padrão do titan-tasks-front, Playwright em Docker, API simulada por `page.route`, publicação remota só preparada), em worktree `test/e2e-evidencias`, sem push nem PR.
+**O que foi entregue:**
+- `playwright.config.ts`, `e2e/docker-run.sh`, fixtures `test`/`data`/`mockApi`/`auth`/`shots` documentadas para extensão
+- `e2e/public-auth.spec.ts` com prints numerados 01–27 em desktop e mobile: 28 testes verdes, 27 prints por dispositivo, idênticos byte a byte em 3 execuções seguidas (~40 s com o container aquecido)
+- 2 testes `fixme` com o comportamento do PR #42 (guarda de sessão e volta à tela pedida), para ativar depois do merge
+- `e2e/build-gallery.mjs`, `e2e/publish-remote.sh` (validado com `bash -n`, não executado) e seção "Testes E2E e evidências" no `AGENTS.md`
+
+---
+
+## 2026-11-28 E2E do grupo candidato (Claude Code, agente em worktree)
+
+**O que foi pedido:** escrever a spec Playwright do grupo candidato (onboarding, currículo, voz, Meu perfil, foto, troca de senha, vagas, candidatura e sair) sobre a base de E2E, com prints 30–59 em desktop e mobile, sem alterar `src/` e registrando bugs do front.
+**Como foi pedido:** linguagem natural com regras detalhadas (fixtures compartilhadas, `fillPassword`, dados do grupo em arquivo próprio, prints determinísticos), em worktree `test/e2e-candidato`, sem push nem PR.
+**O que foi entregue:**
+- `e2e/candidato.spec.ts` (15 testes por dispositivo, 30 prints por dispositivo) e `e2e/fixtures/candidatoData.ts` (handlers espelhando os handlers Go, PDF/PNG gerados em código)
+- Dois ajustes mínimos na base: `blob:` liberado na rede de segurança do mock e relógio instalado antes de `FIXED_NOW`
+- Lista de bugs/lacunas do front encontrados pelos prints (passo 7 vazio, nome não perguntado no wizard, sem validação gentil, "Tipo de vaga" perdido, experiências marcadas como atuais)
+
+
+---
+
+## 2026-11-28 E2E do grupo recrutador/empresa (Claude Code, agente em worktree)
+
+**O que foi pedido:** spec Playwright do lado empresa (Minhas vagas, Dados da empresa, Nova vaga, Editar vaga, Candidatos da vaga, restrição de papel e Sair), desktop e mobile, prints 60–89, sem alterar `src/` e sem mexer nos arquivos compartilhados além do mínimo.
+**Como foi pedido:** linguagem natural com especificação detalhada, em worktree `test/e2e-recrutador`, rodando em paralelo com o grupo candidato; sem push nem PR.
+**O que foi entregue:**
+- `e2e/recrutador.spec.ts` (16 testes × 2 dispositivos, 30 prints por dispositivo, idênticos byte a byte entre execuções; suíte inteira 60 verdes + 4 `fixme` em ~2,3 min) e `e2e/fixtures/recrutadorData.ts` com as regras de validação do backend e respostas de candidatos iguais ao handler Go
+- Correção mínima em `e2e/fixtures/test.ts` (corrida do relógio sob carga)
+- Bugs do front registrados no relatório (site sem `http://`, modalidade crua e layout 60+ em Candidatos da vaga, telas da empresa sem guarda de sessão)
+
+---
+
 ## 2026-11-28 Sessão: telas protegidas e leitura do JWT (Claude Code)
 
 **O que foi pedido:** corrigir dois problemas achados pelo agente de E2E lendo o código: telas protegidas sem sessão não levavam ao login, e a leitura do JWT com `atob` deslogava parte dos usuários ao recarregar.
@@ -420,3 +455,13 @@ Todas as solicitações foram interpretadas por linguagem natural, traduzidas pa
 - Guarda de rota em `App.tsx` com retorno à tela pedida após o login (`utils/session.ts`, `isProtectedPath`/`afterLoginPath`)
 - Tratamento global de sessão expirada só para os 401 do middleware de token
 - `utils/jwt.ts` (base64url + UTF-8 + `exp`), usado por `AuthContext` e `roles.ts`; verificado com payloads contendo `-`/`_` e acentos
+
+---
+
+## 2026-11-28 Corrida no logout e no retorno pós-login (Claude Code)
+
+**O que foi pedido:** resolver os conflitos do PR #43; a suíte E2E, rodando sobre o #42, revelou duas regressões.
+**Como foi pedido:** linguagem natural.
+**O que foi entregue:**
+- `logout()` no `AuthContext` (sai sem re-renderizar), usado em `HomePage` e `RecruiterPageTemplate`
+- `App.tsx`: em `/entrar` logado, redireciona com `afterLoginPath(role, ?voltar)`

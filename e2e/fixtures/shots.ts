@@ -1,0 +1,47 @@
+/**
+ * Screenshots for the approval gallery (titan-gallery).
+ *
+ * `shot(page, testInfo, '03-cadastro-email', 'Cadastro: qual é o seu e-mail?')` writes
+ *   e2e/shots/<device>/03-cadastro-email.png        (device = Playwright project: desktop | mobile)
+ *   e2e/shots/<device>/03-cadastro-email.png.title  (readable pt-BR title, with accents)
+ * which is exactly the folder layout titan-gallery/scripts/publish.sh expects.
+ *
+ * HOW TO EXTEND
+ * - Name: `NN-slug` (two digits, lowercase ASCII slug with hyphens). The gallery sorts by
+ *   name, so the number is the position in the journey. Ranges per spec file:
+ *     01–29 public-auth.spec.ts · 30–59 candidate (onboarding, perfil, vagas) · 60–89 recruiter.
+ *   Names must be unique across ALL specs (the second writer fails the test).
+ * - Title: what a reviewer reads in the gallery, in pt-BR with accents.
+ * - Before calling `shot`, wait for the final state with an `expect(...)` (never a sleep):
+ *   `shot` only waits for fonts/images and hides the caret; it can't know about your data.
+ * - Default is full page; pass `{ fullPage: false }` for the viewport only (e.g. modals).
+ */
+import type { Page, TestInfo } from '@playwright/test'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+
+const NAME = /^\d{2}-[a-z0-9]+(-[a-z0-9]+)*$/
+
+export async function shot(page: Page, testInfo: TestInfo, name: string, title: string, opts: { fullPage?: boolean } = {}) {
+  if (!NAME.test(name)) throw new Error(`shot name "${name}" must look like "03-cadastro-email"`)
+  const dir = path.join('e2e', 'shots', testInfo.project.name)
+  const file = path.join(dir, `${name}.png`)
+  if (testInfo.retry === 0 && testInfo.repeatEachIndex === 0 && existsSync(file)) throw new Error(`shot "${name}" already exists for ${testInfo.project.name}: pick another number`)
+  mkdirSync(dir, { recursive: true })
+
+  await page.evaluate(async () => {
+    await document.fonts.ready
+    const pending = Array.from(document.images).filter(img => !img.complete)
+    await Promise.all(
+      pending.map(img => new Promise(done => {
+        img.addEventListener('load', done, { once: true })
+        img.addEventListener('error', done, { once: true })
+      }))
+    )
+    // Fixed headers come out shifted in full-page prints when the page is scrolled.
+    window.scrollTo(0, 0)
+  })
+  await page.screenshot({ path: file, fullPage: opts.fullPage ?? true, animations: 'disabled', caret: 'hide' })
+  writeFileSync(`${file}.title`, `${title}\n`)
+  await testInfo.attach(name, { path: file, contentType: 'image/png' })
+}

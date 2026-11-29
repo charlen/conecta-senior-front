@@ -22,7 +22,7 @@ type RecruiterPageTemplateProps = {
 
 /** Compact shell for the company/recruiter screens: top bar + content. */
 export function RecruiterPageTemplate({ children, current, onNavigate, width = 'default' }: RecruiterPageTemplateProps) {
-  const { setToken, userName } = useAuth()
+  const { logout, userName } = useAuth()
   const [logoutOpen, setLogoutOpen] = useState(false)
   const go = (href: string) => (onNavigate ? onNavigate(href) : (window.location.href = href))
   const max = width === 'wide' ? 'max-w-7xl' : 'max-w-6xl'
@@ -93,8 +93,7 @@ export function RecruiterPageTemplate({ children, current, onNavigate, width = '
         confirmLabel="Sair"
         onConfirm={() => {
           setLogoutOpen(false)
-          setToken(null)
-          window.location.href = '/'
+          logout()
         }}
         onCancel={() => setLogoutOpen(false)}
       />
