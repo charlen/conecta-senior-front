@@ -72,7 +72,7 @@ test.describe('Painel administrativo', () => {
     await expect(page.getByRole('list', { name: 'Versões publicadas' }).getByRole('listitem')).toHaveText([/Versão 2\s*Publicado/, /Versão 1\s*Arquivado/])
     await expect(page.getByText('Nenhum rascunho.')).toBeVisible()
     await shot(page, info, 'a01-admin-roteiros', 'Painel admin: roteiros da entrevista (em uso, rascunhos e histórico de versões)', {
-      change: 'Tela nova do painel administrativo: mostra o roteiro em uso, os rascunhos e o histórico de versões publicadas, com menu Roteiros, IA e voz, Entrevistas e Métricas.'
+      change: 'Mudou: cada versão do histórico ganhou o botão "Comparar com…", que mostra o que mudou entre duas versões do roteiro.'
     })
 
     // A draft appears in its own section and can be deleted after a confirmation
@@ -102,7 +102,7 @@ test.describe('Painel administrativo', () => {
     await expect(preview).not.toContainText('Prefere trabalhar meio período') // disabled question is not spoken
     await expect(actions(page)).toContainText('Nenhuma alteração.')
     await shot(page, info, 'a02-admin-editor-rascunho', 'Painel admin: editor do rascunho com entrevistadora, blocos, perguntas e prévia da fala', {
-      change: 'Mudou: na entrevistadora, o campo "Voz" virou o seletor "Voz da entrevistadora" (vozes cadastradas em IA e voz, ou a voz ativa do sistema) e a velocidade da fala virou um controle deslizante com o valor escrito (ex.: 0,9× · um pouco mais devagar).'
+      change: 'Mudou: a prévia da fala marca a abertura e o encerramento, com botões para ouvi-los na voz do roteiro, e o editor ganhou a área "Testar uma pergunta", que simula a resposta de um candidato e mostra o que a IA faria.'
     })
 
     // Open a question, edit it, move it up and turn it off
@@ -187,7 +187,7 @@ test.describe('Painel administrativo', () => {
     await expect(page.getByRole('list', { name: 'Versões publicadas' }).getByRole('listitem')).toHaveText([/Versão 3\s*Publicado/, /Versão 2\s*Arquivado/, /Versão 1\s*Arquivado/])
     expect(admin.scripts.find(s => s.id === 3)!.blocks).toHaveLength(2)
     await shot(page, info, 'a07-admin-roteiros-publicado', 'Painel admin: roteiro publicado como versão 3; a anterior foi arquivada', {
-      change: 'Tela nova: depois de publicar, a lista avisa a versão publicada e o histórico mostra a versão anterior como arquivada.'
+      change: 'Mudou: cada versão do histórico ganhou o botão "Comparar com…".'
     })
   })
 
@@ -204,7 +204,7 @@ test.describe('Painel administrativo', () => {
     await questions(page, 1).first().getByRole('button', { name: /Me conte sobre o seu último trabalho/ }).click()
     await expect(page.getByLabel('Objetivo')).toBeDisabled()
     await shot(page, info, 'a08-admin-roteiro-arquivado', 'Painel admin: versão arquivada aberta só para leitura', {
-      change: 'Mudou: a voz e a velocidade da entrevistadora agora aparecem como seletor de voz e controle deslizante (desabilitados, porque a versão é só leitura).'
+      change: 'Mudou: a versão só para leitura também pode ser testada na área "Testar uma pergunta", e a prévia da fala tem botões para ouvir a abertura e o encerramento.'
     })
     await page.getByRole('button', { name: 'Criar rascunho a partir desta versão' }).click()
     await expect(page).toHaveURL(/\/admin\/roteiros\/3$/)
@@ -376,7 +376,7 @@ test.describe('Painel administrativo', () => {
     await blurActive(page)
     await shot(page, info, 'a14-admin-editor-voz', 'Painel admin: no roteiro, escolher a voz da entrevistadora e a velocidade da fala', {
       element: page.getByRole('region', { name: 'Entrevistadora' }),
-      change: 'Tela nova: no editor do roteiro, a voz da entrevistadora é escolhida entre as vozes cadastradas (ou a voz ativa do sistema) e a velocidade tem um controle deslizante com o valor e o significado escritos.'
+      change: 'Mudou: a dica do campo "Tom de voz" explica que a IA usa esse tom ao criar as perguntas extras.'
     })
     await page.getByRole('button', { name: 'Salvar rascunho' }).click()
     await expect(actions(page)).toContainText('Rascunho salvo às 09:00.')

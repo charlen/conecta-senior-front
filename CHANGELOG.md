@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added (CS-1036, CS-1038, CS-1065: roteiro da entrevista no painel)
+- Editor do roteiro: área "Testar uma pergunta" (CS-1036). Escolhe a pergunta, ouve na voz do roteiro, responde digitando ou gravando (transcrição por `/admin/voice/transcribe`) e vê a avaliação da IA (suficiente/motivo), o aprofundamento que seria feito (dá para responder a ele e seguir) e os itens que iriam para o perfil; o prompt efetivo fica num bloco recolhível. Usa o que está na tela, mesmo sem salvar, via `POST /admin/interview/scripts/:id/test-turn`; nada é gravado
+- Persona (CS-1038): a entrevista do candidato mostra e fala a saudação do roteiro antes da primeira pergunta de uma sessão nova e mostra/fala a despedida enquanto prepara as sugestões (espera o áudio, no máximo 20 s); no editor, a prévia marca "Abertura" e "Encerramento" com botões para ouvi-los na voz e velocidade escolhidas
+- Lista de roteiros: "Comparar com…" em cada versão do histórico (CS-1065) mostra o que mudou entre duas versões (ou um rascunho), bloco por bloco e pergunta por pergunta, com etiquetas nova/removida/alterada/mudou de lugar e "Antes"/"Depois" de cada campo (`utils/scriptDiff.ts`)
+
 ### Fixed (CS-1029: voz do onboarding dava 405 em produção)
 - `/comecar/voz` chamava `/api/stt` e `/api/talk` no domínio do front (o nginx não tem proxy: 405). Agora tudo passa por `services/voiceApi.ts`: `transcribe(blob)` → `POST ${API_URL}/voice/transcribe` em `multipart/form-data` (campo `audio`, arquivo `fala.webm`/`fala.mp4` com o tipo real da gravação) e `talk(prompt)` → `POST ${API_URL}/voice/talk` (JSON `{prompt}`), com `Authorization: Bearer`
 - Erros viram `VoiceError` com mensagem própria em pt-BR: 401 sessão expirada (fica na tela, apaga o token e oferece "Entrar na minha conta"), 413 gravação longa demais, 400 gravação ilegível, 500/502/503/504 serviço de voz indisponível, falha de rede, transcrição vazia; outro código mostra o número do erro

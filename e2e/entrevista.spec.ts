@@ -9,7 +9,7 @@
  */
 import type { Page } from '@playwright/test'
 import { loginAs } from './fixtures/auth'
-import { FOLLOWUP_TEXT, INTERVIEW_QUESTIONS, REVIEW_PATH, fakeMicrophone, fakeSpeaker, useInterview } from './fixtures/entrevistaData'
+import { CLOSING, FOLLOWUP_TEXT, GREETING, INTERVIEW_QUESTIONS, REVIEW_PATH, fakeMicrophone, fakeSpeaker, useInterview } from './fixtures/entrevistaData'
 import { useAiResume } from './fixtures/iaCurriculoData'
 import { API } from './fixtures/mockApi'
 import { shot } from './fixtures/shots'
@@ -55,14 +55,18 @@ test.describe('Entrevista por voz', () => {
     await expect(page.getByText('Parte 1 de 3: Sua trajetória')).toBeVisible()
     // The agent speaks the question (POST /voice/synthesize with the same text)
     await expect.poll(() => plays(page)).toBe(1)
-    expect(iv.spoken).toEqual([INTERVIEW_QUESTIONS[0].text])
+    // A new session opens with the persona's greeting, shown and spoken before the question (CS-1038)
+    await expect(page.getByTestId('entrevista-saudacao')).toHaveText(GREETING)
+    expect(iv.spoken).toEqual([`${GREETING} ${INTERVIEW_QUESTIONS[0].text}`])
     // Required question: no "Pular"
     await expect(page.getByRole('button', { name: 'Pular esta pergunta' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Ouvir de novo' })).toBeEnabled()
     await expect(page.getByRole('button', { name: 'Responder falando' })).toBeEnabled()
     await expect(page.getByRole('button', { name: 'Prefiro digitar' })).toBeEnabled()
     await blurActive(page)
-    await shot(page, info, 'e02-entrevista-pergunta', 'Entrevista por voz: a pergunta em letra grande, ouvir de novo, responder falando ou digitando')
+    await shot(page, info, 'e02-entrevista-pergunta', 'Entrevista por voz: a pergunta em letra grande, ouvir de novo, responder falando ou digitando', {
+      change: 'Mudou: na primeira pergunta de uma entrevista nova, a saudação da entrevistadora (definida no roteiro) aparece acima da pergunta e é falada antes dela.'
+    })
 
     // "Ouvir de novo" plays again without asking the server for the audio again
     await page.getByRole('button', { name: 'Ouvir de novo' }).click()
@@ -87,7 +91,9 @@ test.describe('Entrevista por voz', () => {
     await expect(page.locator('#entrevista-microfone')).toHaveText('O microfone está ligado. Fale com calma e toque no botão quando terminar.')
     await expect(page.getByRole('button', { name: 'Continuar depois' })).toBeDisabled()
     await page.mouse.move(0, 0)
-    await shot(page, info, 'e03-entrevista-gravando', 'Entrevista por voz: gravando a resposta, com o botão "Terminei de falar"')
+    await shot(page, info, 'e03-entrevista-gravando', 'Entrevista por voz: gravando a resposta, com o botão "Terminei de falar"', {
+      change: 'Mudou: a saudação da entrevistadora aparece acima da primeira pergunta.'
+    })
 
     const transcribe = page.waitForRequest(r => r.method() === 'POST' && r.url() === `${API}/voice/transcribe`)
     await gravando.click()
@@ -105,7 +111,9 @@ test.describe('Entrevista por voz', () => {
     await page.getByRole('button', { name: 'Terminei de falar' }).click()
     await expect(resposta(page)).toHaveValue('Eu era contador na Padaria Centrall.')
     await blurActive(page)
-    await shot(page, info, 'e04-entrevista-conferir', 'Entrevista por voz: confira o que entendemos, corrija se precisar, envie ou grave de novo')
+    await shot(page, info, 'e04-entrevista-conferir', 'Entrevista por voz: confira o que entendemos, corrija se precisar, envie ou grave de novo', {
+      change: 'Mudou: a saudação da entrevistadora aparece acima da primeira pergunta.'
+    })
 
     // A wrong word is fixed by typing in the same box
     await resposta(page).fill('Eu era contador na Padaria Central.')
@@ -116,7 +124,8 @@ test.describe('Entrevista por voz', () => {
     await expect(turno(page)).toHaveText(`Lia quer saber um pouco mais:${FOLLOWUP_TEXT}`)
     await expect(pergunta(page, 1, true)).toBeFocused()
     expect(api.lastBody('POST /interview/sessions/:id/answer')).toEqual({ text: 'Eu era contador na Padaria Central.', source: 'voice' })
-    await expect.poll(() => iv.spoken).toEqual([INTERVIEW_QUESTIONS[0].text, FOLLOWUP_TEXT])
+    await expect.poll(() => iv.spoken).toEqual([`${GREETING} ${INTERVIEW_QUESTIONS[0].text}`, FOLLOWUP_TEXT])
+    await expect(page.getByTestId('entrevista-saudacao')).toHaveCount(0)
     await blurActive(page)
     await shot(page, info, 'e05-entrevista-aprofundamento', 'Entrevista por voz: a Lia pede um exemplo quando a resposta ficou curta')
 
@@ -145,7 +154,9 @@ test.describe('Entrevista por voz', () => {
     expect(api.calls).not.toContain('POST /interview/sessions/12/answer')
     await page.getByLabel('Sua resposta').fill('Fui contadora por 30 anos.')
     await blurActive(page)
-    await shot(page, info, 'e06-entrevista-digitando', 'Entrevista por voz: responder digitando, com a opção de voltar a falar')
+    await shot(page, info, 'e06-entrevista-digitando', 'Entrevista por voz: responder digitando, com a opção de voltar a falar', {
+      change: 'Mudou: a saudação da entrevistadora aparece acima da primeira pergunta.'
+    })
     await page.getByRole('button', { name: 'Enviar resposta' }).click()
 
     await expect(pergunta(page, 1, true)).toBeVisible()
@@ -167,6 +178,8 @@ test.describe('Entrevista por voz', () => {
     // Last answer → finish → the review screen with the interview suggestions
     await expect(page).toHaveURL(new RegExp(`${REVIEW_PATH.replace('?', '\\?')}$`))
     expect(api.calls).toContain('POST /interview/sessions/12/finish')
+    // The persona's closing was spoken before the review opened (CS-1038)
+    expect(iv.spoken.at(-1)).toBe(CLOSING)
     expect(iv.answers.map(a => a.source)).toEqual(['text', 'text', 'text'])
     await expect(page.getByText('Estas sugestões vêm das respostas da sua entrevista.', { exact: false })).toBeVisible()
     await expect(page.getByRole('heading', { level: 2, name: 'Sugestões para o seu currículo' })).toBeVisible()
@@ -230,7 +243,7 @@ test.describe('Entrevista por voz', () => {
     await page.goto('/comecar/entrevista')
     await expect(pergunta(page, 1)).toBeVisible()
     await expect.poll(() => iv.synthesized.length).toBe(1)
-    expect(iv.synthesized[0]).toEqual({ text: INTERVIEW_QUESTIONS[0].text, voice_profile_id: '12', speech_rate: 0.9 })
+    expect(iv.synthesized[0]).toEqual({ text: `${GREETING} ${INTERVIEW_QUESTIONS[0].text}`, voice_profile_id: '12', speech_rate: 0.9 })
   })
 
   test('sem roteiro publicado: avisa e oferece preencher digitando', async ({ page, api }, info) => {
