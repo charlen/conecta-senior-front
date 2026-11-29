@@ -6,8 +6,10 @@ import { ConfirmModal } from '../../components/molecules/ConfirmModal'
 import { Spinner } from '../../components/atoms/Spinner'
 import { ScriptStatusBadge } from '../../components/molecules/ScriptStatusBadge'
 import { BlockCard, PersonaFields, TextField, fieldId } from '../../components/organisms/ScriptEditorFields'
+import { ScriptTestPanel } from '../../components/organisms/ScriptTestPanel'
+import { useAudioPlayer } from '../../hooks/useAudioPlayer'
 import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard'
-import { AdminApiError, createDraft, deleteDraft, getScript, listVoiceProfiles, publishScript, saveDraft, type VoiceProfile } from '../../services/adminApi'
+import { AdminApiError, createDraft, deleteDraft, getScript, listVoiceProfiles, previewVoice, publishScript, saveDraft, type VoiceProfile } from '../../services/adminApi'
 import type { InterviewScript, Persona, ScriptBlock, ScriptIssue, ScriptQuestion } from '../../types/interviewScript'
 import { countQuestions, issuesByPath, move, newBlock, newQuestion, pathLabel, spokenPreview, validateScript } from '../../utils/scriptEditor'
 import { formatDateTime, formatTime } from '../../utils/adminFormat'
@@ -52,6 +54,9 @@ export default function AdminRoteiroEditorPage({ id }: { id: number }) {
   const [removal, setRemoval] = useState<Removal | null>(null)
   const [voices, setVoices] = useState<VoiceProfile[] | null>(null)
   const [voicesError, setVoicesError] = useState('')
+  /** Listening to the greeting/closing with the persona's voice and speed (CS-1038). */
+  const player = useAudioPlayer()
+  const [listenError, setListenError] = useState('')
   const summaryRef = useRef<HTMLDivElement>(null)
   /** Field to focus once the next render is on screen (new block/question). */
   const focusNext = useRef<string | null>(null)
@@ -254,6 +259,16 @@ export default function AdminRoteiroEditorPage({ id }: { id: number }) {
 
   const { total, active } = countQuestions(draft.blocks)
   const preview = spokenPreview(draft)
+  const listenLine = (kind: string, text: string) => {
+    const key = `${kind}:${draft.persona.voice}:${draft.persona.speech_rate}:${text}`
+    if (player.playing === key) return player.stop()
+    setListenError('')
+    const profile = voices?.find(v => v.id === draft.persona.voice)
+    player.play(key, () => previewVoice({ text, profile, speech_rate: draft.persona.speech_rate })).catch(e =>
+      setListenError(e instanceof Error && e.name !== 'NotAllowedError' ? e.message : 'Não foi possível tocar a fala.')
+    )
+  }
+  const lineKey = (kind: string, text: string) => `${kind}:${draft.persona.voice}:${draft.persona.speech_rate}:${text}`
   const removalTarget = removal && draft.blocks[removal.block]
 
   return (
@@ -372,6 +387,16 @@ export default function AdminRoteiroEditorPage({ id }: { id: number }) {
               </button>
             )}
           </section>
+
+          <section aria-labelledby="sec-teste" className="rounded-2xl border border-slate-200 bg-white p-4 md:p-5">
+            <h2 id="sec-teste" className="text-xl font-bold text-slate-900">
+              Testar uma pergunta
+            </h2>
+            <p className="text-base text-slate-600">
+              Simule a resposta de um candidato e veja o que a IA faria: se a resposta basta, a pergunta extra e o que iria para o perfil. Usa o que está na tela, mesmo sem salvar. Nada é gravado.
+            </p>
+            <ScriptTestPanel scriptId={script.id} persona={draft.persona} blocks={plain(draft).blocks} voices={voices} />
+          </section>
         </div>
 
         <aside aria-labelledby="sec-previa" className="rounded-2xl border border-slate-200 bg-white p-4 md:p-5 xl:sticky xl:top-36">
@@ -388,13 +413,38 @@ export default function AdminRoteiroEditorPage({ id }: { id: number }) {
                   </li>
                 ) : (
                   <li key={i} className={`rounded-xl px-3 py-2 text-base ${l.kind === 'question' ? 'bg-blue-50 text-slate-900' : 'bg-amber-50 text-slate-900'}`}>
+                    {(l.kind === 'greeting' || l.kind === 'closing') && (
+                      <span className="mb-0.5 block text-xs font-bold uppercase tracking-wide text-amber-900">{l.kind === 'greeting' ? 'Abertura' : 'Encerramento'}</span>
+                    )}
                     “{l.text}”
                     {l.note && <span className="mt-0.5 block text-xs font-semibold text-slate-600">{l.note}</span>}
+                    {(l.kind === 'greeting' || l.kind === 'closing') && (
+                      <button
+                        type="button"
+                        onClick={() => listenLine(l.kind, l.text)}
+                        disabled={player.loading === lineKey(l.kind, l.text)}
+                        className="mt-2 inline-flex min-h-[40px] items-center rounded-lg border border-amber-300 bg-white px-3 text-sm font-semibold text-slate-800 hover:bg-amber-100 focus:outline-none focus:ring-4 focus:ring-primary/30 cursor-pointer disabled:opacity-60"
+                      >
+                        {player.loading === lineKey(l.kind, l.text)
+                          ? 'Gerando a fala…'
+                          : player.playing === lineKey(l.kind, l.text)
+                            ? 'Parar'
+                            : l.kind === 'greeting'
+                              ? 'Ouvir a abertura'
+                              : 'Ouvir o encerramento'}
+                      </button>
+                    )}
                   </li>
                 )
               )}
             </ol>
           )}
+          {listenError && (
+            <p role="alert" className="mt-3 text-sm font-semibold text-red-800">
+              {listenError}
+            </p>
+          )}
+          <p className="mt-3 text-sm text-slate-600">Usa a voz e a velocidade escolhidas acima. O tom orienta a IA quando ela cria perguntas extras.</p>
         </aside>
       </div>
 

@@ -33,6 +33,7 @@ import TermosPage from './pages/TermosPage'
 import AjudaPage from './pages/AjudaPage'
 import MinhasCandidaturasPage from './pages/MinhasCandidaturasPage'
 import MinhaEmpresaPage from './pages/MinhaEmpresaPage'
+import EmpresaPainelPage from './pages/EmpresaPainelPage'
 import MelhorarCurriculoPage from './pages/MelhorarCurriculoPage'
 import BuscarCandidatosPage from './pages/BuscarCandidatosPage'
 import PerfilCandidatoEmpresaPage from './pages/PerfilCandidatoEmpresaPage'
@@ -139,6 +140,9 @@ function AppRoutes() {
   }
   if (path === '/melhorar-curriculo') {
     return <MelhorarCurriculoPage />
+  }
+  if (path === '/empresa/painel') {
+    return <EmpresaPainelPage />
   }
   if (path === '/minhas-vagas') {
     return <MinhasVagasPage />

@@ -380,7 +380,7 @@ test.describe('Melhorar meu currículo com IA', () => {
     await loginAs(page, 'company')
     useAiResume(api)
     await page.goto('/melhorar-curriculo')
-    await expect(page).toHaveURL(/\/minhas-vagas$/)
+    await expect(page).toHaveURL(/\/empresa\/painel$/)
     expect(api.calls.filter(c => c.includes('/ai/') || c.includes('/versoes'))).toEqual([])
   })
 })
