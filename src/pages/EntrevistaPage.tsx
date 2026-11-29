@@ -370,7 +370,7 @@ export default function EntrevistaPage() {
           <div className="rounded-2xl bg-slate-100 p-5">
             <h3 className="text-xl md:text-2xl font-bold text-text-primary">Suas respostas</h3>
             <p className="mt-2 text-xl leading-relaxed text-text-primary">
-              Guardamos o texto das respostas para sugerir melhorias no seu perfil e para você continuar depois de onde parou.
+              Guardamos o texto das respostas para você continuar depois de onde parou. Uma inteligência artificial lê esse texto para sugerir melhorias no seu perfil, usando só o que você disse.
               Saiba mais na <a href="/privacidade" className={link}>Política de Privacidade</a>.
             </p>
           </div>
