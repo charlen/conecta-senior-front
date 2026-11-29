@@ -9,6 +9,16 @@
  *   DELETE /admin/interview/scripts/:id          -> only drafts
  *   GET    /admin/ai/status                      -> llm.StatusView (JWT of an admin)
  *
+ * AI without deploy (CS-1007/1008/1009) and interviews (CS-1055):
+ *   GET    /admin/ai/config                      -> { itens: AiConfigItem[], cache_segundos }
+ *   PUT    /admin/ai/config/:chave               { valor } -> AiConfigItem | 400 invalid_value / secret_key
+ *   DELETE /admin/ai/config/:chave               -> AiConfigItem ("voltar ao valor do ambiente")
+ *   GET    /admin/ai/config/history              -> { itens: AiHistoryItem[] }
+ *   POST   /admin/ai/actions                     { acao, confirmar: true } -> llm.StatusView | 409 fallback_not_configured
+ *   GET    /admin/interview/sessions             ?pagina&por_pagina -> { itens, total, pagina, por_pagina }
+ *   GET    /admin/interview/sessions/:id         -> InterviewDetail
+ *   GET    /admin/interview/questions/stats      -> { sessoes_consideradas, perguntas: QuestionStat[] }
+ *
  * Interviewer voice (CS-1069; contract CS-1067, backend CS-1068):
  *   GET    /admin/voice/profiles                 -> { items: VoiceProfile[], active_source: 'db' | 'env_ref' | 'instruct' }
  *   POST   /admin/voice/profiles                 multipart name, ref_text, audio, activate -> VoiceProfile
@@ -49,7 +59,9 @@ const FALLBACK: Record<string, string> = {
   invalid_audio: 'Não conseguimos ler este áudio. Use um arquivo WAV, MP3, M4A, OGG ou WebM, ou grave de novo.',
   audio_too_large: 'O arquivo passa de 10 MB. Use um trecho menor, de 5 a 20 segundos.',
   voice_unavailable: 'O serviço de voz não respondeu. Tente de novo em alguns instantes.',
-  not_found: 'Esta voz não existe mais. Atualize a página.'
+  not_found: 'Esta voz não existe mais. Atualize a página.',
+  fallback_not_configured: 'Não há provedor externo configurado. Preencha o endereço e o modelo do externo primeiro.',
+  session_not_found: 'Esta entrevista não existe ou o candidato retirou o consentimento de voz.'
 }
 
 /** `blocks.0.questions.1.text` and `blocks[0].questions[1].text` -> the bracket form. */
@@ -228,11 +240,18 @@ export type AiStatus = {
     ultima_sonda_em?: string
     divergencias_dual: number
     ultimas_falhas: AiFailure[]
+    /** '' = automático; 'ollama' | 'externo' = fixado pelo admin (CS-1009) */
+    forcado: string
+    ultima_acao_manual?: { acao: string; por: string; em: string }
+    latencia: Record<string, AiLatency>
   }
   provedor_atual: string
   config_efetiva: Record<string, unknown>
   observacao: string
+  externo_configurado: boolean
+  gerado_em?: string
 }
+export type AiLatency = { ultima_ms: number; media_ms: number; amostras: number; ultimo_sucesso_em?: string }
 
 export function toAiStatus(raw: unknown): AiStatus {
   const r = (raw ?? {}) as Record<string, unknown>
@@ -255,11 +274,25 @@ export function toAiStatus(raw: unknown): AiStatus {
         em: str(f?.em),
         provedor: str(f?.provedor),
         erro: str(f?.erro)
-      }))
+      })),
+      forcado: str(b.forcado),
+      ultima_acao_manual: (() => {
+        const m = b.ultima_acao_manual as Record<string, unknown> | undefined
+        return m && typeof m === 'object' && m.acao ? { acao: str(m.acao), por: str(m.por), em: str(m.em) } : undefined
+      })(),
+      latencia: Object.fromEntries(
+        Object.entries(b.latencia && typeof b.latencia === 'object' ? (b.latencia as Record<string, Record<string, unknown>>) : {}).map(([k, v]) => [
+          k,
+          { ultima_ms: num(v?.ultima_ms, 0), media_ms: num(v?.media_ms, 0), amostras: num(v?.amostras, 0), ultimo_sucesso_em: opt(v?.ultimo_sucesso_em) }
+        ])
+      )
     },
     provedor_atual: str(r.provedor_atual),
     config_efetiva: r.config_efetiva && typeof r.config_efetiva === 'object' ? (r.config_efetiva as Record<string, unknown>) : {},
-    observacao: str(r.observacao)
+    observacao: str(r.observacao),
+    externo_configurado:
+      typeof r.externo_configurado === 'boolean' ? r.externo_configurado : (r.config_efetiva as Record<string, unknown> | undefined)?.fallback_habilitado === true,
+    gerado_em: opt(r.gerado_em)
   }
 }
 
@@ -358,4 +391,238 @@ export function transcribeVoiceReference(audio: Blob, fileName: string): Promise
   const form = new FormData()
   form.append('audio', audio, fileName)
   return request('POST', '/admin/voice/transcribe', raw => ({ text: str((raw as { text?: unknown } | null)?.text).trim() }), 'Não foi possível transcrever o áudio.', form)
+}
+
+/* ---------- IA sem deploy: configuração, histórico e ações (CS-1008, CS-1009) ---------- */
+
+export type AiConfigSource = 'banco' | 'ambiente' | 'padrao'
+export type AiConfigItem = {
+  chave: string
+  /** 'ia' (modelo e breaker) | 'entrevista' (limites e privacidade da entrevista) */
+  grupo: 'ia' | 'entrevista'
+  rotulo: string
+  ajuda: string
+  tipo: 'url' | 'texto' | 'inteiro' | 'decimal' | 'segredo'
+  unidade: string
+  minimo?: number
+  maximo?: number
+  valor: string
+  origem: AiConfigSource
+  valor_ambiente: string
+  valor_padrao: string
+  editavel: boolean
+  segredo: boolean
+  configurado: boolean
+  alterado_em?: string
+}
+export type AiConfig = { itens: AiConfigItem[]; cache_segundos: number }
+export type AiHistoryItem = { id: number; chave: string; acao: string; antes: string; depois: string; quem: string; em: string }
+export type AiAction = 'forcar_ollama' | 'forcar_externo' | 'resetar'
+
+const TIPOS = ['url', 'texto', 'inteiro', 'decimal', 'segredo'] as const
+const ORIGENS: AiConfigSource[] = ['banco', 'ambiente', 'padrao']
+
+export function toAiConfigItem(raw: unknown): AiConfigItem {
+  const r = (raw ?? {}) as Record<string, unknown>
+  const tipo = TIPOS.find(t => t === r.tipo) ?? 'texto'
+  const segredo = r.segredo === true || tipo === 'segredo'
+  return {
+    chave: str(r.chave),
+    grupo: r.grupo === 'entrevista' || str(r.chave).startsWith('INTERVIEW_') ? 'entrevista' : 'ia',
+    rotulo: str(r.rotulo) || str(r.chave),
+    ajuda: str(r.ajuda),
+    tipo,
+    unidade: str(r.unidade),
+    minimo: typeof r.minimo === 'number' ? r.minimo : undefined,
+    maximo: typeof r.maximo === 'number' ? r.maximo : undefined,
+    // A secret never leaves this mapper in clear text, whatever the API sends.
+    valor: segredo ? (r.configurado === true || str(r.valor) ? '********' : '') : str(r.valor),
+    origem: ORIGENS.find(o => o === r.origem) ?? 'padrao',
+    valor_ambiente: segredo ? '' : str(r.valor_ambiente),
+    valor_padrao: segredo ? '' : str(r.valor_padrao),
+    editavel: !segredo && r.editavel !== false,
+    segredo,
+    configurado: r.configurado === true || (!segredo && str(r.valor) !== ''),
+    alterado_em: typeof r.alterado_em === 'string' && r.alterado_em ? r.alterado_em : undefined
+  }
+}
+
+export function toAiConfig(raw: unknown): AiConfig {
+  const r = (raw ?? {}) as Record<string, unknown>
+  return { itens: (Array.isArray(r.itens) ? r.itens : []).map(toAiConfigItem), cache_segundos: num(r.cache_segundos, 300) }
+}
+
+export function toAiHistory(raw: unknown): AiHistoryItem[] {
+  const r = (raw ?? {}) as Record<string, unknown>
+  return (Array.isArray(r.itens) ? r.itens : []).map((h: Record<string, unknown>) => ({
+    id: num(h?.id, 0),
+    chave: str(h?.chave),
+    acao: str(h?.acao),
+    antes: str(h?.antes),
+    depois: str(h?.depois),
+    quem: str(h?.quem),
+    em: str(h?.em)
+  }))
+}
+
+export function getAiConfig(): Promise<AiConfig> {
+  return request('GET', '/admin/ai/config', toAiConfig, 'Não foi possível ler as configurações da IA.')
+}
+
+export function setAiConfig(chave: string, valor: string): Promise<AiConfigItem> {
+  return request('PUT', `/admin/ai/config/${encodeURIComponent(chave)}`, toAiConfigItem, 'Não foi possível salvar o valor.', { valor })
+}
+
+export function resetAiConfig(chave: string): Promise<AiConfigItem> {
+  return request('DELETE', `/admin/ai/config/${encodeURIComponent(chave)}`, toAiConfigItem, 'Não foi possível voltar ao valor do ambiente.')
+}
+
+export function getAiHistory(): Promise<AiHistoryItem[]> {
+  return request('GET', '/admin/ai/config/history', toAiHistory, 'Não foi possível ler o histórico.')
+}
+
+export function runAiAction(acao: AiAction): Promise<AiStatus> {
+  return request('POST', '/admin/ai/actions', toAiStatus, 'Não foi possível aplicar a ação.', { acao, confirmar: true })
+}
+
+/* ---------- Entrevistas realizadas (CS-1055) ---------- */
+
+export type InterviewSummary = {
+  id: number
+  candidato: { nome: string; perfil_id: string }
+  status: string
+  roteiro_id: number
+  roteiro_versao: number
+  respostas: number
+  aprofundamentos: number
+  pulos: number
+  perguntas: number
+  terminou: boolean
+  sugestoes: number
+  iniciada_em: string
+  atualizada_em: string
+  concluida_em?: string
+}
+export type InterviewPage = { itens: InterviewSummary[]; total: number; pagina: number; por_pagina: number }
+export type InterviewTurn = { tipo: 'question' | 'followup'; pergunta_feita: string; transcricao: string; origem: string; suficiente: boolean; avaliacao: string; em: string }
+export type InterviewQuestion = {
+  id: string
+  bloco: string
+  texto: string
+  obrigatoria: boolean
+  resultado: 'respondida' | 'pulada' | 'nao_se_aplica' | 'nao_chegou'
+  aprofundamentos: number
+  falas: InterviewTurn[]
+}
+export type InterviewSuggestion = { id: string; tipo: string; campo: string; sugerido: string; explicacao: string; decisao: string; bloqueada: boolean }
+export type InterviewDetail = InterviewSummary & { entrevistadora: string; perguntas_roteiro: InterviewQuestion[]; sugestoes_geradas: InterviewSuggestion[] }
+export type QuestionStat = {
+  id: string
+  texto: string
+  bloco: string
+  sessoes: number
+  aprofundamentos: number
+  pulos: number
+  media_aprofundamentos: number
+  taxa_pulo: number
+  atencao: boolean
+}
+export type QuestionStats = { sessoes_consideradas: number; perguntas: QuestionStat[] }
+
+const RESULTADOS = ['respondida', 'pulada', 'nao_se_aplica', 'nao_chegou'] as const
+
+export function toInterviewSummary(raw: unknown): InterviewSummary {
+  const r = (raw ?? {}) as Record<string, unknown>
+  const c = (r.candidato ?? {}) as Record<string, unknown>
+  return {
+    id: num(r.id, 0),
+    // Only name and profile id: the admin panel never shows the candidate's contact.
+    candidato: { nome: str(c.nome) || 'Sem nome no perfil', perfil_id: str(c.perfil_id) },
+    status: str(r.status),
+    roteiro_id: num(r.roteiro_id, 0),
+    roteiro_versao: num(r.roteiro_versao, 0),
+    respostas: num(r.respostas, 0),
+    aprofundamentos: num(r.aprofundamentos, 0),
+    pulos: num(r.pulos, 0),
+    perguntas: num(r.perguntas, 0),
+    terminou: r.terminou === true,
+    sugestoes: num(r.sugestoes, 0),
+    iniciada_em: str(r.iniciada_em),
+    atualizada_em: str(r.atualizada_em),
+    concluida_em: typeof r.concluida_em === 'string' && r.concluida_em ? r.concluida_em : undefined
+  }
+}
+
+export function toInterviewPage(raw: unknown): InterviewPage {
+  const r = (raw ?? {}) as Record<string, unknown>
+  return {
+    itens: (Array.isArray(r.itens) ? r.itens : []).map(toInterviewSummary),
+    total: num(r.total, 0),
+    pagina: num(r.pagina, 1),
+    por_pagina: num(r.por_pagina, 20)
+  }
+}
+
+export function toInterviewDetail(raw: unknown): InterviewDetail {
+  const r = (raw ?? {}) as Record<string, unknown>
+  return {
+    ...toInterviewSummary(r),
+    entrevistadora: str(r.entrevistadora),
+    perguntas_roteiro: (Array.isArray(r.perguntas_roteiro) ? r.perguntas_roteiro : []).map((q: Record<string, unknown>) => ({
+      id: str(q?.id),
+      bloco: str(q?.bloco),
+      texto: str(q?.texto),
+      obrigatoria: q?.obrigatoria === true,
+      resultado: RESULTADOS.find(x => x === q?.resultado) ?? 'nao_chegou',
+      aprofundamentos: num(q?.aprofundamentos, 0),
+      falas: (Array.isArray(q?.falas) ? q.falas : []).map((f: Record<string, unknown>) => ({
+        tipo: f?.tipo === 'followup' ? 'followup' : 'question',
+        pergunta_feita: str(f?.pergunta_feita),
+        transcricao: str(f?.transcricao),
+        origem: str(f?.origem),
+        suficiente: f?.suficiente === true,
+        avaliacao: str(f?.avaliacao),
+        em: str(f?.em)
+      }))
+    })),
+    sugestoes_geradas: (Array.isArray(r.sugestoes_geradas) ? r.sugestoes_geradas : []).map((s: Record<string, unknown>) => ({
+      id: str(s?.id),
+      tipo: str(s?.tipo),
+      campo: str(s?.campo),
+      sugerido: str(s?.sugerido),
+      explicacao: str(s?.explicacao),
+      decisao: str(s?.decisao),
+      bloqueada: s?.bloqueada === true
+    }))
+  }
+}
+
+export function toQuestionStats(raw: unknown): QuestionStats {
+  const r = (raw ?? {}) as Record<string, unknown>
+  return {
+    sessoes_consideradas: num(r.sessoes_consideradas, 0),
+    perguntas: (Array.isArray(r.perguntas) ? r.perguntas : []).map((q: Record<string, unknown>) => ({
+      id: str(q?.id),
+      texto: str(q?.texto),
+      bloco: str(q?.bloco),
+      sessoes: num(q?.sessoes, 0),
+      aprofundamentos: num(q?.aprofundamentos, 0),
+      pulos: num(q?.pulos, 0),
+      media_aprofundamentos: num(q?.media_aprofundamentos, 0),
+      taxa_pulo: num(q?.taxa_pulo, 0),
+      atencao: q?.atencao === true
+    }))
+  }
+}
+
+export function listInterviews(pagina = 1, porPagina = 20): Promise<InterviewPage> {
+  return request('GET', `/admin/interview/sessions?pagina=${pagina}&por_pagina=${porPagina}`, toInterviewPage, 'Não foi possível ler as entrevistas.')
+}
+
+export function getInterview(id: number): Promise<InterviewDetail> {
+  return request('GET', `/admin/interview/sessions/${id}`, toInterviewDetail, 'Não foi possível abrir a entrevista.')
+}
+
+export function getQuestionStats(): Promise<QuestionStats> {
+  return request('GET', '/admin/interview/questions/stats', toQuestionStats, 'Não foi possível calcular as perguntas que pedem atenção.')
 }

@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Added (CS-1007/1008/1009/1055: painel admin, IA sem deploy e entrevistas)
+- `/admin/ia`: a situação da IA se atualiza sozinha a cada 10 s (pausa com a aba oculta) e explica cada estado em linguagem simples (normal, usando o reserva, voltando ao normal, fixado); quem responde agora; tempo de resposta por provedor (média e última); últimas falhas
+- Ações manuais com confirmação: fixar na IA da casa, mandar tudo para o externo (desativado sem externo configurado) e voltar ao automático, com a última ação e quem fez (`POST /admin/ai/actions`)
+- Configurações da IA editáveis (`AiConfigPanel`): valor em uso, origem (do ambiente, alterado no painel, padrão), validação no navegador e do servidor, "Voltar ao valor do ambiente" com confirmação e histórico (quem, quando, antes, depois). A chave do externo aparece só como "Configurada (oculta)" e não é editável
+- Seção "Entrevista: limites e privacidade" com as chaves `INTERVIEW_*` (tempo de resposta, tamanho do áudio, entrevistas por dia, tempo total, falas, aprofundamentos, guarda do texto, do áudio e da fala pronta), inteiros validados
+- Aviso discreto: o estado da IA fica na memória da API (por instância)
+- `/admin/entrevistas`: perguntas que pedem atenção (média de aprofundamentos e taxa de pulo por pergunta) e lista paginada das entrevistas (só com consentimento de voz; candidato só por nome e id do perfil); `/admin/entrevistas/:id` com perguntas, transcrições, avaliação da IA e sugestões geradas. "Entrevistas" saiu do "em breve" (Métricas continua)
+- Testes: vitest dos mapeadores (segredo nunca em claro), validação e chamadas; E2E com fixtures `e2e/fixtures/adminIaData.ts`; prints novos a15–a21, alterados a09 e a10
+
 ### Fixed (CS-1029: voz do onboarding dava 405 em produção)
 - `/comecar/voz` chamava `/api/stt` e `/api/talk` no domínio do front (o nginx não tem proxy: 405). Agora tudo passa por `services/voiceApi.ts`: `transcribe(blob)` → `POST ${API_URL}/voice/transcribe` em `multipart/form-data` (campo `audio`, arquivo `fala.webm`/`fala.mp4` com o tipo real da gravação) e `talk(prompt)` → `POST ${API_URL}/voice/talk` (JSON `{prompt}`), com `Authorization: Bearer`
 - Erros viram `VoiceError` com mensagem própria em pt-BR: 401 sessão expirada (fica na tela, apaga o token e oferece "Entrar na minha conta"), 413 gravação longa demais, 400 gravação ilegível, 500/502/503/504 serviço de voz indisponível, falha de rede, transcrição vazia; outro código mostra o número do erro

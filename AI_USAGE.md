@@ -557,3 +557,11 @@ Comentários do usuário nos prints, repassados como tarefas com critérios: cam
 - `services/voiceApi.ts` (+ vitest), `VozPage` usando o serviço, aviso de login com volta para a voz (`afterLoginPath`), `keepPageOnSessionExpiry` em `utils/session.ts`
 - O nome do arquivo segue o formato (`fala.webm`, ou `fala.mp4` no Safari) para o backend reconhecer o áudio pela extensão também
 - E2E: mock `/voice/transcribe` e `/voice/talk` em `fixtures/mockApi.ts`; casos de voz reescritos e novos; prints novos 39b (sem sessão) e 39c (transcrição); nenhum print existente mudou
+
+## 2026-11-29 CS-1007/1008/1009/1055: painel admin, IA sem deploy e entrevistas realizadas (Claude Code)
+
+**O que foi pedido:** no painel, ver a saúde da IA (atualizando sozinha), editar as configurações com origem, validação, histórico e "voltar ao valor do ambiente", ações manuais com confirmação e registro, e ver as entrevistas realizadas (lista, detalhe e perguntas com mais pulos/aprofundamentos) para ajustar o roteiro.
+**Como foi pedido:** agente Claude Code (Opus) em paralelo com outros; worktree próprio na branch `feat/admin-ia-entrevistas`, backend na branch de mesmo nome; sem merge.
+**O que foi entregue:** `AdminIaVozPage` (polling de 10 s, estados explicados, latência, ações), `AiConfigPanel`, `AdminEntrevistasPage` e `AdminEntrevistaDetalhePage`; funções novas em `services/adminApi.ts`; "Voz da entrevistadora" intacta.
+**Validação:** `npm run lint`, `npm run build`, vitest e E2E (Playwright no Docker) desktop e mobile.
+

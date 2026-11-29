@@ -7,7 +7,7 @@ type NavItem = { href: string; label: string; soon?: boolean }
 export const ADMIN_NAV: NavItem[] = [
   { href: '/admin/roteiros', label: 'Roteiros' },
   { href: '/admin/ia', label: 'IA e voz' },
-  { href: '/admin/entrevistas', label: 'Entrevistas', soon: true },
+  { href: '/admin/entrevistas', label: 'Entrevistas' },
   { href: '/admin/metricas', label: 'Métricas', soon: true }
 ]
 
