@@ -27,7 +27,7 @@ export const VALID_CODE = '123456'
 /** Password of every seeded user. */
 export const PASSWORD = 'senha-correta-123'
 
-export type Role = 'candidate' | 'company'
+export type Role = 'candidate' | 'company' | 'admin'
 
 export type MockUser = {
   id: string

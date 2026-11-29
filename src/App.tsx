@@ -20,6 +20,7 @@ import MetodoPage from './pages/MetodoPage'
 import WizardPage from './pages/WizardPage'
 import CurriculoPage from './pages/CurriculoPage'
 import VozPage from './pages/VozPage'
+import EntrevistaPage from './pages/EntrevistaPage'
 import RevisaoPage from './pages/RevisaoPage'
 import ConfirmadoPage from './pages/ConfirmadoPage'
 import PerfilPage from './pages/PerfilPage'
@@ -31,6 +32,7 @@ import PrivacidadePage from './pages/PrivacidadePage'
 import TermosPage from './pages/TermosPage'
 import MinhaEmpresaPage from './pages/MinhaEmpresaPage'
 import MelhorarCurriculoPage from './pages/MelhorarCurriculoPage'
+import AdminApp from './pages/admin/AdminApp'
 import { useFlow } from './hooks/useFlow'
 import { afterLoginPath, isProtectedPath, redirectFor } from './utils/roles'
 import { loginPathFor, returnPathFromUrl } from './utils/session'
@@ -82,6 +84,9 @@ function AppRoutes() {
     return null
   }
 
+  if (path === '/admin' || path.startsWith('/admin/')) {
+    return <AdminApp />
+  }
   if (path.startsWith('/dev/componentes')) {
     return <DevComponentes />
   }
@@ -102,6 +107,9 @@ function AppRoutes() {
   }
   if (path === '/comecar/voz') {
     return <VozPage />
+  }
+  if (path === '/comecar/entrevista') {
+    return <EntrevistaPage />
   }
   if (path === '/comecar/curriculo') {
     return <CurriculoPage />

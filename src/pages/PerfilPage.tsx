@@ -31,7 +31,7 @@ export default function PerfilPage() {
               <div className="flex flex-col gap-4">
                 <CartaoOpcao titulo="Enviar currículo em PDF" descricao="Nós lemos o arquivo e você confere antes de salvar" icone={<IconDocument size={30} />} seta onClick={() => (window.location.href = "/comecar/curriculo")} />
                 <CartaoOpcao titulo="Responder digitando" descricao="Perguntas passo a passo" icone={<IconKeyboard size={30} />} seta onClick={() => (window.location.href = "/comecar/passo/1")} />
-                <CartaoOpcao titulo="Responder falando" descricao="Fale sobre sua experiência e nós escrevemos" icone={<IconMic size={30} />} seta onClick={() => (window.location.href = "/comecar/voz")} />
+                <CartaoOpcao titulo="Responder falando" descricao="Ouça as perguntas e responda falando, como numa conversa" icone={<IconMic size={30} />} seta onClick={() => (window.location.href = "/comecar/entrevista")} />
               </div>
             </section>
             <div className="flex flex-col gap-4 border-t-2 border-slate-100 pt-8 md:flex-row md:justify-between">

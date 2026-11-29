@@ -9,6 +9,7 @@ import { CANDIDATE_ID, JOB_IDS, NEW_CANDIDATE_ID, PASSWORD, VALID_CODE, candidat
 import { API } from './fixtures/mockApi'
 import { fillPassword } from './fixtures/forms'
 import { photoDataUrl, photoPng, resumeDraft, resumePdf, useProfileValidation, usePasswordChange, usePhotoStorage, useResumeUpload } from './fixtures/candidatoData'
+import { useInterview } from './fixtures/entrevistaData'
 import { shot } from './fixtures/shots'
 import { expect, isMobile, test } from './fixtures/test'
 import type { CandidateProfile } from '../src/types/candidate'
@@ -95,7 +96,7 @@ test.describe('Onboarding do candidato novo', () => {
     for (const name of [
       'Enviar currículo em PDF Faça upload do seu currículo e nós extraímos as informações',
       'Preencher digitando Responda as perguntas passo a passo',
-      'Responder falando Fale suas respostas e nós transcrevemos'
+      'Responder falando Ouça as perguntas e responda falando, como numa conversa'
     ]) await expect(page.getByRole('button', { name, exact: true })).toBeVisible()
     await shot(page, info, '30-onboarding-metodo', 'Onboarding: como você prefere preencher o perfil')
 
@@ -257,9 +258,8 @@ test.describe('Onboarding do candidato novo', () => {
 
   test('voz: tela inicial (sem simular áudio)', async ({ page }, info) => {
     await loginAs(page, 'newCandidate')
-    await page.goto('/comecar/metodo')
-    await page.getByRole('button', { name: /Responder falando/ }).click()
-    await expect(page).toHaveURL(/\/comecar\/voz$/)
+    // "Responder falando" now opens the interview (CS-1051, e2e/entrevista.spec.ts); /comecar/voz still exists.
+    await page.goto('/comecar/voz')
     await expect(h1(page, 'Preencher por voz')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Toque para começar a falar' })).toBeEnabled()
     // Continuar waits for a transcription, and says why
@@ -303,8 +303,10 @@ test.describe('Onboarding do candidato novo', () => {
     await shot(page, info, '39c-voz-transcricao', 'Preencher por voz: o que entendemos da fala')
     const next = page.getByRole('button', { name: 'Continuar' })
     await expect(next).toBeEnabled()
+    useInterview(api, { consent: true })
     await next.click()
-    await expect(page).toHaveURL(/\/comecar\/passo\/1$/)
+    // CS-1051: Continuar opens the voice interview, no longer the old form
+    await expect(page).toHaveURL(/\/comecar\/entrevista$/)
   })
 
   test('voz: Safari grava em mp4 e a resposta falhou, mas a transcrição fica', async ({ page, api }, info) => {
@@ -407,15 +409,17 @@ test.describe('Onboarding do candidato novo', () => {
 })
 
 test.describe('Meu perfil (/meu-perfil)', () => {
-  test('atualizar o perfil: três formas com caminho direto, inclusive por voz (CS-1030)', async ({ page }) => {
+  test('atualizar o perfil: três formas com caminho direto, inclusive por voz (CS-1030)', async ({ page, api }) => {
     await loginAs(page, 'candidate')
+    useInterview(api)
     await page.goto('/meu-perfil')
     const sec = page.getByRole('region', { name: 'Atualizar meu perfil' })
     await expect(sec.getByRole('button', { name: /Enviar currículo em PDF/ })).toBeVisible()
     await expect(sec.getByRole('button', { name: /Responder digitando/ })).toBeVisible()
     await sec.getByRole('button', { name: /Responder falando/ }).click()
-    await expect(page).toHaveURL(/\/comecar\/voz$/)
-    await expect(page.getByRole('heading', { level: 1, name: 'Preencher por voz' })).toBeVisible()
+    // CS-1051: the voice option opens the interview
+    await expect(page).toHaveURL(/\/comecar\/entrevista$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Entrevista por voz' })).toBeVisible()
   })
 
   test('resumo, erro de validação, salvar e sair sem salvar', async ({ page, api }, info) => {

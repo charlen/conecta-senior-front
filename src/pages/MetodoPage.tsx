@@ -13,7 +13,7 @@ export default function MetodoPage() {
     setProgresso('metodo_escolhido')
     if (m === 'pdf') window.location.href = '/comecar/curriculo'
     if (m === 'manual') window.location.href = '/comecar/passo/1'
-    if (m === 'voz') window.location.href = '/comecar/voz'
+    if (m === 'voz') window.location.href = '/comecar/entrevista'
   }
 
   return (
@@ -43,7 +43,7 @@ export default function MetodoPage() {
         />
         <CartaoOpcao
           titulo="Responder falando"
-          descricao="Fale suas respostas e nós transcrevemos"
+          descricao="Ouça as perguntas e responda falando, como numa conversa"
           icone={<IconMic size={30} />}
           seta
           selecionado={metodo === 'voz'}

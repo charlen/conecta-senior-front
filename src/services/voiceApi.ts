@@ -4,6 +4,7 @@
  *
  *   POST /voice/transcribe   multipart/form-data, field `audio` (the recording) → { text }
  *   POST /voice/talk         JSON { prompt }                                    → { response }
+ *   POST /voice/synthesize   JSON { text }                                      → audio (wav/mp3 bytes)
  *
  * Errors become `VoiceError` with a `kind` the screen branches on and a plain pt-BR message.
  * A 401 does NOT end the session globally (keepPageOnSessionExpiry): the voice screen keeps
@@ -128,4 +129,21 @@ async function talk(prompt: string): Promise<{ response: string }> {
   return { response: typeof body.response === 'string' ? body.response.trim() : '' }
 }
 
-export const voiceApi = { transcribe, talk }
+/** Speech for a text (the interview question). Returns the audio as a Blob to play with <audio>. */
+async function synthesize(text: string): Promise<Blob> {
+  const authorization = bearer()
+  let res: Response
+  try {
+    res = await fetch(
+      `${API_URL}/voice/synthesize`,
+      keepPageOnSessionExpiry({ method: 'POST', headers: { Authorization: authorization, 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) })
+    )
+  } catch {
+    throw new VoiceError('network')
+  }
+  if (res.status === 401) localStorage.removeItem('token')
+  if (!res.ok) throw new VoiceError(errorKindFor(res.status), res.status)
+  return res.blob()
+}
+
+export const voiceApi = { transcribe, talk, synthesize }
