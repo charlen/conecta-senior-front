@@ -529,3 +529,9 @@ Comentários do usuário nos prints, repassados como tarefas com critérios: cam
 - `organisms/SuggestionReview.tsx` e `utils/suggestionReview.ts` (+ vitest); `MelhorarCurriculoPage` com o alternador de modo; `decide` passa a devolver o status
 - A sugestão bloqueada entra na contagem ("Sugestão N de 7") e conta como vista ao aparecer; o aviso "vagas recalculadas" no modo uma de cada vez vai para o resumo (uma caixa verde por tela)
 - Faixa de prints 90–99 cheia: novos prints com letra (94b, 95b, 96b), sem renomear os aprovados
+## 2026-11-29 CS-1026 e CS-1028: índice no Meu perfil; Sumário e "Voltar ao topo" nas páginas legais (Claude Code)
+**O que foi pedido:** Meu perfil muito longo no celular (prints 40 e 42, ~6,7 telas): índice "Neste perfil" com situação de cada parte e link, partes que abrem e fecham (incompletas abertas, completas fechadas no celular, estado guardado na aba), sem refazer a edição; mesmo padrão nas revisões 35 e 38 se o componente for o mesmo. Termos e Política de Privacidade: "Sumário" com links para cada título (com `id`) e botão flutuante "Voltar ao topo" acessível pelo teclado.
+**Como foi pedido:** linguagem natural pelo agente orquestrador, na branch `fix/ux-perfil-docs`, sem push/merge/publicação; E2E e prints refeitos e conferidos, com notas `.png.change` nos prints alterados.
+- `ProfileIndex`, `SummaryCard` com título que abre/fecha e `SectionStatusChip`, `utils/profileSections.ts`; aplicado em `ProfileReviewFlow` (mesmo componente do perfil e das revisões; na revisão tudo começa aberto)
+- `LegalPageTemplate` com Sumário, `id` por título (`utils/slug.ts`) e `BackToTop`
+- Testes: vitest de `profileSections` e `slug`; E2E com um caso novo (perfil incompleto) e asserções novas; sem prints novos (faixas 01–99 cheias), prints 02, 03, 35, 38, 40, 42, 45 e 49 refeitos

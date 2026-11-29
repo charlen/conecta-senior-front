@@ -19,6 +19,17 @@ const wizardStep = (page: Page, n: number) => h2(page, `Passo ${n} de 7`)
 const jobCard = (page: Page, title: string) => page.locator('article').filter({ has: page.getByRole('heading', { level: 3, name: title, exact: true }) })
 const continuar = (page: Page) => page.getByRole('button', { name: 'Continuar' }).click()
 const byId = (page: Page, id: string) => page.locator(`[id="${id}"]`)
+/** "Neste perfil" index above the summary cards (ProfileIndex). */
+const profileIndex = (page: Page) => page.getByRole('navigation', { name: 'Neste perfil' })
+const INDEX_LABELS = ['Contato', 'Resumo', 'Experiências', 'Formação', 'Habilidades', 'Preferências']
+/** Disclosure button in the title of a collapsible summary card. */
+const cardToggle = (page: Page, title: string) => page.getByRole('button', { name: title, exact: true })
+async function expectIndexComplete(page: Page) {
+  for (const label of INDEX_LABELS) {
+    const item = profileIndex(page).getByRole('listitem').filter({ has: page.getByRole('link', { name: label, exact: true }) })
+    await expect(item).toContainText('Completo')
+  }
+}
 /** Opens a Dropdown (WAI-ARIA combobox) and picks the option whose label starts with `label`. */
 async function choose(page: Page, comboId: string, label: string) {
   await byId(page, comboId).click()
@@ -134,6 +145,9 @@ test.describe('Onboarding do candidato novo', () => {
     await expect(page.getByText('Condomínio Parque das Flores · 2009 – até hoje', { exact: true })).toBeVisible()
     await expect(page.getByText('Shopping Iguatemi Campinas · 1995 – 2008', { exact: true })).toBeVisible()
     await expect(page.getByText('Carteira assinada (CLT)', { exact: true })).toBeVisible()
+    // Review: index with status; every card starts open, also on the phone (the point is to check them).
+    await expectIndexComplete(page)
+    await expect(cardToggle(page, 'Sua profissão')).toHaveAttribute('aria-expanded', 'true')
     await shot(page, info, '35-onboarding-revisao-completa', 'Revisão do onboarding: perfil completo com o que foi respondido nos passos')
 
     await page.getByRole('button', { name: 'Concluir' }).click()
@@ -195,6 +209,8 @@ test.describe('Onboarding do candidato novo', () => {
     await expect(page.getByText('Estas informações vieram do seu currículo.', { exact: false })).toBeVisible()
     await expect(page.getByText('Seu perfil está completo')).toBeVisible()
     await expect(page.getByText('João Batista Pereira')).toBeVisible()
+    await expectIndexComplete(page)
+    await expect(cardToggle(page, 'Experiências de trabalho')).toHaveAttribute('aria-expanded', 'true')
     expect(api.calls).not.toContain('PUT /profiles/me')
     await shot(page, info, '38-curriculo-revisao', 'Currículo lido: revisão com o que entendemos do PDF')
 
@@ -287,9 +303,26 @@ test.describe('Meu perfil (/meu-perfil)', () => {
     await page.goto('/meu-perfil')
     await expect(h1(page, 'Meu perfil')).toBeVisible()
     await expect(page.getByText('Seu perfil está completo')).toBeVisible()
-    await expect(page.getByText('Contadora sênior')).toBeVisible()
-    await expect(page.getByRole('img', { name: 'Sem foto. Iniciais MS' })).toBeVisible()
-    await shot(page, info, '40-perfil-resumo', 'Meu perfil: resumo em cartões (perfil completo)')
+    await expectIndexComplete(page)
+    // Complete cards start closed on the phone (shorter page) and open on the computer.
+    const mobile = isMobile(info.project.name)
+    for (const title of ['Seus dados', 'Sua profissão', 'Experiências de trabalho', 'Formação', 'Habilidades', 'Que tipo de vaga você procura?']) {
+      await expect(cardToggle(page, title)).toHaveAttribute('aria-expanded', mobile ? 'false' : 'true')
+    }
+    if (mobile) {
+      await expect(page.getByText('Contadora sênior')).toBeHidden()
+    } else {
+      await expect(page.getByText('Contadora sênior')).toBeVisible()
+      await expect(page.getByRole('img', { name: 'Sem foto. Iniciais MS' })).toBeVisible()
+    }
+    await shot(page, info, '40-perfil-resumo', 'Meu perfil: índice "Neste perfil" com situação de cada parte; no celular, partes completas fechadas')
+
+    // An index link jumps to the card and opens it if it was closed.
+    await profileIndex(page).getByRole('link', { name: 'Resumo', exact: true }).click()
+    await expect(page).toHaveURL(/#secao-profession$/)
+    await expect(cardToggle(page, 'Sua profissão')).toHaveAttribute('aria-expanded', 'true')
+    await expect(page.locator('#secao-profession').getByText('Contadora', { exact: true })).toBeVisible()
+    await expect(page.locator('#secao-profession')).toBeInViewport()
 
     await page.getByRole('button', { name: 'Alterar: Seus dados' }).click()
     await expect(h1(page, 'Seus dados')).toBeVisible()
@@ -307,7 +340,10 @@ test.describe('Meu perfil (/meu-perfil)', () => {
     await page.getByLabel('Telefone com DDD').fill('(11) 91111-2222')
     await page.getByRole('button', { name: 'Salvar' }).click()
     await expect(page.getByText('Pronto, alterações salvas.')).toBeVisible()
+    // The edited card stays open after saving, also where it started closed.
+    await expect(cardToggle(page, 'Seus dados')).toHaveAttribute('aria-expanded', 'true')
     await expect(page.getByText('(11) 91111-2222')).toBeVisible()
+    await expect(page.getByRole('img', { name: 'Sem foto. Iniciais MS' })).toBeVisible()
     expect(api.lastBody('PUT /profiles/me')).toEqual({ ...completeProfile, phone: '(11) 91111-2222' })
     await shot(page, info, '42-perfil-salvo', 'Meu perfil: telefone alterado e salvo')
 
@@ -330,12 +366,40 @@ test.describe('Meu perfil (/meu-perfil)', () => {
     await expect(h1(page, 'Meu perfil')).toBeVisible()
     await expect(page.locator('section[aria-labelledby="card-profession"]').getByText('Contadora', { exact: true })).toBeVisible()
     expect(api.calls.filter(c => c === 'PUT /profiles/me')).toHaveLength(puts)
+
+    // Open/closed is remembered per card in this tab (sessionStorage), also after reloading.
+    const skills = cardToggle(page, 'Habilidades')
+    await skills.click()
+    await expect(skills).toHaveAttribute('aria-expanded', mobile ? 'true' : 'false')
+    await expect(page.getByText('Imposto de Renda', { exact: true })).toBeVisible({ visible: mobile })
+    await page.reload()
+    await expect(h1(page, 'Meu perfil')).toBeVisible()
+    await expect(skills).toHaveAttribute('aria-expanded', mobile ? 'true' : 'false')
+    expect(await page.evaluate(() => sessionStorage.getItem('cs_secao_aberta:profile:skills'))).toBe(mobile ? '1' : '0')
+    await skills.press('Enter')
+    await expect(skills).toHaveAttribute('aria-expanded', mobile ? 'false' : 'true')
+  })
+
+  test('perfil incompleto: índice mostra o que falta e as partes incompletas ficam abertas', async ({ page }) => {
+    await loginAs(page, 'newCandidate')
+    await page.goto('/meu-perfil')
+    await expect(h1(page, 'Meu perfil')).toBeVisible()
+    for (const label of INDEX_LABELS) {
+      const item = profileIndex(page).getByRole('listitem').filter({ has: page.getByRole('link', { name: label, exact: true }) })
+      await expect(item).toContainText('Falta preencher')
+    }
+    await expect(profileIndex(page).getByRole('listitem').filter({ hasText: 'Habilidades' })).toContainText('(opcional)')
+    for (const title of ['Seus dados', 'Sua profissão', 'Experiências de trabalho', 'Habilidades']) {
+      await expect(cardToggle(page, title)).toHaveAttribute('aria-expanded', 'true')
+    }
   })
 
   test('foto: escolher, recortar, enviar e remover', async ({ page, api }, info) => {
     await loginAs(page, 'candidate')
     const photo = usePhotoStorage(api)
     await page.goto('/meu-perfil')
+    // On the phone the complete "Seus dados" card starts closed.
+    if (isMobile(info.project.name)) await cardToggle(page, 'Seus dados').click()
     await page.getByRole('button', { name: 'Adicionar foto' }).click()
     await expect(h1(page, 'Sua foto')).toBeVisible()
     // Nothing to save yet: the main action is choosing the photo.

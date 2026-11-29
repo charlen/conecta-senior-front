@@ -23,6 +23,16 @@
 - "Ver todas de uma vez" / "Ver uma de cada vez" alterna para a lista anterior; a escolha fica em `localStorage` (`utils/suggestionReview.ts`, com try/catch). Contrato da API igual
 - `IconChevronLeft` em `atoms/icons.tsx`; título do `SuggestionCard` focável (`tabIndex=-1`) e ligado à posição por `aria-describedby`
 - `shot()` aceita uma letra depois do número (`94b-...`) porque a faixa 01–99 está cheia; E2E: caso "uma de cada vez" e caso "ver todas" (com modo lembrado após recarregar); prints 94, 95, 96 refeitos e 94b, 95b, 96b novos, com `.png.change`
+### Changed (CS-1026: Meu perfil com índice e partes que abrem e fecham)
+- `/meu-perfil`, revisão do onboarding (`/comecar/revisao`, prints 35 e 38) e revisão do currículo lido: novo índice "Neste perfil" (`ProfileIndex`) no alto com Contato, Resumo, Experiências, Formação, Habilidades e Preferências, cada um com link para a parte e etiqueta "Completo" / "Falta preencher" (`SectionStatusChip`; opcionais vazias em âmbar com "(opcional)")
+- Os seis cartões do resumo (`SummaryCard`) abrem e fecham pelo título (botão com `aria-expanded`/`aria-controls`, seta em quadrado azul-claro); "Alterar" continua no cabeçalho do cartão, mesmo fechado, e a edição segue igual (uma tela focada por parte)
+- Estado inicial: partes incompletas sempre abertas; completas fechadas só no celular (até 767px) em `/meu-perfil`; na revisão do onboarding tudo começa aberto (a tela existe para conferir cada resposta). A escolha da pessoa fica guardada por parte na aba (`sessionStorage`, `cs_secao_aberta:<modo>:<parte>`, com `try/catch`); link do índice abre a parte fechada; a parte editada (ou a foto) volta aberta depois de salvar
+- `utils/profileSections.ts` (situação de cada parte, estado guardado) com testes; ícones novos `IconChevronDown` e `IconAlertCircle`
+- E2E: índice e etiquetas nas revisões e no perfil, cartões fechados no celular e abertos no computador, link do índice, estado lembrado depois de recarregar, perfil incompleto (caso novo, sem print); prints 35, 38, 40, 42, 45 e 49 refeitos
+### Changed (CS-1028: Sumário e "Voltar ao topo" em Termos e Política de Privacidade)
+- `LegalPageTemplate`: "Nesta página" virou "Sumário" (navegação com nome, duas colunas a partir do `md`, links maiores); cada título h2 tem `id` legível (`/privacidade#seus-direitos`, via `utils/slug.ts`) e recebe o link do Sumário
+- Botão flutuante "Voltar ao topo" (`BackToTop`, ícone `IconArrowUp`): aparece só depois de rolar uma tela, é um `<button>` comum (Tab + Enter), volta ao topo (sem animação com `prefers-reduced-motion`) e põe o foco no título da página
+- E2E: Sumário com um link por parte, `id` dos títulos, salto pelo Sumário, botão pelo teclado e sumindo no topo; print 03 agora mostra Termos depois de usar o Sumário, com o botão; `shot(..., { keepScroll: true })` para imprimir a tela onde o teste parou
 
 ### Changed (CS-1020: telas de método e de voz com ícones azuis)
 - `/comecar/metodo`: cada opção do `CartaoOpcao` ganhou ícone azul em quadrado azul-claro (documento, teclado, microfone) e seta à direita; o cartão inteiro é o botão (nome acessível = título + descrição), com borda azul no hover, anel de foco e estado pressionado
