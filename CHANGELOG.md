@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Added (CS-1075, CS-1070, CS-1076: ajuda, minhas candidaturas e vagas sugeridas após salvar o perfil)
+- `/ajuda` pública (com ou sem login): perguntas frequentes em linguagem simples para candidatos e empresas (cadastro, como a IA ajuda e que não inventa nada, entrevista por voz, candidatura, privacidade, como apagar dados) e contato por e-mail. O e-mail vem de `VITE_CONTACT_EMAIL` (build arg no Dockerfile); sem ele, usa o da Política de Privacidade. Sem telefone
+- Link "Ajuda" no rodapé (`LegalLinks`) e no novo menu do candidato
+- `CandidateHeader`: topo das telas do candidato com menu (Vagas sugeridas, Minhas candidaturas, Meu perfil, Ajuda; `CANDIDATE_LINKS`) e "Sair" com confirmação; fixo só a partir de `md`
+- `/minhas-candidaturas` (candidato, protegida): `GET /applications/me`, vagas com data da candidatura e situação da vaga (`open`/`paused`/`closed` → Vaga aberta/pausada/encerrada; `freeze`/`close` tolerados), desistir com confirmação, estados de carregando, vazio e erro com "Tentar de novo"
+- Meu perfil: ao salvar, o aviso diz se as vagas sugeridas foram atualizadas na hora (`matching_updated` do `PUT /profiles/me`) ou se serão em alguns minutos, com link "Ver vagas sugeridas"
+
 ### Fixed (CS-1029: voz do onboarding dava 405 em produção)
 - `/comecar/voz` chamava `/api/stt` e `/api/talk` no domínio do front (o nginx não tem proxy: 405). Agora tudo passa por `services/voiceApi.ts`: `transcribe(blob)` → `POST ${API_URL}/voice/transcribe` em `multipart/form-data` (campo `audio`, arquivo `fala.webm`/`fala.mp4` com o tipo real da gravação) e `talk(prompt)` → `POST ${API_URL}/voice/talk` (JSON `{prompt}`), com `Authorization: Bearer`
 - Erros viram `VoiceError` com mensagem própria em pt-BR: 401 sessão expirada (fica na tela, apaga o token e oferece "Entrar na minha conta"), 413 gravação longa demais, 400 gravação ilegível, 500/502/503/504 serviço de voz indisponível, falha de rede, transcrição vazia; outro código mostra o número do erro

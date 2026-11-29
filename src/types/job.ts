@@ -28,3 +28,17 @@ export type MatchMeResponse = {
   /** Open jobs, most compatible first when matching is available */
   jobs: MatchedJob[]
 }
+
+/** One row of `GET /applications/me` (mirrors handlers.MyApplication in the backend). */
+export type MyApplication = {
+  job_id: string
+  title: string
+  company: string
+  location: string
+  modality: string
+  job_type: string
+  /** Current job status: 'open' | 'paused' | 'closed' (older values 'freeze'/'close' are tolerated) */
+  job_status: string
+  /** ISO date of the application */
+  applied_at: string
+}

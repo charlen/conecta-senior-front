@@ -54,7 +54,7 @@ const isSmallScreen = () => typeof window.matchMedia === 'function' && window.ma
 const join = (...parts: string[]) => parts.map(p => p.trim()).filter(Boolean).join(' · ')
 
 export function ProfileReviewFlow({ mode, seed, onFinish, header, footer }: ProfileReviewFlowProps) {
-  const { profile, errors, status, message, save, clearFeedback, photoUrl, setPhotoUrl } = useCandidateProfile(seed)
+  const { profile, errors, status, message, save, clearFeedback, photoUrl, setPhotoUrl, matchingUpdated } = useCandidateProfile(seed)
   const [flash, setFlash] = useState<string | null>(null)
   const [view, setView] = useState<View>({ type: 'summary' })
   const [working, setWorking] = useState<CandidateProfile | null>(null)
@@ -231,7 +231,20 @@ export function ProfileReviewFlow({ mode, seed, onFinish, header, footer }: Prof
       {header}
       <h2 ref={headingRef} tabIndex={-1} className="sr-only">Resumo do perfil</h2>
 
-      {status === 'saved' && <Alerta tipo="sucesso">Pronto, alterações salvas.</Alerta>}
+      {status === 'saved' && (mode === 'profile' && matchingUpdated !== undefined ? (
+        <Alerta tipo="sucesso" titulo="Pronto, alterações salvas.">
+          <p>
+            {matchingUpdated
+              ? 'Suas vagas sugeridas foram atualizadas com base no perfil novo.'
+              : 'Suas vagas sugeridas serão atualizadas em alguns minutos.'}
+          </p>
+          <a href="/vagas" className="mt-2 inline-flex min-h-[48px] items-center rounded text-xl font-semibold text-primary underline underline-offset-4 hover:text-blue-800 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary">
+            Ver vagas sugeridas
+          </a>
+        </Alerta>
+      ) : (
+        <Alerta tipo="sucesso">Pronto, alterações salvas.</Alerta>
+      ))}
       {flash && <Alerta tipo="sucesso">{flash}</Alerta>}
       {message && <Alerta tipo="erro">{message}</Alerta>}
 

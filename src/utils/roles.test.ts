@@ -39,6 +39,15 @@ describe('roles', () => {
     expect(redirectFor('/melhorar-curriculo', 'company')).toBe('/minhas-vagas')
     expect(afterLoginPath('candidate', '/melhorar-curriculo')).toBe('/melhorar-curriculo')
   })
+  it('minhas candidaturas é tela protegida só do candidato (CS-1070)', () => {
+    expect(isProtectedPath('/minhas-candidaturas')).toBe(true)
+    expect(redirectFor('/minhas-candidaturas', 'candidate')).toBeNull()
+    expect(redirectFor('/minhas-candidaturas', 'company')).toBe('/minhas-vagas')
+    expect(afterLoginPath('candidate', '/minhas-candidaturas')).toBe('/minhas-candidaturas')
+  })
+  it('ajuda é pública (CS-1075)', () => {
+    expect(isProtectedPath('/ajuda')).toBe(false)
+  })
   it('depois de entrar volta para a voz do onboarding (CS-1029), só para candidato', () => {
     expect(isProtectedPath('/comecar/voz')).toBe(false)
     expect(afterLoginPath('candidate', '/comecar/voz')).toBe('/comecar/voz')

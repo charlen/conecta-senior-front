@@ -22,6 +22,10 @@ Diferencial do produto, em `/melhorar-curriculo` (só candidato). Entradas: cart
 
 Todas as chamadas ficam em `src/services/aiResumeApi.ts` (contrato `/profiles/me/ai/*` e `/profiles/me/versoes`).
 
+## Variáveis de build
+- `VITE_API_URL`: URL da API
+- `VITE_CONTACT_EMAIL`: e-mail de contato da página `/ajuda` (opcional; sem ele, usa o da Política de Privacidade). No Docker: `--build-arg VITE_CONTACT_EMAIL=...`
+
 ## Tecnologias
 TypeScript strict, TailwindCSS 4, tokens via `@theme`
 
