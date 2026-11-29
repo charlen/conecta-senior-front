@@ -30,9 +30,16 @@ import EditarVagaPage from './pages/EditarVagaPage'
 import CandidatosVagaPage from './pages/CandidatosVagaPage'
 import PrivacidadePage from './pages/PrivacidadePage'
 import TermosPage from './pages/TermosPage'
+import AjudaPage from './pages/AjudaPage'
+import MinhasCandidaturasPage from './pages/MinhasCandidaturasPage'
+import GuiaLinguagemPage from './pages/GuiaLinguagemPage'
 import MinhaEmpresaPage from './pages/MinhaEmpresaPage'
+import EmpresaPainelPage from './pages/EmpresaPainelPage'
 import MelhorarCurriculoPage from './pages/MelhorarCurriculoPage'
 import AprenderPage from './pages/AprenderPage'
+import BuscarCandidatosPage from './pages/BuscarCandidatosPage'
+import PerfilCandidatoEmpresaPage from './pages/PerfilCandidatoEmpresaPage'
+import InteressesPage from './pages/InteressesPage'
 import AdminApp from './pages/admin/AdminApp'
 import { useFlow } from './hooks/useFlow'
 import { afterLoginPath, isProtectedPath, redirectFor } from './utils/roles'
@@ -59,12 +66,18 @@ function AppRoutes() {
   const path = window.location.pathname
   const { isAuthenticated, role } = useAuth()
 
-  // Legal pages are public for everyone, logged in or not
+  // Legal pages and help are public for everyone, logged in or not
   if (path === '/privacidade') {
     return <PrivacidadePage />
   }
   if (path === '/termos') {
     return <TermosPage />
+  }
+  if (path === '/ajuda') {
+    return <AjudaPage />
+  }
+  if (path === '/guia-linguagem') {
+    return <GuiaLinguagemPage />
   }
 
   // Logged-in users stay in their role's area (company ≠ candidate)
@@ -127,11 +140,17 @@ function AppRoutes() {
   if (path === '/meu-perfil') {
     return <PerfilPage />
   }
+  if (path === '/minhas-candidaturas') {
+    return <MinhasCandidaturasPage />
+  }
   if (path === '/melhorar-curriculo') {
     return <MelhorarCurriculoPage />
   }
   if (path === '/aprender') {
     return <AprenderPage />
+  }
+  if (path === '/empresa/painel') {
+    return <EmpresaPainelPage />
   }
   if (path === '/minhas-vagas') {
     return <MinhasVagasPage />
@@ -147,6 +166,15 @@ function AppRoutes() {
   }
   if (/^\/vagas\/[^/]+\/candidatos\/?$/.test(path)) {
     return <CandidatosVagaPage />
+  }
+  if (path === '/empresa/buscar') {
+    return <BuscarCandidatosPage />
+  }
+  if (/^\/empresa\/candidatos\/[^/]+\/?$/.test(path)) {
+    return <PerfilCandidatoEmpresaPage />
+  }
+  if (path === '/interesses') {
+    return <InteressesPage />
   }
   if (path.startsWith('/comecar/passo/')) {
     return <WizardPage />

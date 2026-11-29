@@ -1,16 +1,22 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AdminPageTemplate } from '../../components/templates/AdminPageTemplate'
 import { Alerta } from '../../components/molecules/Alerta'
 import { Button } from '../../components/atoms/Button'
 import { ConfirmModal } from '../../components/molecules/ConfirmModal'
 import { Spinner } from '../../components/atoms/Spinner'
 import { ScriptStatusBadge } from '../../components/molecules/ScriptStatusBadge'
+import { ScriptDiffView } from '../../components/organisms/ScriptDiffView'
 import { createDraft, deleteDraft, listScripts } from '../../services/adminApi'
 import type { InterviewScript } from '../../types/interviewScript'
 import { countQuestions } from '../../utils/scriptEditor'
+import { diffScripts } from '../../utils/scriptDiff'
 import { formatDateTime } from '../../utils/adminFormat'
 
 const editorPath = (id: number) => `/admin/roteiros/${id}`
+const versionLabel = (s: InterviewScript) => (s.status === 'draft' ? `Rascunho “${s.name}”` : `Versão ${s.version}`)
+const withArticle = (s: InterviewScript) => (s.status === 'draft' ? `o rascunho “${s.name}”` : `a versão ${s.version}`)
+/** Older first: published versions by number, drafts after them (they are the newest work). */
+const age = (s: InterviewScript) => (s.status === 'draft' ? 1e9 + s.id : s.version)
 
 /** Script list (CS-1035/1037): the one in use, drafts and the version history. */
 export default function AdminRoteirosPage() {
@@ -18,6 +24,9 @@ export default function AdminRoteirosPage() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [toDelete, setToDelete] = useState<InterviewScript | null>(null)
+  /** Version comparison (CS-1065): the version picked in the history and the one to compare with. */
+  const [compare, setCompare] = useState<{ a: number; b: number } | null>(null)
+  const compareRef = useRef<HTMLElement>(null)
   const published = new URLSearchParams(window.location.search).get('publicado')
 
   const load = () => {
@@ -56,6 +65,26 @@ export default function AdminRoteirosPage() {
   const current = scripts?.find(s => s.status === 'published') ?? null
   const drafts = (scripts ?? []).filter(s => s.status === 'draft').sort((a, b) => b.updated_at.localeCompare(a.updated_at))
   const history = (scripts ?? []).filter(s => s.status !== 'draft').sort((a, b) => b.version - a.version)
+  const comparable = [...history, ...drafts]
+  const startCompare = (s: InterviewScript) => {
+    // Default partner: the version right before it; for the oldest, the one right after.
+    const older = history.find(h => h.version < s.version)
+    const other = older ?? comparable.find(h => h.id !== s.id)
+    if (!other) return
+    setCompare({ a: s.id, b: other.id })
+  }
+  const compareA = compare?.a
+  useEffect(() => {
+    if (compareA !== undefined) compareRef.current?.focus()
+  }, [compareA])
+  const pair = useMemo(() => {
+    if (!compare || !scripts) return null
+    const a = scripts.find(s => s.id === compare.a)
+    const b = scripts.find(s => s.id === compare.b)
+    if (!a || !b) return null
+    const [older, newer] = age(a) <= age(b) ? [a, b] : [b, a]
+    return { a, b, older, newer, diff: diffScripts(older, newer) }
+  }, [compare, scripts])
 
   return (
     <AdminPageTemplate current="/admin/roteiros">
@@ -152,6 +181,11 @@ export default function AdminRoteirosPage() {
                       <a href={editorPath(s.id)} className={linkButton} aria-label={`Ver versão ${s.version}`}>
                         Ver
                       </a>
+                      {comparable.length > 1 && (
+                        <button type="button" onClick={() => startCompare(s)} className={linkButton} aria-label={`Comparar a versão ${s.version} com outra`}>
+                          Comparar com…
+                        </button>
+                      )}
                       <button type="button" disabled={busy} onClick={() => newDraft(s)} className={linkButton} aria-label={`Criar rascunho a partir da versão ${s.version}`}>
                         Usar como base
                       </button>
@@ -161,6 +195,43 @@ export default function AdminRoteirosPage() {
               </ol>
             )}
           </section>
+
+          {pair && (
+            <section ref={compareRef} tabIndex={-1} aria-labelledby="comparar" className="mt-8 rounded-2xl border-2 border-primary/30 bg-white p-4 md:p-5 focus:outline-none focus:ring-4 focus:ring-primary/30">
+              <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                <div>
+                  <h2 id="comparar" className="text-xl font-bold text-slate-900">
+                    O que mudou entre {withArticle(pair.older)} e {withArticle(pair.newer)}
+                  </h2>
+                  <p className="mt-1 text-base text-slate-600">Comparamos bloco por bloco e pergunta por pergunta. “Antes” é a versão mais antiga.</p>
+                </div>
+                <button type="button" onClick={() => setCompare(null)} className={linkButton}>
+                  Fechar comparação
+                </button>
+              </div>
+              <div className="mt-4 flex flex-col gap-1 md:max-w-md">
+                <label htmlFor="comparar-com" className="text-base font-semibold text-slate-800">
+                  Comparar {withArticle(pair.a)} com
+                </label>
+                <select
+                  id="comparar-com"
+                  value={pair.b.id}
+                  onChange={e => setCompare({ a: pair.a.id, b: Number(e.target.value) })}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 focus:outline-none focus:ring-4 focus:ring-primary/30"
+                >
+                  {comparable
+                    .filter(s => s.id !== pair.a.id)
+                    .map(s => (
+                      <option key={s.id} value={s.id}>
+                        {versionLabel(s)}
+                        {s.status === 'published' ? ' (em uso)' : ''}
+                      </option>
+                    ))}
+                </select>
+              </div>
+              <ScriptDiffView diff={pair.diff} />
+            </section>
+          )}
         </>
       )}
 

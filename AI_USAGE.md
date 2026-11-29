@@ -558,6 +558,65 @@ Comentários do usuário nos prints, repassados como tarefas com critérios: cam
 - O nome do arquivo segue o formato (`fala.webm`, ou `fala.mp4` no Safari) para o backend reconhecer o áudio pela extensão também
 - E2E: mock `/voice/transcribe` e `/voice/talk` em `fixtures/mockApi.ts`; casos de voz reescritos e novos; prints novos 39b (sem sessão) e 39c (transcrição); nenhum print existente mudou
 
+## 2026-11-29 - Entrevista por voz: LGPD e limites (Claude Code, CS-1043/1044/1063/1064)
+
+**O que foi pedido:** apagar as respostas da entrevista pelo perfil, retenção explicada no termo e na política, áudio das perguntas com cache no backend e limites de tempo/tamanho/custo com mensagens amigáveis.
+**Como foi pedido:** tarefas do Titan Tasks repassadas pelo orquestrador a um agente Claude Code (Opus) em worktree próprio.
+**O que foi entregue:** `ApagarRespostasEntrevista` em /meu-perfil, `interviewApi` (`deleteMyAnswers`, `turnAudio`, `limits`, `audio_seconds`, `daily_limit`, `ended_by`), termo v2, política com prazo configurável, e2e `entrevista-lgpd.spec.ts` (capturas i01–i06) e testes unitários; lint, build, vitest e e2e completo passando.
+
+## 2026-11-29 Ajuda, minhas candidaturas e vagas sugeridas após salvar o perfil (Claude Code)
+
+**O que foi pedido:** tarefas CS-1075 (página de ajuda), CS-1070 (minhas candidaturas) e CS-1076 (salvar o perfil atualiza as vagas sugeridas).
+**Como foi pedido:** linguagem natural pelo agente orquestrador, branch `feat/candidato-ajuda-candidaturas`, sem merge/PR; `.change` nos prints novos e alterados.
+**O que foi entregue:**
+- `AjudaPage` + `content/ajuda.ts`, `MinhasCandidaturasPage`, `CandidateHeader`, `utils/applicationStatus.ts` (+ vitest), aviso de vagas atualizadas no `ProfileReviewFlow`
+- E2E `candidato-ajuda.spec.ts` (prints d01–d07), mock `GET /applications/me` e `matching_updated` no `PUT /profiles/me`
+---
+## 2026-11-29 Métricas do painel admin (Claude Code, agente em paralelo)
+
+**O que foi pedido:** página `/admin/metricas` com a força do perfil antes e depois da entrevista (CS-1057), o funil da entrevista por pergunta (CS-1058) e a aceitação das sugestões por tipo (CS-985), com gráficos simples e acessíveis e linguagem simples.
+**O que foi entregue:** `AdminMetricasPage`, `MetricsCharts` (barras + tabela para leitor de tela), `adminMetricsApi` com mapeadores tolerantes; menu sem "em breve" em Métricas; vitest e e2e com prints a60–a62. Backend na branch `feat/metricas-admin` do conecta-senior-backend.
+---
+
+## 2026-11-29 - Status da vaga e painel da empresa, CS-1071/CS-1072 (Claude Code, agente empresa-vagas)
+
+**O que foi pedido:** status aberta/pausada/encerrada com confirmação em Minhas vagas e na edição; candidato vê "vaga encerrada"/"pausada" quando já se candidatou; painel inicial da empresa com resumos e atalhos (buscar candidatos e perfil do candidato são de outro agente em paralelo).
+**Como foi pedido:** agente paralelo em worktree próprio (`feat/empresa-vagas-painel`), contrato de API combinado com o backend da mesma branch, sem merge nem publicação na galeria.
+**O que foi entregue:**
+- `EmpresaPainelPage`, `JobStatusActions`, `utils/jobStatus.ts`, `toJobStatus` em `jobLabels`, `setJobStatus`/`getDashboard` em `companyJobsApi`
+- Mock do e2e para `GET /companies/me/dashboard` (derivado de vagas e candidatos) e `PATCH /jobs/:id/status` (mesma regra de transição)
+- **Dados enviados a modelos:** nenhum
+- Testes: lint, build, vitest e e2e (recrutador, candidato, public-auth, ia-curriculo) verdes
+
+## 2026-11-29 CS-1036, CS-1038 e CS-1065: testar o roteiro, persona na entrevista e comparar versões (Claude Code)
+
+**O que foi pedido:** no editor de roteiros, testar uma pergunta (inclusive rascunho) e ver o que a IA faria sem criar sessão; garantir que saudação, despedida e tom da persona são usados de fato; comparar duas versões do roteiro de forma legível para leigos.
+**Como foi pedido:** agente Claude Code (Opus) em worktree próprio (`feat/roteiro-teste-diff`), em paralelo com outros agentes; backend do teste na mesma branch do repositório da API.
+**O que foi entregue:**
+- `components/organisms/ScriptTestPanel.tsx` (teste com texto ou gravação, aprofundamento encadeado, itens extraídos, prompt recolhível) e `testTurn` em `services/adminApi.ts`
+- `EntrevistaPage`: saudação antes da primeira pergunta e despedida no fim; editor com botões para ouvir abertura e encerramento
+- `utils/scriptDiff.ts` + `ScriptDiffView.tsx` e "Comparar com…" em `AdminRoteirosPage`
+- Testes: vitest do diff; e2e `e2e/admin-roteiro.spec.ts` (capturas a40–a42) e ajustes em `entrevista.spec.ts`/`admin.spec.ts`
+
+## 2026-11-29 - Busca de candidatos e "Demonstrar interesse", CS-1073 / CS-1074 (Claude Code, agente empresa-candidatos)
+
+**O que foi pedido:** telas da empresa para buscar candidatos por similaridade (texto livre, filtros, percentual mínimo) e ver o perfil respeitando a privacidade, com "Demonstrar interesse"; lado do candidato para ver e responder os interesses.
+**Como foi pedido:** linguagem natural pelo agente orquestrador, branch `feat/empresa-busca-interesse` (com merge de `feat/candidato-ajuda-candidaturas` para usar o `CandidateHeader`), sem merge/PR; `.change` nos prints novos e alterados.
+**O que foi entregue:**
+- `BuscarCandidatosPage`, `PerfilCandidatoEmpresaPage`, `InteressesPage`, `InteressesAviso`, `CompatBadge`, `services/candidateSearchApi.ts`, `utils/interest.ts` (+ vitest), rotas e papéis
+- E2E `empresa-candidatos.spec.ts` (prints c01–c15) com `fixtures/empresaCandidatosData.ts`; mock padrão `GET /profiles/me/interests` vazio
+- Validação: `npm run lint`, `npm run build`, vitest e e2e completo no Docker
+---
+
+## 2026-11-29 Etarismo: experiência recente e guia de linguagem (Claude Code)
+
+**O que foi pedido:** CS-0968 (destacar experiência recente e relevante para a vaga, como sugestão do assistente) e CS-0969 (guia de linguagem sem viés de idade: página pública e aviso no formulário de vaga).
+**Como foi pedido:** linguagem natural pelo agente orquestrador, branch `feat/etarismo-guia`, sem merge/publicação.
+**O que foi entregue:**
+- Link no cartão da vaga, `?vaga=` em `/melhorar-curriculo`, cartão de ordem com Subir/Descer, `/guia-linguagem`, `AgeBiasNotice` no `JobForm`
+- Orientações do guia rascunhadas com Ollama local (qwen3.5:9b) e revisadas à mão; exemplos vêm da lista do backend
+- Vitest (`languageGuideApi`, `aiResumeApi`), E2E completo verde (172), prints h01–h07
+
 ## 2026-11-29 #976/#977: equivalências e cursos gratuitos para as lacunas (Claude Code, agente em paralelo)
 
 **O que foi pedido:** mostrar cursos curtos e gratuitos de fontes brasileiras confiáveis para as lacunas entre o perfil e as vagas, com linguagem encorajadora e sem etarismo, e encaixar as sugestões de termos atuais da base de equivalências no fluxo de aceitar/editar/recusar.

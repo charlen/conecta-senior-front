@@ -3,6 +3,7 @@ import type { Suggestion, SuggestionDecision } from '../../types/aiResume'
 import { splitDiff } from '../../utils/textDiff'
 import { Button } from '../atoms/Button'
 import { DiffText } from '../molecules/DiffText'
+import { EXPERIENCE_ORDER_FIELD, OrderEditor, OrderList, orderLines } from '../molecules/ExperienceOrder'
 
 export type SuggestionStatus = 'pendente' | 'aceita' | 'editada' | 'recusada' | 'ja_decidida'
 
@@ -50,7 +51,7 @@ export function SuggestionCard({ suggestion: s, where, status, busy, error, onDe
         {title}
         <p role="status" className="mt-2 text-xl leading-relaxed text-slate-900">
           <span aria-hidden="true" className="font-bold">{status === 'aceita' || status === 'editada' ? '✓ ' : ''}</span>
-          {DONE_TEXT[status]}
+          {status === 'editada' && s.campo === EXPERIENCE_ORDER_FIELD ? 'Você salvou a nova ordem. Seu currículo foi atualizado.' : DONE_TEXT[status]}
         </p>
       </article>
     )
@@ -69,6 +70,8 @@ export function SuggestionCard({ suggestion: s, where, status, busy, error, onDe
   }
 
   const diff = splitDiff(s.original, s.sugerido)
+  // CS-0968: the order of the experiences is shown as numbered lists and edited with Subir/Descer
+  const isOrder = s.campo === EXPERIENCE_ORDER_FIELD
 
   const validate = (value: string, message: string) => {
     if (value.trim()) return true
@@ -84,15 +87,19 @@ export function SuggestionCard({ suggestion: s, where, status, busy, error, onDe
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <div className="rounded-2xl border-2 border-slate-200 bg-slate-50 p-4 md:p-5">
           <p className="text-lg font-bold uppercase tracking-wide text-slate-700">Antes</p>
-          <p className="mt-2 whitespace-pre-line text-xl leading-relaxed text-slate-900">
-            <DiffText parts={diff.before} />
-          </p>
+          {isOrder ? <OrderList lines={orderLines(s.original)} /> : (
+            <p className="mt-2 whitespace-pre-line text-xl leading-relaxed text-slate-900">
+              <DiffText parts={diff.before} />
+            </p>
+          )}
         </div>
         <div className="rounded-2xl border-2 border-green-700 bg-white p-4 md:p-5">
           <p className="text-lg font-bold uppercase tracking-wide text-green-800">Depois</p>
-          <p className="mt-2 whitespace-pre-line text-xl leading-relaxed text-slate-900">
-            <DiffText parts={diff.after} />
-          </p>
+          {isOrder ? <OrderList lines={orderLines(s.sugerido)} before={orderLines(s.original)} /> : (
+            <p className="mt-2 whitespace-pre-line text-xl leading-relaxed text-slate-900">
+              <DiffText parts={diff.after} />
+            </p>
+          )}
         </div>
       </div>
 
@@ -131,6 +138,13 @@ export function SuggestionCard({ suggestion: s, where, status, busy, error, onDe
             <Button variant="secondary" disabled={busy} onClick={() => onDecide('recusar')}>Recusar</Button>
           </div>
         </div>
+      ) : mode === 'edit' && isOrder ? (
+        <OrderEditor
+          initial={orderLines(s.sugerido)}
+          busy={busy}
+          onSave={lines => onDecide('editar', lines.join('\n'))}
+          onCancel={() => setMode('view')}
+        />
       ) : mode === 'edit' ? (
         <div className="mt-6">
           <label htmlFor={fieldId} className="block text-xl font-bold text-slate-900">Seu texto</label>
@@ -162,7 +176,7 @@ export function SuggestionCard({ suggestion: s, where, status, busy, error, onDe
           <Button variant="primary" disabled={busy} onClick={() => onDecide('aceitar')}>
             {busy ? 'Guardando…' : 'Aceitar'}
           </Button>
-          <Button variant="secondary" disabled={busy} onClick={() => setMode('edit')}>Editar</Button>
+          <Button variant="secondary" disabled={busy} onClick={() => setMode('edit')}>{isOrder ? 'Mudar a ordem' : 'Editar'}</Button>
           <Button variant="secondary" disabled={busy} onClick={() => onDecide('recusar')}>Recusar</Button>
         </div>
       )}

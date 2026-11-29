@@ -22,8 +22,10 @@ describe('rótulos de enums', () => {
   })
   it('status', () => {
     expect(statusLabel('open')).toBe('Aberta')
-    expect(statusLabel('freeze')).toBe('Congelada')
-    expect(statusLabel('close')).toBe('Fechada')
+    expect(statusLabel('paused')).toBe('Pausada')
+    expect(statusLabel('closed')).toBe('Encerrada')
+    expect(statusLabel('freeze')).toBe('Pausada')
+    expect(statusLabel('close')).toBe('Encerrada')
     expect(statusLabel('toString')).toBe('toString')
   })
 })

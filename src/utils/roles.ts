@@ -13,7 +13,7 @@ export function roleFromToken(token: string | null | undefined): string | null {
 /** Default landing page after login for each role (unknown roles are candidates). */
 export function homePathFor(role: string | null | undefined): string {
   if (role === 'admin') return '/admin'
-  return role === 'company' ? '/minhas-vagas' : '/vagas'
+  return role === 'company' ? '/empresa/painel' : '/vagas'
 }
 
 /** Admin panel screens (CS-1053): only the admin role. */
@@ -25,21 +25,24 @@ export function isAdminPath(path: string): boolean {
 export function isCompanyOnlyPath(path: string): boolean {
   return (
     path === '/minhas-vagas' ||
+    path.startsWith('/empresa/') ||
     path === '/minha-empresa' ||
     path === '/vagas/nova' ||
     path.startsWith('/vagas/editar/') ||
-    /^\/vagas\/[^/]+\/candidatos\/?$/.test(path)
+    /^\/vagas\/[^/]+\/candidatos\/?$/.test(path) ||
+    path === '/empresa/buscar' ||
+    /^\/empresa\/candidatos\/[^/]+\/?$/.test(path)
   )
 }
 
 /** Screens only candidates use (companies have no candidate profile) */
 export function isCandidateOnlyPath(path: string): boolean {
-  return path === '/vagas' || path === '/meu-perfil' || path === '/melhorar-curriculo' || path === '/aprender' || path === '/comecar' || path.startsWith('/comecar/')
+  return path === '/vagas' || path === '/meu-perfil' || path === '/minhas-candidaturas' || path === '/melhorar-curriculo' || path === '/interesses' || path === '/aprender' || path === '/comecar' || path.startsWith('/comecar/')
 }
 
 /** Screens that need a session (either role). */
 export function isProtectedPath(path: string): boolean {
-  return isAdminPath(path) || isCompanyOnlyPath(path) || path === '/vagas' || path === '/meu-perfil' || path === '/melhorar-curriculo' || path === '/aprender'
+  return isAdminPath(path) || isCompanyOnlyPath(path) || path === '/vagas' || path === '/meu-perfil' || path === '/minhas-candidaturas' || path === '/melhorar-curriculo' || path === '/interesses' || path === '/aprender'
 }
 
 /** Where to go after login: the requested screen if the role may see it, else the role's home. */

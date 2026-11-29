@@ -24,6 +24,17 @@ Diferencial do produto, em `/melhorar-curriculo` (só candidato). Entradas: cart
 
 Todas as chamadas ficam em `src/services/aiResumeApi.ts` (contrato `/profiles/me/ai/*` e `/profiles/me/versoes`).
 
+## Busca de candidatos e interesse (CS-1073, CS-1074)
+- `/empresa/buscar` (só empresa; item "Buscar candidatos" no menu da empresa): texto livre comparado por similaridade com os perfis, filtros de cidade, estado, modalidade e área, e compatibilidade mínima (Todos, 50, 60, 70, 80%). A busca fica no endereço (`?q=&cidade=&uf=&modalidade=&area=&min=`), então "Voltar" e recarregar mantêm os resultados.
+- `/empresa/candidatos/:id` (só empresa; `?vaga=<id>` mostra a compatibilidade com a vaga e volta para os candidatos da vaga): perfil completo sem e-mail, telefone e foto até o candidato aceitar o interesse (ou se ele se candidatou a uma vaga da empresa); "Demonstrar interesse" com vaga opcional e mensagem de até 500 caracteres. Cada cartão de `/vagas/:id/candidatos` tem "Ver perfil completo".
+- `/interesses` (só candidato; item "Interesses recebidos" no menu e aviso em `/vagas` quando há resposta pendente): aceitar libera o contato, recusar mantém protegido, com confirmação; dá para mudar de ideia.
+
+Chamadas em `src/services/candidateSearchApi.ts` (contrato no README do backend).
+
+## Variáveis de build
+- `VITE_API_URL`: URL da API
+- `VITE_CONTACT_EMAIL`: e-mail de contato da página `/ajuda` (opcional; sem ele, usa o da Política de Privacidade). No Docker: `--build-arg VITE_CONTACT_EMAIL=...`
+
 ## Tecnologias
 TypeScript strict, TailwindCSS 4, tokens via `@theme`
 

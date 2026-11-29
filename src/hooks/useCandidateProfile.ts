@@ -15,6 +15,8 @@ export function useCandidateProfile(seed?: (saved: CandidateProfile) => Candidat
   const [message, setMessage] = useState<string | null>(null)
   const [profileId, setProfileId] = useState<string | null>(null)
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
+  /** From the last save: were the suggested jobs recalculated? (undefined = older API) */
+  const [matchingUpdated, setMatchingUpdated] = useState<boolean | undefined>(undefined)
 
   useEffect(() => {
     let active = true
@@ -46,6 +48,7 @@ export function useCandidateProfile(seed?: (saved: CandidateProfile) => Candidat
     try {
       const res = await profileApi.saveMine(target)
       setProfile(res.profile)
+      setMatchingUpdated(res.matching_updated)
       setErrors([])
       setStatus('saved')
       return true
@@ -75,5 +78,5 @@ export function useCandidateProfile(seed?: (saved: CandidateProfile) => Candidat
     setStatus(s => (s === 'saved' ? 'ready' : s))
   }, [])
 
-  return { profile, setProfile, errors, status, message, save, clearFeedback, profileId, photoUrl, setPhotoUrl }
+  return { profile, setProfile, errors, status, message, save, clearFeedback, profileId, photoUrl, setPhotoUrl, matchingUpdated }
 }
