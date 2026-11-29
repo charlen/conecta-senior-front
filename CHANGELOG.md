@@ -7,6 +7,7 @@
 - `/empresa/candidatos/:id`: perfil para a empresa com contato protegido até o aceite; "Demonstrar interesse" com vaga opcional e mensagem curta; status enviado/aceito/recusado; contato (WhatsApp, telefone, e-mail, LinkedIn) depois do aceite; compatibilidade com a vaga quando aberto pelos candidatos da vaga
 - `/interesses`: o candidato vê os interesses (pendentes primeiro), aceita ou recusa com confirmação e pode mudar de ideia; aviso em `/vagas` e item "Interesses recebidos" no menu do candidato
 - Menu da empresa: "Buscar candidatos"; cartão de candidato da vaga: "Ver perfil completo"
+- Candidatos da vaga (CS-1077): quem só foi sugerido (sem candidatura nem aceite do interesse) aparece com "Contato liberado após candidatura ou aceite", sem e-mail, telefone ou foto (`contact_released`/`interest_status` da API); no celular o menu da empresa cabe em uma linha (5 itens, "Nova")
 
 ### Added (CS-1075, CS-1070, CS-1076: ajuda, minhas candidaturas e vagas sugeridas após salvar o perfil)
 - `/ajuda` pública (com ou sem login): perguntas frequentes em linguagem simples para candidatos e empresas (cadastro, como a IA ajuda e que não inventa nada, entrevista por voz, candidatura, privacidade, como apagar dados) e contato por e-mail. O e-mail vem de `VITE_CONTACT_EMAIL` (build arg no Dockerfile); sem ele, usa o da Política de Privacidade. Sem telefone

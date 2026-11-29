@@ -40,6 +40,9 @@ function normalizeCandidate(c: Partial<JobCandidate>): JobCandidate {
     photo_url: c.photo_url ?? '',
     percent: c.percent ?? 0,
     score: c.score ?? 0,
+    // Older backends had no contact_released and always sent the contact.
+    contact_released: c.contact_released ?? Boolean(c.email || c.phone),
+    interest_status: c.interest_status ?? '',
     applied: Boolean(c.applied),
     applied_at: c.applied_at
   }

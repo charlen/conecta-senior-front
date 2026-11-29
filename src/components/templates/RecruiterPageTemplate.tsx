@@ -7,7 +7,7 @@ type NavItem = { href: string; label: string; short: string }
 const NAV: NavItem[] = [
   { href: '/empresa/painel', label: 'Painel', short: 'Painel' },
   { href: '/minhas-vagas', label: 'Minhas vagas', short: 'Vagas' },
-  { href: '/vagas/nova', label: 'Nova vaga', short: 'Nova vaga' },
+  { href: '/vagas/nova', label: 'Nova vaga', short: 'Nova' },
   { href: '/empresa/buscar', label: 'Buscar candidatos', short: 'Buscar' },
   { href: '/minha-empresa', label: 'Dados da empresa', short: 'Empresa' }
 ]
@@ -81,7 +81,7 @@ export function RecruiterPageTemplate({ children, current, onNavigate, width = '
             </button>
           </div>
         </div>
-        <nav aria-label="Navegação da empresa" className="md:hidden grid grid-cols-4 gap-1 border-t border-slate-100 px-2 py-1.5">
+        <nav aria-label="Navegação da empresa" className="md:hidden grid grid-cols-5 gap-1 border-t border-slate-100 px-2 py-1.5">
           {NAV.map(item => link(item, true))}
         </nav>
       </header>
