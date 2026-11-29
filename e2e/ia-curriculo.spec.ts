@@ -140,7 +140,7 @@ test.describe('Melhorar meu currículo com IA', () => {
       texto: 'Cuidei da escrituração de 40 pequenas empresas clientes e preparei as declarações de Imposto de Renda.'
     })
 
-    // precisa_info: the question and a field; the answer goes as "editar" + texto
+    // precisa_info: the question and a field; the answer goes as "aceitar" + texto (backend fills the [?])
     const recent = suggestion(page, 'Suas experiências como conquistas', 'Experiência: Contadora sênior')
     await expect(recent.getByRole('button', { name: 'Aceitar' })).toHaveCount(0)
     const answer = recent.getByRole('textbox', { name: 'Precisamos de uma informação sua: Quantos analistas você treinou, mais ou menos?' })
@@ -149,8 +149,8 @@ test.describe('Melhorar meu currículo com IA', () => {
     await expect(answer).toBeFocused()
     await answer.fill('12')
     await recent.getByRole('button', { name: 'Enviar resposta' }).click()
-    await expect(recent).toContainText('Você salvou o seu texto.')
-    expect(api.lastBody(DECISION)).toEqual({ decisao: 'editar', texto: '12' })
+    await expect(recent).toContainText('Você aceitou esta sugestão. Seu currículo foi atualizado.')
+    expect(api.lastBody(DECISION)).toEqual({ decisao: 'aceitar', texto: '12' })
 
     // Reject
     const terms = suggestion(page, 'Palavras mais atuais', 'Habilidades')
@@ -169,7 +169,7 @@ test.describe('Melhorar meu currículo com IA', () => {
     expect(ai.decisions.map(d => `${d.id}:${d.decisao}`)).toEqual([
       'sug-resumo:aceitar',
       'sug-conquista-2:editar',
-      'sug-conquista-1:editar',
+      'sug-conquista-1:aceitar',
       'sug-termos:recusar'
     ])
     // Diagnosis and versions are refreshed after each change (62 + 3 x 5)

@@ -198,8 +198,9 @@ export function useAiResume(api: MockApi, opts: { consent?: boolean } = {}): AiS
     if (ai.decided.has(s.id)) return err(409, 'suggestion already decided')
     const { decisao, texto } = (req.body ?? {}) as { decisao?: string; texto?: string }
     if (decisao !== 'aceitar' && decisao !== 'editar' && decisao !== 'recusar') return err(400, 'decisao inválida')
-    if (decisao === 'editar' && !texto?.trim()) return err(400, 'texto obrigatório para editar')
-    if (decisao === 'aceitar' && (s.bloqueada || s.precisa_info)) return err(422, 'sugestão não pode ser aceita sem mudanças')
+    if (decisao === 'editar' && !texto?.trim()) return err(422, 'texto_required')
+    if (s.precisa_info && decisao === 'aceitar' && !texto?.trim()) return err(422, 'info_required')
+    if (decisao === 'aceitar' && s.bloqueada) return err(422, 'suggestion_blocked')
     ai.decided.add(s.id)
     ai.decisions.push({ id: s.id, decisao, ...(texto !== undefined ? { texto } : {}) })
     const profile = profileOf(req)

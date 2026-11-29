@@ -51,14 +51,27 @@ const MESSAGES: Record<Exclude<AiErrorKind, 'other'>, string> = {
   already_decided: 'Esta sugestão já tinha sido revisada.'
 }
 
+/** Specific backend codes (422/409) with a message that tells what happened and what to do. */
+const DETAIL: Record<string, (itens: string) => string> = {
+  profile_changed: () => 'Essa parte do seu currículo mudou depois que a sugestão foi feita. Gere novas sugestões para continuar.',
+  factuality: (itens) => `Seu texto mantém uma informação que você não nos contou${itens ? ` (${itens})` : ''}. Ajuste o texto e tente de novo.`,
+  suggestion_blocked: () => 'Esta sugestão não pode ser aplicada porque trazia uma informação que você não nos contou.',
+  info_required: () => 'Escreva a informação pedida para continuar. Se não souber, recuse a sugestão.',
+  texto_required: () => 'O texto não pode ficar vazio.',
+}
+
 /** Maps an HTTP error to a typed error with a plain pt-BR message. */
 export async function aiErrorFrom(res: Response, fallback: string): Promise<AiResumeError> {
-  const body = (await res.json().catch(() => ({}))) as { error?: string }
+  const body = (await res.json().catch(() => ({}))) as { error?: string; itens?: unknown }
   const code = body.error ?? ''
   let kind: AiErrorKind = 'other'
   if (code === 'consent_required' || (res.status === 403 && !code)) kind = 'consent_required'
   else if (code === 'ai_unavailable' || res.status === 503) kind = 'ai_unavailable'
-  else if (res.status === 409) kind = 'already_decided'
+  else if (res.status === 409 && code !== 'profile_changed') kind = 'already_decided'
+  if (kind === 'other' && DETAIL[code]) {
+    const itens = Array.isArray(body.itens) ? body.itens.filter(x => typeof x === 'string').join(', ') : ''
+    return new AiResumeError(DETAIL[code](itens), kind, res.status)
+  }
   return new AiResumeError(kind === 'other' ? fallback : MESSAGES[kind], kind, res.status)
 }
 

@@ -115,7 +115,7 @@ export function SuggestionCard({ suggestion: s, where, status, busy, error, onDe
           />
           {emptyError && <p id={`${fieldId}-erro`} className="mt-2 text-xl font-semibold text-red-800">{emptyError}</p>}
           <div className="mt-4 flex flex-col gap-3 md:flex-row">
-            <Button variant="primary" disabled={busy} onClick={() => validate(answer, 'Escreva sua resposta para continuar.') && onDecide('editar', answer.trim())}>
+            <Button variant="primary" disabled={busy} onClick={() => validate(answer, 'Escreva sua resposta para continuar.') && onDecide('aceitar', answer.trim())}>
               Enviar resposta
             </Button>
             <Button variant="secondary" disabled={busy} onClick={() => onDecide('recusar')}>Recusar</Button>
