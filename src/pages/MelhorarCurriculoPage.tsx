@@ -13,7 +13,8 @@ import { ProfileDiagnosis } from '../components/organisms/ProfileDiagnosis'
 import { SuggestionCard, type SuggestionCardState, type SuggestionStatus } from '../components/organisms/SuggestionCard'
 import { SuggestionReview } from '../components/organisms/SuggestionReview'
 import { VersionHistory } from '../components/organisms/VersionHistory'
-import { AiResumeError, aiResumeApi } from '../services/aiResumeApi'
+import { AiResumeError, aiResumeApi, toSession } from '../services/aiResumeApi'
+import { INTERVIEW_SUGGESTIONS_KEY } from '../services/interviewApi'
 import { profileApi } from '../services/profileApi'
 import type { Diagnosis, ProfileVersion, SuggestionDecision, SuggestionSession } from '../types/aiResume'
 import type { CandidateExperience } from '../types/candidate'
@@ -54,6 +55,8 @@ export default function MelhorarCurriculoPage() {
   const [revokeOpen, setRevokeOpen] = useState(false)
   const [revokeError, setRevokeError] = useState<string | null>(null)
   const suggestionsRef = useRef<HTMLHeadingElement>(null)
+  /** Came from the voice interview (CS-1050): 'com' = its suggestions are shown, 'sem' = none came along */
+  const [fromInterview, setFromInterview] = useState<'com' | 'sem' | null>(null)
 
   const loadDiagnosis = useCallback(async () => {
     try {
@@ -77,11 +80,39 @@ export default function MelhorarCurriculoPage() {
     }
   }, [])
 
+  /** Suggestions the interview created (EntrevistaPage stores the finish response): shown without generating new ones. */
+  const takeInterviewSuggestions = useCallback(() => {
+    let raw: string | null
+    try {
+      raw = sessionStorage.getItem(INTERVIEW_SUGGESTIONS_KEY)
+      sessionStorage.removeItem(INTERVIEW_SUGGESTIONS_KEY)
+    } catch {
+      raw = null
+    }
+    const fromUrl = new URLSearchParams(window.location.search).get('origem') === 'entrevista'
+    let s: SuggestionSession | null
+    try {
+      s = raw ? toSession(JSON.parse(raw)) : null
+    } catch {
+      s = null
+    }
+    if (!s) {
+      if (fromUrl) setFromInterview('sem')
+      return
+    }
+    setSession(s)
+    setCards(Object.fromEntries(s.sugestoes.map(x => [x.id, { status: 'pendente', busy: false, error: null } as CardState])))
+    setGen('done')
+    setFromInterview('com')
+    requestAnimationFrame(() => suggestionsRef.current?.focus())
+  }, [])
+
   const loadMain = useCallback(async () => {
     setPhase('ready')
+    takeInterviewSuggestions()
     profileApi.getMine().then(r => setExperiences(r.profile.experiences)).catch(() => undefined)
     await Promise.all([loadDiagnosis(), loadVersions()])
-  }, [loadDiagnosis, loadVersions])
+  }, [loadDiagnosis, loadVersions, takeInterviewSuggestions])
 
   useEffect(() => {
     aiResumeApi
@@ -260,6 +291,14 @@ export default function MelhorarCurriculoPage() {
               <h2 id="sugestoes-title" ref={suggestionsRef} tabIndex={-1} className="text-3xl font-bold text-slate-900 focus:outline-none">
                 Sugestões para o seu currículo
               </h2>
+
+              {fromInterview && (
+                <p className="mt-4 rounded-2xl border-2 border-[#2563eb] bg-blue-50 p-5 text-xl leading-relaxed text-slate-900">
+                  {fromInterview === 'com'
+                    ? 'Estas sugestões vêm das respostas da sua entrevista. Confira cada uma: nada muda no seu currículo sem a sua decisão.'
+                    : 'Sua entrevista terminou e as respostas foram guardadas. Toque em Gerar sugestões para ver o que melhorar no seu currículo.'}
+                </p>
+              )}
 
               {gen !== 'done' && gen !== 'loading' && (
                 <>

@@ -20,6 +20,7 @@ import MetodoPage from './pages/MetodoPage'
 import WizardPage from './pages/WizardPage'
 import CurriculoPage from './pages/CurriculoPage'
 import VozPage from './pages/VozPage'
+import EntrevistaPage from './pages/EntrevistaPage'
 import RevisaoPage from './pages/RevisaoPage'
 import ConfirmadoPage from './pages/ConfirmadoPage'
 import PerfilPage from './pages/PerfilPage'
@@ -102,6 +103,9 @@ function AppRoutes() {
   }
   if (path === '/comecar/voz') {
     return <VozPage />
+  }
+  if (path === '/comecar/entrevista') {
+    return <EntrevistaPage />
   }
   if (path === '/comecar/curriculo') {
     return <CurriculoPage />

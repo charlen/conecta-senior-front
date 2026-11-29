@@ -1,10 +1,11 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Button } from '../components/atoms/Button'
 import { IconBriefcase, IconCheckCircle, IconClock, IconLock, IconMic } from '../components/atoms/icons'
 import { Alerta } from '../components/molecules/Alerta'
 import { OnboardingTemplate } from '../components/templates/OnboardingTemplate'
 import { useAuth } from '../contexts/AuthContext'
-import { VOICE_MESSAGES, VoiceError, pickRecorderMimeType, voiceApi } from '../services/voiceApi'
+import { useGravador } from '../hooks/useGravador'
+import { VOICE_MESSAGES, VoiceError, voiceApi } from '../services/voiceApi'
 import { loginPathFor } from '../utils/session'
 
 type Estado = 'pronto' | 'gravando' | 'processando'
@@ -31,7 +32,7 @@ export default function VozPage() {
   const [erro, setErro] = useState<string | null>(null)
   // /voice/* needs a session; onboarding opens without one, so the screen asks to log in.
   const [semSessao, setSemSessao] = useState<'no_session' | 'session_expired' | null>(isAuthenticated ? null : 'no_session')
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null)
+  const gravador = useGravador()
 
   const processar = async (blob: Blob) => {
     try {
@@ -54,38 +55,16 @@ export default function VozPage() {
 
   const iniciar = async () => {
     setErro(null)
-    let stream: MediaStream
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-    } catch {
-      setErro('Não conseguimos usar o microfone. Permita o acesso ao microfone no navegador e tente de novo.')
-      return
-    }
-    const mimeType = pickRecorderMimeType()
-    let recorder: MediaRecorder
-    try {
-      recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream)
-    } catch {
+    const falha = await gravador.iniciar({ maxMs: RECORDING_MS, onParar: () => setEstado('processando'), onAudio: blob => void processar(blob) })
+    if (falha === 'sem_suporte') {
       setErro('Este navegador não consegue gravar áudio. Tente pelo Chrome ou pelo Safari atualizado, ou preencha digitando.')
       return
     }
-    const chunks: Blob[] = []
-    recorder.ondataavailable = e => {
-      if (e.data && e.data.size > 0) chunks.push(e.data)
+    if (falha) {
+      setErro('Não conseguimos usar o microfone. Permita o acesso ao microfone no navegador e tente de novo.')
+      return
     }
-    recorder.onstop = () => {
-      stream.getTracks?.().forEach(track => track.stop())
-      // The real format: what the recorder used, else what we asked for, else the chunk's own type.
-      const type = recorder.mimeType || mimeType || chunks[0]?.type || 'audio/webm'
-      void processar(new Blob(chunks, { type }))
-    }
-    recorder.start()
-    mediaRecorderRef.current = recorder
     setEstado('gravando')
-    setTimeout(() => {
-      setEstado('processando')
-      recorder.stop()
-    }, RECORDING_MS)
   }
 
   const ocupado = estado !== 'pronto' || semSessao !== null
@@ -103,7 +82,7 @@ export default function VozPage() {
               variant="primary"
               disabled={!podeContinuar}
               aria-describedby={podeContinuar ? undefined : 'voz-continuar-dica'}
-              onClick={() => (window.location.href = '/comecar/passo/1')}
+              onClick={() => (window.location.href = '/comecar/entrevista')}
             >
               Continuar
             </Button>
