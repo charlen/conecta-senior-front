@@ -5,7 +5,9 @@
  * read-only archived version, "IA e voz" status and the "em breve" items; interviewer voice
  * (CS-1069): voice in use, listen / test / use / edit / delete, new voice from a file with
  * the Whisper transcription to check, and the voice + speed of the script persona.
- * Prints a01–a14 (see fixtures/shots.ts). Data/handlers: fixtures/adminData.ts.
+ * AI without deploy (CS-1007/1008/1009: status polling, manual actions, editable config + history)
+ * and interviews (CS-1055: list, question stats, detail). Prints a01–a21 (see fixtures/shots.ts).
+ * Data/handlers: fixtures/adminData.ts and fixtures/adminIaData.ts.
  */
 import type { Page } from '@playwright/test'
 import { loginAs } from './fixtures/auth'
@@ -24,6 +26,8 @@ const actions = (page: Page) => page.getByRole('region', { name: 'Ações do ras
 const vozes = (page: Page) => page.getByRole('region', { name: 'Voz da entrevistadora' })
 const emUso = (page: Page) => page.getByRole('group', { name: 'Voz em uso agora' })
 const perfil = (page: Page, name: string) => vozes(page).getByRole('article', { name, exact: true })
+const acoes = (page: Page) => page.getByRole('region', { name: 'Ações manuais' })
+const config = (page: Page) => page.getByRole('region', { name: 'Configurações da IA' })
 const plays = (page: Page) => page.evaluate(() => (window as unknown as { __plays: number }).__plays)
 /** A valid 0,2 s silent WAV (16-bit mono 8 kHz), so the browser player shows its duration. */
 function silentWav(): Buffer {
@@ -211,27 +215,236 @@ test.describe('Painel administrativo', () => {
     expect(api.lastBody('POST /admin/interview/scripts')).toEqual({ name: 'Roteiro inicial (rascunho)', from_id: 1 })
   })
 
-  test('IA e voz mostra o estado da IA; itens em breve', async ({ page, api }, info) => {
+  test('IA e voz mostra o estado da IA; Métricas em breve', async ({ page, api }, info) => {
     useAdminPanel(api)
     await loginAs(page, adminUser)
     await page.goto('/admin/roteiros')
     await openMenu(page, 'IA e voz')
     await expect(page).toHaveURL(/\/admin\/ia$/)
-    await expect(page.getByText('Usando o reserva')).toBeVisible()
+    await expect(page.getByTestId('ia-estado')).toHaveText('Usando o reserva')
     await expect(page.getByText('context deadline exceeded (timeout 30s)')).toBeVisible()
     await expect(page.getByText('AI_FALLBACK_API_KEY')).toBeVisible()
+    await expect(config(page).getByRole('listitem', { name: 'Chave do provedor externo' })).toContainText('Configurada (oculta)')
+    await expect(page.getByRole('listitem', { name: 'Tempo de resposta: IA da casa (Ollama)' })).toContainText('Média 3,1 s · última 4,2 s')
+    await expect(page.getByTestId('ia-instancia')).toContainText('memória da API')
+    await expect(page.getByRole('list', { name: 'Alterações' }).getByRole('listitem')).toHaveCount(1)
+    await expect(perfil(page, 'Lia calma')).toBeVisible()
     expect(api.calls).toContain('GET /admin/ai/status')
-    await shot(page, info, 'a09-admin-ia-voz', 'Painel admin: IA e voz (estado do modelo, últimas falhas e configuração)', {
-      change: 'Mudou: a página ganhou a área "Voz da entrevistadora", com a voz em uso, as vozes cadastradas, o cadastro de nova voz e o teste de voz.'
+    await shot(page, info, 'a09-admin-ia-voz', 'Painel admin: IA e voz (situação, tempo de resposta, ações, configurações e voz)', {
+      change:
+        'Mudou: a situação se atualiza sozinha e explica cada estado em linguagem simples; entraram o tempo de resposta, as ações manuais, as configurações editáveis com histórico e um aviso discreto sobre o estado guardado na memória da API.'
     })
 
-    await openMenu(page, 'Entrevistas')
-    await expect(h1(page, 'Entrevistas')).toBeVisible()
+    await openMenu(page, 'Métricas')
+    await expect(h1(page, 'Métricas')).toBeVisible()
     await expect(page.getByText('Em breve', { exact: true })).toBeVisible()
-    if (!isMobile(info.project.name)) await expect(page.getByRole('link', { name: 'Entrevistas em breve' })).toHaveAttribute('aria-current', 'page')
-    await shot(page, info, 'a10-admin-em-breve', 'Painel admin: item do menu ainda em construção (Entrevistas)', {
-      change: 'Tela nova: Entrevistas e Métricas já aparecem no menu, com o aviso de que chegam em breve.'
+    if (!isMobile(info.project.name)) {
+      await expect(page.getByRole('link', { name: 'Métricas em breve' })).toHaveAttribute('aria-current', 'page')
+      await expect(page.getByRole('link', { name: 'Entrevistas', exact: true }).filter({ visible: true })).toBeVisible()
+    }
+    await shot(page, info, 'a10-admin-em-breve', 'Painel admin: item do menu ainda em construção (Métricas)', {
+      change: 'Mudou: Entrevistas saiu do "em breve" e virou tela de verdade; só Métricas continua com o aviso.'
     })
+  })
+
+  test('IA e voz: situação atualiza sozinha; ações manuais com confirmação e registro', async ({ page, api }, info) => {
+    const admin = useAdminPanel(api)
+    await loginAs(page, adminUser)
+    await page.goto('/admin/ia')
+    await expect(page.getByTestId('ia-estado')).toHaveText('Usando o reserva')
+    await expect(page.getByText('Quem responde agora: Provedor externo')).toBeVisible()
+
+    // Polling: a nova leitura chega sozinha depois de 10 s
+    const reads = admin.ai.statusReads
+    Object.assign(admin.ai.status.breaker, { estado: 'DUAL', aberto_ate: undefined, dual_ate: new Date(Date.now() + 4 * 60_000).toISOString(), sonda_saudavel: true })
+    admin.ai.status.provedor_atual = 'ollama+externo'
+    await page.clock.runFor(10_000)
+    await expect(page.getByTestId('ia-estado')).toHaveText('Voltando ao normal')
+    await expect(page.getByText('Quem responde agora: Os dois (em teste)')).toBeVisible()
+    expect(admin.ai.statusReads).toBeGreaterThan(reads)
+
+    // Forçar externo pede confirmação; cancelar não chama a API
+    await acoes(page).getByRole('button', { name: 'Mandar tudo para o externo' }).click()
+    const dialog = page.getByRole('alertdialog', { name: 'Mandar tudo para o reserva?' })
+    await expect(dialog).toContainText('pode cobrar por uso')
+    await shot(page, info, 'a15-admin-ia-acao-confirmar', 'Painel admin: confirmação antes de mandar tudo para o provedor externo', {
+      fullPage: false,
+      change: 'Tela nova: as ações manuais (fixar na IA da casa, mandar tudo para o externo, voltar ao automático) pedem confirmação e avisam que ficam registradas com o nome de quem fez.'
+    })
+    await dialog.getByRole('button', { name: 'Cancelar' }).click()
+    expect(api.calls).not.toContain('POST /admin/ai/actions')
+
+    await acoes(page).getByRole('button', { name: 'Mandar tudo para o externo' }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Usar o externo' }).click()
+    await expect(acoes(page).getByRole('status')).toContainText('Pronto: tudo vai para o provedor externo.')
+    expect(api.lastBody('POST /admin/ai/actions')).toEqual({ acao: 'forcar_externo', confirmar: true })
+    await expect(page.getByTestId('ia-estado')).toHaveText('Fixado no reserva')
+    await expect(acoes(page)).toContainText(`Última ação: ${adminUser.email} mandou tudo para o externo`)
+    await expect(acoes(page).getByRole('button', { name: 'Mandar tudo para o externo' })).toBeDisabled()
+    await expect(page.getByRole('list', { name: 'Alterações' }).getByRole('listitem').first()).toContainText(`${adminUser.email} mandou tudo para o externo`)
+    await shot(page, info, 'a16-admin-ia-fixado-externo', 'Painel admin: ações manuais depois de mandar tudo para o externo, com quem fez e quando', {
+      element: acoes(page),
+      change: 'Tela nova: depois da ação aparece a confirmação, o botão da ação em vigor fica desativado e a área registra quem fez e quando; a situação passa a "Fixado no reserva".'
+    })
+
+    // Voltar ao automático
+    await acoes(page).getByRole('button', { name: 'Voltar ao automático' }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Voltar ao automático' }).click()
+    await expect(page.getByTestId('ia-estado')).toHaveText('Normal')
+    expect(api.lastBody('POST /admin/ai/actions')).toEqual({ acao: 'resetar', confirmar: true })
+  })
+
+  test('IA e voz: forçar externo fica bloqueado sem provedor externo', async ({ page, api }) => {
+    const admin = useAdminPanel(api)
+    admin.ai.status.externo_configurado = false
+    await loginAs(page, adminUser)
+    await page.goto('/admin/ia')
+    await expect(acoes(page).getByRole('button', { name: 'Mandar tudo para o externo' })).toBeDisabled()
+    await expect(acoes(page)).toContainText('configure antes o endereço e o modelo do provedor externo')
+  })
+
+  test('IA e voz: editar configuração com validação, histórico e voltar ao valor do ambiente', async ({ page, api }, info) => {
+    useAdminPanel(api)
+    await loginAs(page, adminUser)
+    await page.goto('/admin/ia')
+    const timeout = config(page).getByRole('listitem', { name: 'Tempo máximo por resposta' })
+    await expect(timeout).toContainText('30 segundos')
+    await expect(timeout).toContainText('Do ambiente')
+    const model = config(page).getByRole('listitem', { name: 'Modelo do Ollama' })
+    await expect(model).toContainText('Alterado no painel')
+    await expect(model).toContainText('No ambiente: llama3.1')
+    // O segredo não tem botão de alterar e nunca aparece
+    await expect(config(page).getByRole('listitem', { name: 'Chave do provedor externo' }).getByRole('button')).toHaveCount(0)
+
+    // Validação no navegador
+    await timeout.getByRole('button', { name: 'Alterar Tempo máximo por resposta' }).click()
+    const input = timeout.getByLabel(/Novo valor/)
+    await input.fill('999')
+    await timeout.getByRole('button', { name: 'Salvar' }).click()
+    await expect(timeout.getByRole('alert')).toHaveText('Use um valor entre 1 e 300.')
+    await expect(input).toHaveAttribute('aria-invalid', 'true')
+    expect(api.calls).not.toContain('PUT /admin/ai/config/AI_TIMEOUT_SECONDS')
+    await shot(page, info, 'a17-admin-ia-config-erro', 'Painel admin: configuração da IA com valor fora da faixa', {
+      element: timeout,
+      change: 'Tela nova: cada configuração mostra o valor em uso e de onde ele vem (ambiente, painel ou padrão); ao alterar, o valor é conferido antes de salvar, com a faixa aceita.'
+    })
+
+    await input.fill('60')
+    await timeout.getByRole('button', { name: 'Salvar' }).click()
+    await expect(config(page).getByRole('status')).toHaveText('Tempo máximo por resposta agora é 60 segundos.')
+    await expect(timeout).toContainText('Alterado no painel')
+    await expect(timeout).toContainText('No ambiente: 30 segundos')
+    expect(api.lastBody('PUT /admin/ai/config/:chave')).toEqual({ valor: '60' })
+    const history = page.getByRole('list', { name: 'Alterações' }).getByRole('listitem')
+    await expect(history.first()).toContainText(`${adminUser.email} alterou Tempo máximo por resposta`)
+    await expect(history.first()).toContainText('de 30 segundos para 60 segundos')
+
+    // Voltar ao valor do ambiente (com confirmação)
+    await model.getByRole('button', { name: 'Voltar ao valor do ambiente: Modelo do Ollama' }).click()
+    const dialog = page.getByRole('alertdialog', { name: 'Voltar ao valor do ambiente?' })
+    await expect(dialog).toContainText('Modelo do Ollama deixa de usar llama3.2 e volta para llama3.1')
+    await dialog.getByRole('button', { name: 'Voltar ao valor do ambiente' }).click()
+    await expect(model).toContainText('Do ambiente')
+    await expect(model.getByRole('button', { name: /Voltar ao valor do ambiente/ })).toHaveCount(0)
+    expect(api.calls).toContain('DELETE /admin/ai/config/AI_PRIMARY_MODEL')
+    await expect(history).toHaveCount(3)
+    await expect(history.first()).toContainText('voltou ao valor do ambiente Modelo do Ollama')
+    await shot(page, info, 'a18-admin-ia-historico', 'Painel admin: histórico de alterações da IA (quem, quando, antes e depois)', {
+      element: page.getByRole('region', { name: 'Histórico de alterações' }),
+      change: 'Tela nova: lista quem mudou cada configuração, quando, o valor de antes e o de depois, junto com as ações manuais.'
+    })
+
+    // Entrevista: limites e privacidade (chaves INTERVIEW_*), inteiros >= 0
+    const limites = page.getByRole('region', { name: 'Entrevista: limites e privacidade' })
+    const turns = limites.getByRole('listitem', { name: 'Falas por entrevista' })
+    await expect(turns).toContainText('60 falas')
+    await expect(turns).toContainText('Padrão do sistema')
+    await turns.getByRole('button', { name: 'Alterar Falas por entrevista' }).click()
+    await turns.getByLabel(/Novo valor/).fill('-1')
+    await turns.getByRole('button', { name: 'Salvar' }).click()
+    await expect(turns.getByRole('alert')).toHaveText('Use um valor entre 0 e 500.')
+    await turns.getByLabel(/Novo valor/).fill('80')
+    await turns.getByRole('button', { name: 'Salvar' }).click()
+    await expect(limites.getByRole('status')).toHaveText('Falas por entrevista agora é 80 falas.')
+    expect(api.lastBody('PUT /admin/ai/config/:chave')).toEqual({ valor: '80' })
+    await shot(page, info, 'a21-admin-entrevista-limites', 'Painel admin: limites e privacidade da entrevista (tempo, quantidade e por quanto tempo guardar)', {
+      element: limites,
+      change: 'Tela nova: os limites da entrevista (tempo de resposta, tamanho do áudio, entrevistas por dia, falas e aprofundamentos) e os prazos de guarda do texto e do áudio podem ser alterados no painel, com validação e volta ao valor do ambiente.'
+    })
+
+    // Erro do servidor aparece no campo
+    api.on('PUT /admin/ai/config/:chave', () => ({ status: 400, body: { error: 'invalid_value', message: 'Use só o nome do modelo, sem espaços (até 100 letras).' } }))
+    await model.getByRole('button', { name: 'Alterar Modelo do Ollama' }).click()
+    await model.getByLabel(/Novo valor/).fill('qwen2.5')
+    await model.getByRole('button', { name: 'Salvar' }).click()
+    await expect(model.getByRole('alert')).toHaveText('Use só o nome do modelo, sem espaços (até 100 letras).')
+  })
+
+  test('Entrevistas: lista paginada e perguntas que pedem atenção', async ({ page, api }, info) => {
+    useAdminPanel(api)
+    await loginAs(page, adminUser)
+    await page.goto('/admin/roteiros')
+    await openMenu(page, 'Entrevistas')
+    await expect(page).toHaveURL(/\/admin\/entrevistas$/)
+    await expect(h1(page, 'Entrevistas')).toBeVisible()
+    const atencao = page.getByRole('list', { name: 'Perguntas que pedem atenção' }).getByRole('listitem')
+    await expect(atencao).toHaveCount(2)
+    await expect(atencao.first()).toContainText('Qual foi uma conquista no trabalho que te deu orgulho?')
+    await expect(atencao.first()).toContainText('43% pularam (9)')
+    const items = page.getByRole('list', { name: 'Entrevistas' }).getByRole('article')
+    await expect(items).toHaveCount(20)
+    await expect(items.first()).toContainText('Maria Aparecida Souza')
+    await expect(items.first()).toContainText('roteiro versão 3')
+    await expect(items.first()).toContainText('4 respostas de 4 perguntas · 0 aprofundamentos · 0 pulos · 3 sugestões geradas')
+    await expect(page.getByText('Página 1 de 2')).toBeVisible()
+    if (!isMobile(info.project.name)) await expect(page.getByRole('link', { name: 'Entrevistas', exact: true }).filter({ visible: true })).toHaveAttribute('aria-current', 'page')
+    await shot(page, info, 'a19-admin-entrevistas', 'Painel admin: entrevistas realizadas e perguntas que pedem atenção', {
+      change: 'Tela nova: substitui o "em breve" de Entrevistas. Mostra as perguntas com mais pulos e aprofundamentos e a lista paginada das entrevistas (data, situação, versão do roteiro, respostas, aprofundamentos e pulos), só de quem aceitou o termo de voz.'
+    })
+
+    await page.getByRole('button', { name: 'Ver todas as 4 perguntas' }).click()
+    await expect(page.getByRole('list', { name: 'Todas as perguntas' }).getByRole('listitem')).toHaveCount(4)
+
+    await page.getByRole('button', { name: 'Próximas' }).click()
+    await expect(page.getByText('Página 2 de 2')).toBeVisible()
+    await expect(items).toHaveCount(3)
+    await expect(page).toHaveURL(/\/admin\/entrevistas\?pagina=2$/)
+    expect(api.calls).toContain('GET /admin/interview/sessions')
+  })
+
+  test('Entrevistas: detalhe com perguntas, transcrições, avaliações e sugestões', async ({ page, api }, info) => {
+    useAdminPanel(api)
+    await loginAs(page, adminUser)
+    await page.goto('/admin/entrevistas')
+    await page.getByRole('link', { name: 'Ver a entrevista de Maria Aparecida Souza' }).first().click()
+    await expect(page).toHaveURL(/\/admin\/entrevistas\/300$/)
+    await expect(h1(page, 'Entrevista de Maria Aparecida Souza')).toBeVisible()
+    const q1 = page.getByRole('article', { name: 'Pergunta 1' })
+    await expect(page.getByText('2 de 4 perguntas · 2 aprofundamento(s) · 1 pulo(s)')).toBeVisible()
+    await expect(q1).toContainText('2 aprofundamentos')
+    await expect(q1).toContainText('“Foram doze anos, até a loja fechar.”')
+    await expect(q1).toContainText('Avaliação da IA: faltou algo · Faltou contar o que fazia no dia a dia.')
+    await expect(page.getByRole('article', { name: 'Pergunta 2' })).toContainText('Pulada')
+    await expect(page.getByRole('region', { name: 'Sugestões geradas para o perfil' })).toContainText('Atendente com 12 anos de experiência')
+    await shot(page, info, 'a20-admin-entrevista-detalhe', 'Painel admin: uma entrevista com as falas, as avaliações da IA e as sugestões geradas', {
+      change: 'Tela nova: mostra cada pergunta do roteiro com o que aconteceu (respondida, pulada, não se aplicava), a transcrição de cada fala, a avaliação da IA e as sugestões geradas para o perfil.'
+    })
+
+    await page.getByRole('link', { name: 'Voltar para as entrevistas' }).click()
+    await expect(page).toHaveURL(/\/admin\/entrevistas$/)
+
+    await page.goto('/admin/entrevistas/9999')
+    await expect(page.getByRole('alert')).toContainText('Entrevista não encontrada')
+  })
+
+  test('Entrevistas: lista vazia', async ({ page, api }) => {
+    const admin = useAdminPanel(api)
+    admin.interviews.sessions = []
+    admin.interviews.stats = { sessoes_consideradas: 0, perguntas: [] }
+    await loginAs(page, adminUser)
+    await page.goto('/admin/entrevistas')
+    await expect(page.getByText('Nenhuma entrevista por aqui ainda.')).toBeVisible()
+    await expect(page.getByText('Ainda não há respostas suficientes para comparar as perguntas.')).toBeVisible()
   })
 
   test('IA e voz: voz da entrevistadora em uso, ouvir, testar, usar, editar e excluir', async ({ page, api }, info) => {
