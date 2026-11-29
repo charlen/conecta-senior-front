@@ -1,20 +1,9 @@
-import { HTMLAttributes } from 'react'
+import { ICONS, type IconName, type SvgIconProps } from './icons'
 
-type IconProps = HTMLAttributes<HTMLSpanElement> & {
-  name?: string
-  size?: number
-}
+type IconProps = SvgIconProps & { name: IconName }
 
-export function Icon({ name, size = 24, className = '', ...props }: IconProps) {
-  return (
-    <span
-      aria-hidden="true"
-      className={`inline-flex items-center justify-center ${className}`}
-      style={{ width: size, height: size }}
-      {...props}
-    >
-      {/* Placeholder para ícone - pode ser substituído por lucide-react */}
-      <span className="text-current">{name || '•'}</span>
-    </span>
-  )
+/** Icon by name from the shared set in `icons.tsx` (decorative, `aria-hidden`). */
+export function Icon({ name, ...props }: IconProps) {
+  const Component = ICONS[name]
+  return <Component {...props} />
 }

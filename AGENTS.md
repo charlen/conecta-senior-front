@@ -17,10 +17,10 @@ Ver `PRINCIPLES.md` para modo de trabalho, qualidade e governança.
 ```
 src/
   components/
-    atoms/        Avatar, Button, Input, Textarea, Label, Container, Heading, Pill, Text
+    atoms/        icons.tsx (SVGs: IconDocument, IconMic...; `Icon name=`), Avatar, Button, Input, Textarea, Label, Container, Heading, Pill, Text
     molecules/    ButtonRow, Card, ChipButton, ChipGroup, FormField, StepHeader, BarraProgresso, LegalLinks, ProfileField, SummaryCard, Alerta, CartaoOpcao, ConfirmModal, JobCard, CodeField, ResendCode, EmailField, ShowPasswordToggle, Dropdown, JobStatusBadge, SkillsInput, AiResumeCta, ScoreGauge, DiffText
     organisms/    RegistrationForm, InterviewStep, WelcomeSection, ProfileReviewFlow, ProfileSectionFields, PhotoEditor, PasswordChangeForm, CandidateMatchCard, JobForm, CompanyForm, AiConsentPanel, ProfileDiagnosis, SuggestionCard, VersionHistory
-    templates/    PageTemplate, StepTemplate, HeroStepTemplate, HeroPageTemplate, LegalPageTemplate, AuthStepTemplate, RecruiterPageTemplate
+    templates/    PageTemplate, StepTemplate, HeroStepTemplate, HeroPageTemplate, LegalPageTemplate, AuthStepTemplate, RecruiterPageTemplate, OnboardingTemplate
   content/       legal.ts (textos da Política de Privacidade e Termos de Uso)
   contexts/      FlowContext, AuthContext
   hooks/         useFlow, useRascunhoPerfil, useCandidateProfile, useFieldError, useCountdown, useUnsavedChangesGuard
@@ -98,6 +98,8 @@ Playwright 1.65.1 com API simulada no próprio Playwright (`page.route` em `http
 - Autenticação (`/cadastro`, `/entrar`) usa `AuthStepTemplate`: uma pergunta por tela, "Passo X de Y", erros no campo via `ProfileField`/`useFieldError`; chamadas só via `authApi`
 - Páginas legais públicas: `/privacidade` e `/termos` (conteúdo em `src/content/legal.ts`, e-mail de contato em `LEGAL_CONTACT_EMAIL`)
 - Melhorar meu currículo com IA (`/melhorar-curriculo`, Titan CS-0955, CS-0957..0961, CS-0967, CS-0979): toda chamada do contrato `/profiles/me/ai/*` e `/profiles/me/versoes` passa por `services/aiResumeApi.ts` (mapeadores `to*` completam campos ausentes; erros viram `AiResumeError` com `kind` `consent_required` | `ai_unavailable` | `already_decided` | `other`). Nada é enviado à IA antes da autorização (`AI_CONSENT_VERSION` vai no `PUT`); quem desliga volta para a autorização. Sugestão bloqueada nunca mostra "Aceitar"; `precisa_info` não tem "Aceitar" e a resposta vai como `editar` + `texto`. Diff ANTES/DEPOIS por palavra em `utils/textDiff.ts`; rótulos em `utils/aiResumeLabels.ts`. "Ouvir" não existe porque o front não usa `POST /voice/synthesize`
+- Ícones: sempre do conjunto `atoms/icons.tsx` (monocromáticos, `currentColor`, decorativos); padrão visual = ícone `text-primary` em quadrado `bg-blue-100`. Nunca emoji como ícone
+- `/comecar/metodo` e `/comecar/voz` usam `OnboardingTemplate` (título h1); a voz só libera "Continuar" com transcrição
 - Rotas onboarding: `/comecar/metodo`, `/comecar/voz`, `/comecar/curriculo`, `/comecar/passo/:n`, `/comecar/revisao`, `/comecar/confirmado`
 
 ## Governança de artefatos

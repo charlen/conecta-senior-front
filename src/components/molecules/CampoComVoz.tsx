@@ -17,7 +17,7 @@ export function CampoComVoz({ id, label, value, onChange, onFalar }: CampoComVoz
       <div className="flex gap-3">
         <Input id={id} value={value} onChange={e => onChange(e.target.value)} />
         <Button variant="secondary" onClick={onFalar} className="px-4 py-3 text-lg">
-          <Icon name="🎤" size={20} />
+          <Icon name="mic" size={20} className="inline-block align-middle" />
           <span className="ml-2">Falar</span>
         </Button>
       </div>

@@ -491,3 +491,14 @@ Todas as solicitações foram interpretadas por linguagem natural, traduzidas pa
 - "Ouvir" não foi feito: o front não usa `POST /voice/synthesize` hoje
 - Testes: 24 novos no vitest; `e2e/ia-curriculo.spec.ts` (6 casos x 2 dispositivos) e prints 90–99 conferidos
 
+---
+
+## 2026-11-29 CS-1020: ícones azuis nas telas de método e de voz (Claude Code)
+
+**O que foi pedido:** revisão da galeria nos prints 30 ("Como você prefere preencher?") e 39 ("Preencher por voz") do celular: telas ainda feias, pedindo ícones azuis como na revisão anterior; cartões de método com ícone, seta e estados claros; tela de voz no padrão das outras etapas, com botão grande de microfone e estados, dicas com ícones, nota de privacidade e "Continuar" só com transcrição; conjunto de ícones reutilizável.
+**Como foi pedido:** linguagem natural pelo agente orquestrador, com os comentários do revisor, na branch atual `feat/ia-curriculo`, sem push/merge/publicação; prints regenerados e conferidos.
+**O que foi entregue:**
+- `atoms/icons.tsx` (SVGs) e `Icon` por nome; `CartaoOpcao` com `icone` e `seta`; `templates/OnboardingTemplate`
+- `MetodoPage` e `VozPage` refeitas (comportamento da API de voz igual; só estados de tela e tratamento de erro novos)
+- E2E: 2 casos novos (estados da voz e microfone bloqueado) e asserções de nome acessível; prints 30 e 39 conferidos em celular e desktop
+

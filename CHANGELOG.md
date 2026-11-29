@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Changed (CS-1020: telas de método e de voz com ícones azuis)
+- `/comecar/metodo`: cada opção do `CartaoOpcao` ganhou ícone azul em quadrado azul-claro (documento, teclado, microfone) e seta à direita; o cartão inteiro é o botão (nome acessível = título + descrição), com borda azul no hover, anel de foco e estado pressionado
+- `/comecar/voz` refeita no mesmo modelo do método (`OnboardingTemplate`: barra com o nome, título h1, subtítulo): botão grande de microfone (círculo azul de 112–128px) com rótulo "Toque para começar a falar" e estados pronto / gravando (anel pulsando só sem `prefers-reduced-motion`) / processando, mensagem de status (`role="status"`), "O que entendemos" com a transcrição, 3 dicas numeradas com ícones azuis, nota de privacidade; "Continuar" desabilitado até haver transcrição, com a dica "Grave sua fala para continuar."; erro de microfone bloqueado ou de áudio não entendido em `Alerta`. Chamadas `/api/stt` e `/api/talk` iguais
+- Novo conjunto de ícones `src/components/atoms/icons.tsx` (SVG monocromático, traço 2, `currentColor`, `aria-hidden`); o atom `Icon` deixou de ser um marcador com emoji e passa a desenhar pelo nome (`<Icon name="mic" />`), usado em `BotaoOuvir` e `CampoComVoz`
+- Novo template `OnboardingTemplate` (cartão só a partir do `md`; no celular o conteúdo ocupa a largura toda)
+- E2E: títulos das duas telas agora são h1; nomes acessíveis dos cartões; estados da voz com microfone e `MediaRecorder` simulados (gravando, processando, transcrição, Continuar liberado) e microfone bloqueado; prints 30 e 39 refeitos
+
 ### Added (Melhorar meu currículo com IA — CS-0955, CS-0957..0961, CS-0967, CS-0979)
 - Nova tela `/melhorar-curriculo` (`MelhorarCurriculoPage`, só candidato; `utils/roles.ts` protege a rota) com entradas pelo cartão `AiResumeCta` em `/vagas` e `/meu-perfil`
 - Autorização antes do primeiro uso (`AiConsentPanel`): o que a IA faz, o que nunca faz, uso dos dados, caixa obrigatória com erro gentil; nada é enviado à IA antes do aceite; "Desligar a ajuda da IA" com `ConfirmModal`
