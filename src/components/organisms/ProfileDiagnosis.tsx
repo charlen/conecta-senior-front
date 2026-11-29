@@ -79,6 +79,12 @@ export function ProfileDiagnosis({ diagnosis, experiences }: Props) {
               </li>
             ))}
           </ul>
+          <p className="mt-4 text-xl leading-relaxed text-slate-800">
+            Quer aprender alguma delas?{' '}
+            <a href="/aprender" className="font-semibold text-[#1d4ed8] underline underline-offset-4 focus:outline-none focus:ring-4 focus:ring-[#2563eb]/30">
+              Ver cursos gratuitos para essas habilidades
+            </a>
+          </p>
         </div>
       )}
 

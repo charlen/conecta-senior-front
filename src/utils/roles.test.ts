@@ -35,6 +35,7 @@ describe('roles', () => {
   })
   it('melhorar currículo com IA é tela protegida só do candidato', () => {
     expect(isProtectedPath('/melhorar-curriculo')).toBe(true)
+    expect(isProtectedPath('/aprender')).toBe(true)
     expect(redirectFor('/melhorar-curriculo', 'candidate')).toBeNull()
     expect(redirectFor('/melhorar-curriculo', 'company')).toBe('/minhas-vagas')
     expect(afterLoginPath('candidate', '/melhorar-curriculo')).toBe('/melhorar-curriculo')

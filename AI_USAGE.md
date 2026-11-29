@@ -557,3 +557,10 @@ Comentários do usuário nos prints, repassados como tarefas com critérios: cam
 - `services/voiceApi.ts` (+ vitest), `VozPage` usando o serviço, aviso de login com volta para a voz (`afterLoginPath`), `keepPageOnSessionExpiry` em `utils/session.ts`
 - O nome do arquivo segue o formato (`fala.webm`, ou `fala.mp4` no Safari) para o backend reconhecer o áudio pela extensão também
 - E2E: mock `/voice/transcribe` e `/voice/talk` em `fixtures/mockApi.ts`; casos de voz reescritos e novos; prints novos 39b (sem sessão) e 39c (transcrição); nenhum print existente mudou
+
+## 2026-11-29 #976/#977: equivalências e cursos gratuitos para as lacunas (Claude Code, agente em paralelo)
+
+**O que foi pedido:** mostrar cursos curtos e gratuitos de fontes brasileiras confiáveis para as lacunas entre o perfil e as vagas, com linguagem encorajadora e sem etarismo, e encaixar as sugestões de termos atuais da base de equivalências no fluxo de aceitar/editar/recusar.
+**Como foi pedido:** worktree próprio na branch `feat/equivalencias-cursos`, contrato definido junto com o backend (mesma branch no `conecta-senior-backend`), sem merge.
+**O que foi entregue:** página `/aprender`, `aprenderApi`, cartão no perfil, link no diagnóstico; as sugestões da base usam o tipo `termos` já existente (nenhuma mudança no componente de sugestões). Nenhum texto ou URL de curso foi gerado por IA: os dados de teste repetem cursos reais do catálogo do backend.
+**Validação:** `npm run lint`, `npm run build`, vitest e e2e via Docker (spec próprio e suíte completa).

@@ -32,6 +32,7 @@ import PrivacidadePage from './pages/PrivacidadePage'
 import TermosPage from './pages/TermosPage'
 import MinhaEmpresaPage from './pages/MinhaEmpresaPage'
 import MelhorarCurriculoPage from './pages/MelhorarCurriculoPage'
+import AprenderPage from './pages/AprenderPage'
 import AdminApp from './pages/admin/AdminApp'
 import { useFlow } from './hooks/useFlow'
 import { afterLoginPath, isProtectedPath, redirectFor } from './utils/roles'
@@ -128,6 +129,9 @@ function AppRoutes() {
   }
   if (path === '/melhorar-curriculo') {
     return <MelhorarCurriculoPage />
+  }
+  if (path === '/aprender') {
+    return <AprenderPage />
   }
   if (path === '/minhas-vagas') {
     return <MinhasVagasPage />

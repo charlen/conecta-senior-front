@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added (#976/#977: equivalências e cursos gratuitos para as lacunas)
+- Página `/aprender` (só candidato, protegida): para cada habilidade que as vagas de interesse e as mais próximas pedem, cursos curtos e gratuitos (instituição, duração, nível, certificado e link oficial em outra aba); aviso quando o currículo já mostra a habilidade com um nome antigo (ex.: "Datilografia" para "Digitação"); lacuna sem curso; "Para começar"; "Onde encontrar mais cursos gratuitos"; estados de carregando, vazio e erro com "Tentar de novo". Linguagem encorajadora, sem menção à idade
+- `services/aprenderApi.ts` (`GET /profiles/me/aprender`, mapeadores com padrões; descarta links sem https) e `types/aprender.ts`
+- Entradas: cartão "Aprenda algo novo, de graça" no fim do `/meu-perfil` e link "Ver cursos gratuitos para essas habilidades" no "Seu perfil hoje" de `/melhorar-curriculo`
+- E2E `e2e/aprender.spec.ts` (prints g01–g06, inclusive a sugestão de termo atual vinda da base de equivalências) e vitest do serviço; prints 40, 41, 42, 45 e 92 alterados pelo novo cartão/link
+
 ### Fixed (CS-1029: voz do onboarding dava 405 em produção)
 - `/comecar/voz` chamava `/api/stt` e `/api/talk` no domínio do front (o nginx não tem proxy: 405). Agora tudo passa por `services/voiceApi.ts`: `transcribe(blob)` → `POST ${API_URL}/voice/transcribe` em `multipart/form-data` (campo `audio`, arquivo `fala.webm`/`fala.mp4` com o tipo real da gravação) e `talk(prompt)` → `POST ${API_URL}/voice/talk` (JSON `{prompt}`), com `Authorization: Bearer`
 - Erros viram `VoiceError` com mensagem própria em pt-BR: 401 sessão expirada (fica na tela, apaga o token e oferece "Entrar na minha conta"), 413 gravação longa demais, 400 gravação ilegível, 500/502/503/504 serviço de voz indisponível, falha de rede, transcrição vazia; outro código mostra o número do erro
