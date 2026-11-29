@@ -420,3 +420,13 @@ Todas as solicitações foram interpretadas por linguagem natural, traduzidas pa
 - Guarda de rota em `App.tsx` com retorno à tela pedida após o login (`utils/session.ts`, `isProtectedPath`/`afterLoginPath`)
 - Tratamento global de sessão expirada só para os 401 do middleware de token
 - `utils/jwt.ts` (base64url + UTF-8 + `exp`), usado por `AuthContext` e `roles.ts`; verificado com payloads contendo `-`/`_` e acentos
+
+---
+
+## 2026-11-28 Corrida no logout e no retorno pós-login (Claude Code)
+
+**O que foi pedido:** resolver os conflitos do PR #43; a suíte E2E, rodando sobre o #42, revelou duas regressões.
+**Como foi pedido:** linguagem natural.
+**O que foi entregue:**
+- `logout()` no `AuthContext` (sai sem re-renderizar), usado em `HomePage` e `RecruiterPageTemplate`
+- `App.tsx`: em `/entrar` logado, redireciona com `afterLoginPath(role, ?voltar)`

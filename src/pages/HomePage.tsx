@@ -18,7 +18,7 @@ export function HomePage() {
   const [matchingAvailable, setMatchingAvailable] = useState(true)
   const [jobsLoading, setJobsLoading] = useState(true)
   const [jobsError, setJobsError] = useState<string | null>(null)
-  const { setToken, token, role } = useAuth()
+  const { logout, token, role } = useAuth()
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [pendingApply, setPendingApply] = useState<{ job: MatchedJob; action: 'apply' | 'withdraw' } | null>(null)
   const [busyJobId, setBusyJobId] = useState<string | null>(null)
@@ -48,10 +48,7 @@ export function HomePage() {
     }
   }
 
-  const handleLogout = () => {
-    setToken(null)
-    window.location.href = '/'
-  }
+  const handleLogout = () => logout()
 
   const openConfirm = () => setConfirmOpen(true)
   const closeConfirm = () => setConfirmOpen(false)

@@ -7,6 +7,8 @@ const API_URL = import.meta.env.VITE_API_URL || 'https://senior-api.zoryuz.com'
 type AuthContextType = {
   token: string | null
   setToken: (t: string | null) => void
+  /** Ends the session and leaves for `to` without re-rendering the current screen. */
+  logout: (to?: string) => void
   isAuthenticated: boolean
   role: string | null
   userName: string | null
@@ -16,6 +18,7 @@ type AuthContextType = {
 const AuthContext = createContext<AuthContextType>({
   token: null,
   setToken: () => {},
+  logout: () => {},
   isAuthenticated: false,
   role: null,
   userName: null,
@@ -78,11 +81,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setTokenState(t)
   }
 
+  // Navigates away without touching React state: clearing the token in state would
+  // re-render the protected screen first and the route guard would send it to /entrar.
+  const logout = (to = '/') => {
+    localStorage.removeItem('token')
+    window.location.href = to
+  }
+
   const role = decodeRole(token)
   const { name: userName, email: userEmail } = decodeUser(token) || { name: null, email: null }
 
   return (
-    <AuthContext.Provider value={{ token, setToken, isAuthenticated: !!token, role, userName, userEmail }}>
+    <AuthContext.Provider value={{ token, setToken, logout, isAuthenticated: !!token, role, userName, userEmail }}>
       {children}
     </AuthContext.Provider>
   )

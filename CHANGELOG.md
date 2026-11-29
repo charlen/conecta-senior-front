@@ -3,6 +3,8 @@
 ## [Unreleased]
 
 ### Fixed
+- Sair levava a `/entrar?voltar=...` em vez da página inicial: limpar o token no estado re-renderizava a tela protegida e a guarda do #42 redirecionava antes. Novo `logout()` no `AuthContext` sai sem re-renderizar
+- Voltar à tela pedida depois do login falhava às vezes: em `/entrar`, o redirecionamento por papel agora usa o mesmo `afterLoginPath` da tela de login
 - Telas protegidas (`/vagas`, `/meu-perfil` e área da empresa) abertas sem sessão agora levam a `/entrar` e, depois do login, voltam à tela pedida (antes `/vagas` ficava em "Carregando vagas…" para sempre e `/minhas-vagas` mostrava "sessão expirou" sem saída)
 - Sessão expirada no meio do uso (401 do middleware de autenticação) encerra a sessão e leva a `/entrar` com aviso; 401 de senha atual ou código errado continua tratado na tela
 - Token vencido no `localStorage` é descartado ao abrir o app (sem apagar rascunhos)

@@ -31,8 +31,8 @@ import PrivacidadePage from './pages/PrivacidadePage'
 import TermosPage from './pages/TermosPage'
 import MinhaEmpresaPage from './pages/MinhaEmpresaPage'
 import { useFlow } from './hooks/useFlow'
-import { isProtectedPath, redirectFor } from './utils/roles'
-import { loginPathFor } from './utils/session'
+import { afterLoginPath, isProtectedPath, redirectFor } from './utils/roles'
+import { loginPathFor, returnPathFromUrl } from './utils/session'
 
 function FlowRouter() {
   const { step } = useFlow()
@@ -64,7 +64,12 @@ function AppRoutes() {
   }
 
   // Logged-in users stay in their role's area (company ≠ candidate)
-  const redirect = isAuthenticated ? redirectFor(path, role) : null
+  // On /entrar the login screen also navigates; both must agree on ?voltar=.
+  const redirect = !isAuthenticated
+    ? null
+    : path === '/entrar'
+      ? afterLoginPath(role, returnPathFromUrl())
+      : redirectFor(path, role)
   if (redirect) {
     window.location.replace(redirect)
     return null
