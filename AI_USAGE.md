@@ -557,3 +557,10 @@ Comentários do usuário nos prints, repassados como tarefas com critérios: cam
 - `services/voiceApi.ts` (+ vitest), `VozPage` usando o serviço, aviso de login com volta para a voz (`afterLoginPath`), `keepPageOnSessionExpiry` em `utils/session.ts`
 - O nome do arquivo segue o formato (`fala.webm`, ou `fala.mp4` no Safari) para o backend reconhecer o áudio pela extensão também
 - E2E: mock `/voice/transcribe` e `/voice/talk` em `fixtures/mockApi.ts`; casos de voz reescritos e novos; prints novos 39b (sem sessão) e 39c (transcrição); nenhum print existente mudou
+
+## 2026-11-29 - Entrevista por voz: LGPD e limites (Claude Code, CS-1043/1044/1063/1064)
+
+**O que foi pedido:** apagar as respostas da entrevista pelo perfil, retenção explicada no termo e na política, áudio das perguntas com cache no backend e limites de tempo/tamanho/custo com mensagens amigáveis.
+**Como foi pedido:** tarefas do Titan Tasks repassadas pelo orquestrador a um agente Claude Code (Opus) em worktree próprio.
+**O que foi entregue:** `ApagarRespostasEntrevista` em /meu-perfil, `interviewApi` (`deleteMyAnswers`, `turnAudio`, `limits`, `audio_seconds`, `daily_limit`, `ended_by`), termo v2, política com prazo configurável, e2e `entrevista-lgpd.spec.ts` (capturas i01–i06) e testes unitários; lint, build, vitest e e2e completo passando.
+

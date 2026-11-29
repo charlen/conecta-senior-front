@@ -48,6 +48,30 @@ export type InterviewSession = {
   progress: InterviewProgress
   last_evaluation: { sufficient: boolean; reason: string } | null
   done: boolean
+  /** Set when a limit ended the questions early (CS-1044): the front finishes and explains. */
+  ended_by: InterviewEndedBy | null
+}
+
+export type InterviewEndedBy = 'time_limit' | 'turn_limit'
+
+/** GET /interview/limits (public, CS-1044/1063). 0 in a limit = no limit. */
+export type InterviewLimits = {
+  max_answer_seconds: number
+  max_upload_mb: number
+  max_sessions_per_day: number
+  max_total_minutes: number
+  max_turns: number
+  max_followups_total: number
+  /** 0 = the answer audio is never kept (only the text) */
+  audio_retention_hours: number
+  /** The answers' text is erased after this many days without activity (0 = until the person erases it) */
+  transcript_retention_days: number
+}
+
+/** DELETE /interview/sessions/me (CS-1064) */
+export type DeleteInterviewAnswersResult = {
+  deleted_sessions: number
+  discarded_suggestions: number
 }
 
 export type InterviewFinish = {

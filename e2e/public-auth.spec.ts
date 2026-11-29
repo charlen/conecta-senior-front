@@ -45,7 +45,11 @@ test.describe('Páginas públicas', () => {
     // Each heading has its own id, the target of its Sumário link.
     await expect(page.getByRole('heading', { level: 2, name: '9. Seus direitos' })).toHaveAttribute('id', 'seus-direitos')
     await expect(page.getByRole('button', { name: 'Voltar ao topo' })).toHaveCount(0)
-    await shot(page, info, '02-privacidade', 'Política de Privacidade: Sumário com link para cada parte')
+    // Voice interview retention comes from GET /interview/limits (CS-1063)
+    await expect(page.getByText('fica guardado por até 12 meses depois da sua última resposta', { exact: false })).toBeVisible()
+    await shot(page, info, '02-privacidade', 'Política de Privacidade: Sumário com link para cada parte', {
+      change: 'Por quanto tempo guardamos e Seus direitos agora explicam que a gravação de voz não é guardada, o prazo do texto da entrevista por voz e como apagar as respostas em Meu perfil.'
+    })
 
     // Sumário link → heading; "Voltar ao topo" appears and works from the keyboard.
     await sumario.getByRole('link', { name: 'Seus direitos' }).click()

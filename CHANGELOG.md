@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added (CS-1043, CS-1044, CS-1063, CS-1064: entrevista por voz, LGPD e limites)
+- Meu perfil: parte "Suas respostas da entrevista por voz" com "Apagar minhas respostas da entrevista", confirmação na própria página (o que sai e o que continua no perfil), estados de apagando, erro e sucesso → `DELETE /interview/sessions/me`
+- Entrevista: o áudio de cada pergunta vem de `GET /interview/sessions/:id/turn/audio` (cache persistente no backend); backend sem a rota → `POST /voice/synthesize` como antes
+- Limites de `GET /interview/limits` (público): tempo máximo da gravação (para sozinha; aviso quando faltam 30 e 10 segundos), `audio_seconds` enviado com a resposta por voz, 429 `daily_limit` com caminho para preencher digitando, fim antecipado (`ended_by`) explicado na tela de preparar sugestões; gravação sem som pede para gravar de novo
+- Termo de voz `2026-11-v2`: diz que a gravação não é guardada, o tempo por resposta, por quanto tempo o texto fica e onde apagar. `/privacidade` mostra o prazo configurado e o direito de apagar as respostas
+
 ### Fixed (CS-1029: voz do onboarding dava 405 em produção)
 - `/comecar/voz` chamava `/api/stt` e `/api/talk` no domínio do front (o nginx não tem proxy: 405). Agora tudo passa por `services/voiceApi.ts`: `transcribe(blob)` → `POST ${API_URL}/voice/transcribe` em `multipart/form-data` (campo `audio`, arquivo `fala.webm`/`fala.mp4` com o tipo real da gravação) e `talk(prompt)` → `POST ${API_URL}/voice/talk` (JSON `{prompt}`), com `Authorization: Bearer`
 - Erros viram `VoiceError` com mensagem própria em pt-BR: 401 sessão expirada (fica na tela, apaga o token e oferece "Entrar na minha conta"), 413 gravação longa demais, 400 gravação ilegível, 500/502/503/504 serviço de voz indisponível, falha de rede, transcrição vazia; outro código mostra o número do erro

@@ -4,6 +4,7 @@ import { Button } from "../components/atoms/Button";
 import { AiResumeCta } from "../components/molecules/AiResumeCta";
 import { CartaoOpcao } from "../components/molecules/CartaoOpcao";
 import { IconDocument, IconKeyboard, IconMic } from "../components/atoms/icons";
+import { ApagarRespostasEntrevista } from "../components/organisms/ApagarRespostasEntrevista";
 
 export default function PerfilPage() {
   return (
@@ -34,6 +35,7 @@ export default function PerfilPage() {
                 <CartaoOpcao titulo="Responder falando" descricao="Ouça as perguntas e responda falando, como numa conversa" icone={<IconMic size={30} />} seta onClick={() => (window.location.href = "/comecar/entrevista")} />
               </div>
             </section>
+            <ApagarRespostasEntrevista />
             <div className="flex flex-col gap-4 border-t-2 border-slate-100 pt-8 md:flex-row md:justify-between">
               <Button
                 variant="secondary"

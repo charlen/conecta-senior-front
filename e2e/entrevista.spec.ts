@@ -9,7 +9,7 @@
  */
 import type { Page } from '@playwright/test'
 import { loginAs } from './fixtures/auth'
-import { FOLLOWUP_TEXT, INTERVIEW_QUESTIONS, REVIEW_PATH, fakeMicrophone, fakeSpeaker, useInterview } from './fixtures/entrevistaData'
+import { FOLLOWUP_TEXT, INTERVIEW_QUESTIONS, REVIEW_PATH, VOICE_TERM, fakeMicrophone, fakeSpeaker, useInterview } from './fixtures/entrevistaData'
 import { useAiResume } from './fixtures/iaCurriculoData'
 import { API } from './fixtures/mockApi'
 import { shot } from './fixtures/shots'
@@ -38,7 +38,9 @@ test.describe('Entrevista por voz', () => {
     await expect(page.getByText('O microfone só liga quando você toca no botão de gravar.')).toBeVisible()
     // Nothing starts before the consent
     expect(api.calls.filter(c => c.startsWith('POST /interview') || c.startsWith('POST /voice'))).toEqual([])
-    await shot(page, info, 'e01-entrevista-consentimento', 'Entrevista por voz: autorização para usar a voz antes de começar')
+    await shot(page, info, 'e01-entrevista-consentimento', 'Entrevista por voz: autorização para usar a voz antes de começar', {
+      change: 'O termo agora diz que a gravação não é guardada, o tempo máximo de cada resposta, por quanto tempo o texto fica guardado e onde apagar as respostas.'
+    })
 
     await page.getByRole('button', { name: 'Começar a entrevista' }).click()
     await expect(page.getByText('Marque a caixa acima para começar.')).toBeVisible()
@@ -48,14 +50,16 @@ test.describe('Entrevista por voz', () => {
     await page.getByRole('checkbox', { name: 'Li e concordo em usar minha voz e minhas respostas nesta entrevista.' }).check()
     await page.getByRole('button', { name: 'Começar a entrevista' }).click()
     await expect(pergunta(page, 1)).toBeVisible()
-    expect(api.lastBody('PUT /interview/consent')).toEqual({ term_version: '2026-11-v1' })
+    expect(api.lastBody('PUT /interview/consent')).toEqual({ term_version: VOICE_TERM })
     await expect(turno(page)).toHaveText(`Lia pergunta:${INTERVIEW_QUESTIONS[0].text}`)
     await expect(turno(page)).toHaveAttribute('aria-live', 'polite')
     await expect(page.getByRole('progressbar', { name: 'Andamento da entrevista' })).toHaveAttribute('aria-valuetext', '0 de 3 perguntas respondidas')
     await expect(page.getByText('Parte 1 de 3: Sua trajetória')).toBeVisible()
-    // The agent speaks the question (POST /voice/synthesize with the same text)
+    // The agent speaks the question (GET /interview/sessions/:id/turn/audio, CS-1043)
     await expect.poll(() => plays(page)).toBe(1)
     expect(iv.spoken).toEqual([INTERVIEW_QUESTIONS[0].text])
+    expect(iv.turnAudios).toBe(1)
+    expect(api.calls).not.toContain('POST /voice/synthesize')
     // Required question: no "Pular"
     await expect(page.getByRole('button', { name: 'Pular esta pergunta' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Ouvir de novo' })).toBeEnabled()
@@ -115,7 +119,7 @@ test.describe('Entrevista por voz', () => {
     await expect(pergunta(page, 1, true)).toBeVisible()
     await expect(turno(page)).toHaveText(`Lia quer saber um pouco mais:${FOLLOWUP_TEXT}`)
     await expect(pergunta(page, 1, true)).toBeFocused()
-    expect(api.lastBody('POST /interview/sessions/:id/answer')).toEqual({ text: 'Eu era contador na Padaria Central.', source: 'voice' })
+    expect(api.lastBody('POST /interview/sessions/:id/answer')).toMatchObject({ text: 'Eu era contador na Padaria Central.', source: 'voice' })
     await expect.poll(() => iv.spoken).toEqual([INTERVIEW_QUESTIONS[0].text, FOLLOWUP_TEXT])
     await blurActive(page)
     await shot(page, info, 'e05-entrevista-aprofundamento', 'Entrevista por voz: a Lia pede um exemplo quando a resposta ficou curta')
@@ -223,10 +227,12 @@ test.describe('Entrevista por voz', () => {
     await shot(page, info, 'e08-entrevista-microfone-bloqueado', 'Entrevista por voz: microfone bloqueado, com o passo a passo para liberar')
   })
 
-  test('a pergunta é falada com a voz e a velocidade escolhidas no roteiro', async ({ page, api }) => {
+  test('backend sem o áudio do turno: a pergunta é falada pelo synthesize com a voz e a velocidade do roteiro', async ({ page, api }) => {
     await fakeSpeaker(page)
     await loginAs(page, 'newCandidate')
     const iv = useInterview(api, { consent: true, voice: '12', speechRate: 0.9 })
+    // Older backend: the turn audio route does not exist (CS-1043 fallback).
+    api.on('GET /interview/sessions/:id/turn/audio', () => ({ status: 404, body: { error: 'not found' } }))
     await page.goto('/comecar/entrevista')
     await expect(pergunta(page, 1)).toBeVisible()
     await expect.poll(() => iv.synthesized.length).toBe(1)
