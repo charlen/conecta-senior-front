@@ -8,7 +8,11 @@
  *   POST    /interview/sessions/:id/answer { text, source } -> SessionState
  *   POST    /interview/sessions/:id/skip   -> SessionState | 409 required
  *   POST    /interview/sessions/:id/finish -> { session, suggestions_created, review_path, suggestions }
- *   POST    /voice/synthesize { text, voice_profile_id?, speech_rate? } -> audio bytes (CS-1069)
+ *   GET     /interview/sessions/:id/turn/audio -> audio of the current turn (CS-1043)
+ *   DELETE  /interview/sessions/me         -> { deleted_sessions, discarded_suggestions } (CS-1064)
+ *   POST    /voice/synthesize { text, voice_profile_id?, speech_rate? } -> audio bytes (CS-1069; fallback
+ *           of the screen when the turn audio route is missing)
+ *   GET     /interview/limits (default handler in mockApi.ts)
  *
  * The script has 3 questions in 3 blocks. The first answer to the first question is judged
  * "insufficient" once, so the next turn is a follow-up (aprofundamento).
@@ -29,6 +33,8 @@ export const INTERVIEW_QUESTIONS = [
   { id: 'procura', block_id: 'objetivo', block_title: 'O que você procura', text: 'Que tipo de trabalho você procura agora?', required: false }
 ] as const
 
+/** Current version of the voice consent term (CS-1063: says the audio is not kept and how long the text is). */
+export const VOICE_TERM = '2026-11-v2'
 /** Persona greeting/closing of the mocked session (CS-1038). */
 export const GREETING = 'Olá! Eu sou a Lia.'
 export const CLOSING = 'Obrigada!'
@@ -39,11 +45,15 @@ export const INTERVIEW_SUGGESTIONS = AI_SUGGESTIONS.filter(s => s.id === 'sug-re
 
 export type InterviewMockState = {
   consent: { accepted: boolean; term_version: string; accepted_at: string | null }
-  session: { id: number; index: number; followup: boolean; followupsDone: number; status: 'in_progress' | 'completed' } | null
+  session: { id: number; index: number; followup: boolean; followupsDone: number; status: 'in_progress' | 'completed'; endedBy?: 'time_limit' | 'turn_limit' } | null
   answers: { question_id: string; kind: string; text: string; source: string }[]
   skipped: string[]
-  /** Texts sent to /voice/synthesize */
+  /** Texts spoken: the current turn of GET .../turn/audio, or the text sent to /voice/synthesize */
   spoken: string[]
+  /** Turn audio requests (GET /interview/sessions/:id/turn/audio) */
+  turnAudios: number
+  /** DELETE /interview/sessions/me calls */
+  deletes: number
   /** Full bodies sent to /voice/synthesize (voice profile and speed of the persona, CS-1069) */
   synthesized: Record<string, unknown>[]
   starts: number
@@ -55,12 +65,14 @@ const candidateOnly = (req: MockRequest): MockReply | undefined =>
 
 export function useInterview(api: MockApi, opts: { consent?: boolean; voice?: string; speechRate?: number } = {}): InterviewMockState {
   const iv: InterviewMockState = {
-    consent: opts.consent ? { accepted: true, term_version: '2026-11-v1', accepted_at: FIXED_NOW.toISOString() } : { accepted: false, term_version: '2026-11-v1', accepted_at: null },
+    consent: opts.consent ? { accepted: true, term_version: VOICE_TERM, accepted_at: FIXED_NOW.toISOString() } : { accepted: false, term_version: VOICE_TERM, accepted_at: null },
     session: null,
     answers: [],
     skipped: [],
     spoken: [],
     synthesized: [],
+    turnAudios: 0,
+    deletes: 0,
     starts: 0
   }
 
@@ -86,7 +98,8 @@ export function useInterview(api: MockApi, opts: { consent?: boolean; voice?: st
           },
       progress: { answered: Math.min(s.index, INTERVIEW_QUESTIONS.length), total: INTERVIEW_QUESTIONS.length, block_index: Math.min(s.index, INTERVIEW_QUESTIONS.length - 1), block_count: INTERVIEW_QUESTIONS.length },
       last_evaluation: lastEvaluation,
-      done
+      done,
+      ...(s.endedBy ? { ended_by: s.endedBy } : {})
     }
   }
   const next = () => {
@@ -156,6 +169,26 @@ export function useInterview(api: MockApi, opts: { consent?: boolean; voice?: st
         suggestions: { sessao_id: 'entrevista-12', modelo: 'modelo-e2e', criado_em: FIXED_NOW.toISOString(), sugestoes: INTERVIEW_SUGGESTIONS }
       }
     }
+  })
+  api.on('GET /interview/sessions/:id/turn/audio', req => {
+    const denied = candidateOnly(req)
+    if (denied) return denied
+    const s = sessionFor(req)
+    if (!s) return err(404, 'session_not_found')
+    const turn = stateOf().turn
+    if (!turn) return err(409, 'no_turn')
+    iv.turnAudios++
+    iv.spoken.push(turn.text)
+    return { body: 'RIFF-e2e', headers: { 'content-type': 'audio/wav' } }
+  })
+  api.on('DELETE /interview/sessions/me', req => {
+    const denied = candidateOnly(req)
+    if (denied) return denied
+    iv.deletes++
+    const deleted = iv.session ? 1 : 0
+    iv.session = null
+    iv.answers = []
+    return { body: { deleted_sessions: deleted, discarded_suggestions: deleted } }
   })
   api.on('POST /voice/synthesize', req => {
     const denied = candidateOnly(req)

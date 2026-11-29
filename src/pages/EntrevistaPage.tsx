@@ -2,10 +2,13 @@
  * Entrevista guiada por voz (/comecar/entrevista) — Titan CS-1031:
  * CS-1046 (ouvir, gravar, conferir, regravar), CS-1047 (progresso, pular, continuar depois),
  * CS-1048 (digitar a qualquer momento), CS-1049 (acessibilidade 60+), CS-1050 (fim → revisão
- * das sugestões), CS-1062 (consentimento de voz).
+ * das sugestões), CS-1062 (consentimento de voz), CS-1043 (áudio da pergunta pelo turno, com cache
+ * no backend), CS-1044 (limites: tempo por resposta, tempo total, entrevistas por dia, áudio sem
+ * som) e CS-1063 (retenção explicada no termo).
  *
  * Flow: consent (if not accepted) → POST /interview/sessions (resumes the open one) → for each
- * turn the agent speaks the question (POST /voice/synthesize) and shows it in large text; the
+ * turn the agent speaks the question (GET /interview/sessions/:id/turn/audio, falling back to
+ * POST /voice/synthesize on an older backend) and shows it in large text; the
  * person records (useGravador, same as /comecar/voz) → /voice/transcribe → checks/edits the
  * text → answer. When the session is `done`, finish → review_path.
  * Persona (CS-1038): a fresh session opens with the script's greeting (shown and spoken before
@@ -20,14 +23,30 @@ import { Alerta } from '../components/molecules/Alerta'
 import { OnboardingTemplate } from '../components/templates/OnboardingTemplate'
 import { useAuth } from '../contexts/AuthContext'
 import { MENSAGENS_MICROFONE, useGravador } from '../hooks/useGravador'
-import { INTERVIEW_SUGGESTIONS_KEY, InterviewError, VOICE_TERM_VERSION, interviewApi } from '../services/interviewApi'
+import { DEFAULT_INTERVIEW_LIMITS, INTERVIEW_SUGGESTIONS_KEY, InterviewError, VOICE_TERM_VERSION, interviewApi, retentionText } from '../services/interviewApi'
 import { VoiceError, voiceApi, type SynthesizeVoice } from '../services/voiceApi'
-import type { AnswerSource, InterviewSession } from '../types/interview'
+import type { AnswerSource, InterviewEndedBy, InterviewLimits, InterviewSession } from '../types/interview'
 import { loginPathFor } from '../utils/session'
 
 const PATH = '/comecar/entrevista'
-/** The recording stops by itself after 3 minutes (the person usually taps "Terminei de falar"). */
-const MAX_GRAVACAO_MS = 3 * 60 * 1000
+/** Seconds before the automatic stop when the screen warns "faltam N segundos". */
+const AVISO_FIM_S = 30
+
+/** What the finishing screen says when a limit ended the questions early (CS-1044). */
+const FIM_POR_LIMITE: Record<InterviewEndedBy, string> = {
+  time_limit: 'Já conversamos bastante! Vamos preparar as sugestões com o que você contou até aqui.',
+  turn_limit: 'Já temos bastante coisa! Vamos preparar as sugestões com o que você contou até aqui.'
+}
+
+/** "3 minutos", "1 minuto e 30 segundos", "45 segundos" */
+function duracao(segundos: number): string {
+  const m = Math.floor(segundos / 60)
+  const s = segundos % 60
+  const min = m === 1 ? '1 minuto' : `${m} minutos`
+  const seg = s === 1 ? '1 segundo' : `${s} segundos`
+  if (m && s) return `${min} e ${seg}`
+  return m ? min : seg
+}
 /** Longest wait for the closing to be heard before the review opens. */
 const MAX_DESPEDIDA_MS = 20 * 1000
 
@@ -58,6 +77,14 @@ export default function EntrevistaPage() {
   const [faltaAceite, setFaltaAceite] = useState(false)
   const [salvandoAceite, setSalvandoAceite] = useState(false)
   const [versaoTermo, setVersaoTermo] = useState(VOICE_TERM_VERSION)
+  const [limites, setLimites] = useState<InterviewLimits>(DEFAULT_INTERVIEW_LIMITS)
+  const [fimPorLimite, setFimPorLimite] = useState<InterviewEndedBy | null>(null)
+  /** About how many seconds are left before the recording stops by itself (30, 10 or null). */
+  const [restante, setRestante] = useState<number | null>(null)
+  const inicioGravacao = useRef(0)
+  const relogio = useRef<ReturnType<typeof setInterval> | null>(null)
+  /** How long the last recording took (sent with the voice answer, CS-1044). */
+  const segundosGravados = useRef(0)
 
   const [tocando, setTocando] = useState(false)
   const [audioFalhou, setAudioFalhou] = useState(false)
@@ -81,20 +108,30 @@ export default function EntrevistaPage() {
     setTocando(false)
   }, [])
 
+  /**
+   * Audio of `texto`. With `sessaoTurno` (the text is exactly the current turn) the backend speaks the
+   * turn (CS-1043, persistent cache for script questions); else, or on an older backend, /voice/synthesize.
+   */
+  const audioDe = async (texto: string, sessaoTurno?: number): Promise<Blob> => {
+    const blob = sessaoTurno !== undefined ? await interviewApi.turnAudio(sessaoTurno) : null
+    return blob ?? voiceApi.synthesize(texto, vozRef.current)
+  }
+
   /** Speaks `texto`; `onFim` runs when the audio ends or could not play (used by the closing). */
   const ouvir = useCallback(
-    async (texto: string, automatico = false, onFim?: () => void) => {
+    async (texto: string, automatico = false, onFim?: () => void, sessaoTurno?: number) => {
       pararAudio()
       setAudioFalhou(false)
       let url = audioCache.current.get(texto)
       try {
         if (!url) {
-          url = URL.createObjectURL(await voiceApi.synthesize(texto, vozRef.current))
+          url = URL.createObjectURL(await audioDe(texto, sessaoTurno))
           audioCache.current.set(texto, url)
         }
       } catch (e) {
         onFim?.()
         if (e instanceof VoiceError && (e.kind === 'no_session' || e.kind === 'session_expired')) return irParaLogin(true)
+        if (e instanceof InterviewError && (e.kind === 'no_session' || e.kind === 'session_expired')) return irParaLogin(true)
         setAudioFalhou(true)
         return
       }
@@ -122,6 +159,7 @@ export default function EntrevistaPage() {
     return () => {
       audioRef.current?.pause()
       cache.forEach(url => URL.revokeObjectURL(url))
+      if (relogio.current) clearInterval(relogio.current)
     }
   }, [])
 
@@ -134,7 +172,7 @@ export default function EntrevistaPage() {
         return
       }
       if (fatal) {
-        setErroFatal({ texto: e.message, semRoteiro: e.kind === 'no_script' })
+        setErroFatal({ texto: e.message, semRoteiro: e.kind === 'no_script' || e.kind === 'daily_limit' })
         setFase('erro')
         return
       }
@@ -187,6 +225,7 @@ export default function EntrevistaPage() {
     setRascunho('')
     setErro(null)
     if (s.done || !s.turn) {
+      setFimPorLimite(s.ended_by)
       setSaudacao('')
       void finalizar(s.id, s.persona.closing ?? '')
       return
@@ -213,6 +252,7 @@ export default function EntrevistaPage() {
       irParaLogin(false)
       return
     }
+    void interviewApi.limits().then(setLimites)
     interviewApi
       .getConsent()
       .then(c => {
@@ -239,7 +279,7 @@ export default function EntrevistaPage() {
       focarTitulo.current = false
       tituloRef.current?.focus()
     }
-    if (turno) void ouvir(falaDoTurno, true)
+    if (turno) void ouvir(falaDoTurno, true, undefined, saudacao ? undefined : sessao?.id)
     // Only when the turn changes.
   }, [chaveTurno])
 
@@ -267,6 +307,13 @@ export default function EntrevistaPage() {
   }
 
   // ---- resposta ----
+  const pararRelogio = () => {
+    if (relogio.current) clearInterval(relogio.current)
+    relogio.current = null
+    setRestante(null)
+    segundosGravados.current = Math.min((Date.now() - inicioGravacao.current) / 1000, limites.max_answer_seconds)
+  }
+
   const transcrever = async (blob: Blob) => {
     try {
       const { text } = await voiceApi.transcribe(blob)
@@ -283,9 +330,27 @@ export default function EntrevistaPage() {
     pararAudio()
     setErro(null)
     setAviso(null)
-    const falha = await gravador.iniciar({ maxMs: MAX_GRAVACAO_MS, onParar: () => setModo('transcrevendo'), onAudio: blob => void transcrever(blob) })
-    if (falha) setErro(MENSAGENS_MICROFONE[falha])
-    else setModo('gravando')
+    const max = limites.max_answer_seconds
+    const falha = await gravador.iniciar({
+      maxMs: max * 1000,
+      onParar: () => {
+        pararRelogio()
+        setModo('transcrevendo')
+      },
+      onAudio: blob => void transcrever(blob)
+    })
+    if (falha) {
+      setErro(MENSAGENS_MICROFONE[falha])
+      return
+    }
+    setModo('gravando')
+    inicioGravacao.current = Date.now()
+    if (relogio.current) clearInterval(relogio.current)
+    relogio.current = setInterval(() => {
+      const falta = Math.max(0, Math.ceil(max - (Date.now() - inicioGravacao.current) / 1000))
+      // Only two announcements (30 s and 10 s left), so the screen reader is not read every second.
+      setRestante(falta <= 10 ? 10 : falta <= AVISO_FIM_S ? AVISO_FIM_S : null)
+    }, 1000)
   }
 
   const digitar = () => {
@@ -307,7 +372,7 @@ export default function EntrevistaPage() {
     setErro(null)
     setModo('enviando')
     try {
-      const s = await interviewApi.answer(sessao.id, texto, origem)
+      const s = await interviewApi.answer(sessao.id, texto, origem, origem === 'voice' ? segundosGravados.current : undefined)
       setSaudacao('')
       setAviso(s.turn?.kind === 'followup' ? null : 'Resposta guardada.')
       aplicar(s)
@@ -355,6 +420,7 @@ export default function EntrevistaPage() {
           <Girando />
           {fase === 'carregando' ? 'Preparando a entrevista…' : 'Pronto! Estamos preparando as sugestões para o seu perfil…'}
         </p>
+        {fase === 'finalizando' && fimPorLimite && <p className="mt-4 text-xl leading-relaxed text-text-primary">{FIM_POR_LIMITE[fimPorLimite]}</p>}
       </OnboardingTemplate>
     )
   }
@@ -410,7 +476,8 @@ export default function EntrevistaPage() {
             <h3 className="text-xl md:text-2xl font-bold text-text-primary">Como usamos a sua voz</h3>
             <ul className="mt-3 list-disc space-y-2 pl-6 text-xl leading-relaxed text-text-primary">
               <li>O microfone só liga quando você toca no botão de gravar.</li>
-              <li>Usamos o áudio só para transformar sua fala em texto.</li>
+              <li>Usamos o áudio só para transformar sua fala em texto. Não guardamos a gravação.</li>
+              <li>Cada resposta pode ter até {duracao(limites.max_answer_seconds)} de gravação.</li>
               <li>Você confere o texto antes de enviar cada resposta.</li>
               <li>Nada muda no seu perfil sem a sua revisão no final.</li>
             </ul>
@@ -419,6 +486,12 @@ export default function EntrevistaPage() {
             <h3 className="text-xl md:text-2xl font-bold text-text-primary">Suas respostas</h3>
             <p className="mt-2 text-xl leading-relaxed text-text-primary">
               Guardamos o texto das respostas para você continuar depois de onde parou. Uma inteligência artificial lê esse texto para sugerir melhorias no seu perfil, usando só o que você disse.
+            </p>
+            <p className="mt-3 text-xl leading-relaxed text-text-primary" data-testid="entrevista-retencao">
+              {limites.transcript_retention_days > 0
+                ? `O texto fica guardado por até ${retentionText(limites.transcript_retention_days)} depois da sua última resposta. `
+                : 'O texto fica guardado até você apagar. '}
+              Você pode apagar suas respostas quando quiser, em <a href="/meu-perfil#entrevista-respostas" className={link}>Meu perfil</a>.
               Saiba mais na <a href="/privacidade" className={link}>Política de Privacidade</a>.
             </p>
           </div>
@@ -507,7 +580,7 @@ export default function EntrevistaPage() {
           <p className="mt-1 text-2xl md:text-3xl font-bold leading-snug text-text-primary">{turno.text}</p>
         </div>
         <div className="mt-5 flex flex-wrap items-center gap-3">
-          <Button variant="secondary" onClick={() => (tocando ? pararAudio() : void ouvir(falaDoTurno))} disabled={modo === 'gravando'}>
+          <Button variant="secondary" onClick={() => (tocando ? pararAudio() : void ouvir(falaDoTurno, false, undefined, saudacao ? undefined : sessao.id))} disabled={modo === 'gravando'}>
             <IconVolume size={24} className="mr-2 inline-block align-middle" />
             <span className="align-middle">{tocando ? 'Parar o áudio' : 'Ouvir de novo'}</span>
           </Button>
@@ -555,12 +628,18 @@ export default function EntrevistaPage() {
                 {modo === 'gravando' ? 'Terminei de falar' : modo === 'transcrevendo' ? 'Escrevendo o que você disse…' : 'Responder falando'}
               </span>
             </button>
-            <p id="entrevista-microfone" role="status" className="mt-2 text-lg text-text-secondary min-h-[1.75rem]">
+            <p
+              id="entrevista-microfone"
+              role="status"
+              className={`mt-2 min-h-[1.75rem] ${modo === 'gravando' && restante !== null ? 'text-xl font-bold text-red-800' : 'text-lg text-text-secondary'}`}
+            >
               {modo === 'gravando'
-                ? 'O microfone está ligado. Fale com calma e toque no botão quando terminar.'
+                ? restante !== null
+                  ? `Faltam menos de ${duracao(restante)}. A gravação para sozinha no fim do tempo.`
+                  : 'O microfone está ligado. Fale com calma e toque no botão quando terminar.'
                 : modo === 'transcrevendo'
                 ? 'Aguarde um momento.'
-                : 'Toque no microfone e fale. Você confere o texto antes de enviar.'}
+                : `Toque no microfone e fale (até ${duracao(limites.max_answer_seconds)}). Você confere o texto antes de enviar.`}
             </p>
           </div>
         )}

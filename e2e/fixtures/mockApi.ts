@@ -325,8 +325,22 @@ const routes: Default[] = [
     Object.assign(job, req.body, { updated_at: FIXED_NOW.toISOString() })
     return { body: { id: job.id } }
   }],
-  ['GET /jobs', req => needAuth(req) ?? { body: { jobs: [] } }]
+  ['GET /jobs', req => needAuth(req) ?? { body: { jobs: [] } }],
+  // Public limits and retention of the voice interview (CS-1044/1063): /privacidade and /comecar/entrevista read it.
+  ['GET /interview/limits', () => ({ body: INTERVIEW_LIMITS })]
 ]
+
+/** Backend defaults of GET /interview/limits (internal/service/interview_limits.go). */
+export const INTERVIEW_LIMITS = {
+  max_answer_seconds: 180,
+  max_upload_mb: 15,
+  max_sessions_per_day: 3,
+  max_total_minutes: 45,
+  max_turns: 60,
+  max_followups_total: 15,
+  audio_retention_hours: 0,
+  transcript_retention_days: 365
+}
 
 /** Minimal version of the backend job validation (title/description/modality). */
 function jobErrors(j: Partial<CompanyJob>) {

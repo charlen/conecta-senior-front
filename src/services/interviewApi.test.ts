@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { InterviewError, interviewApi, toInterviewSession } from './interviewApi'
+import { DEFAULT_INTERVIEW_LIMITS, InterviewError, interviewApi, retentionText, toInterviewSession, toLimits } from './interviewApi'
 import { voiceApi } from './voiceApi'
 
 const API = 'https://senior-api.zoryuz.com'
@@ -80,6 +80,60 @@ describe('interviewApi', () => {
     const r = await interviewApi.finish(7)
     expect(r.review_path).toBe('/melhorar-curriculo?origem=entrevista')
     expect(r.suggestions?.sugestoes.map(s => s.id)).toEqual(['a'])
+  })
+})
+
+describe('limites, retenção e apagar respostas (CS-1043/1044/1063/1064)', () => {
+  it('envia audio_seconds só para resposta por voz com 1 segundo ou mais', async () => {
+    reply(200, state)
+    await interviewApi.answer(7, 'Eu era contador', 'voice', 42.7)
+    expect(JSON.parse(String(calls[0].init?.body))).toEqual({ text: 'Eu era contador', source: 'voice', audio_seconds: 42 })
+    await interviewApi.answer(7, 'Oi', 'voice', 0.4)
+    expect(JSON.parse(String(calls[1].init?.body))).toEqual({ text: 'Oi', source: 'voice' })
+    await interviewApi.answer(7, 'Digitado', 'text', 30)
+    expect(JSON.parse(String(calls[2].init?.body))).toEqual({ text: 'Digitado', source: 'text' })
+  })
+  it('ended_by vem da sessão e 429 vira daily_limit', async () => {
+    expect(toInterviewSession({ ...state, turn: null, done: true, ended_by: 'time_limit' }).ended_by).toBe('time_limit')
+    expect(toInterviewSession({ ...state, ended_by: 'outra' }).ended_by).toBeNull()
+    reply(429, { error: 'daily_limit', message: 'x' })
+    const e = await failure(interviewApi.start())
+    expect(e.kind).toBe('daily_limit')
+    expect(e.message).toMatch(/Amanhã/)
+  })
+  it('apaga as respostas com DELETE /interview/sessions/me', async () => {
+    reply(200, { deleted_sessions: 2, discarded_suggestions: 1 })
+    expect(await interviewApi.deleteMyAnswers()).toEqual({ deleted_sessions: 2, discarded_suggestions: 1 })
+    expect(calls[0].url).toBe(`${API}/interview/sessions/me`)
+    expect(calls[0].init?.method).toBe('DELETE')
+  })
+  it('áudio do turno: Blob, ou null quando a rota não existe (backend antigo)', async () => {
+    reply(200, 'RIFF', 'audio/wav')
+    expect((await interviewApi.turnAudio(7))?.type).toBe('audio/wav')
+    expect(calls[0].url).toBe(`${API}/interview/sessions/7/turn/audio`)
+    reply(404, { error: 'not found' })
+    expect(await interviewApi.turnAudio(7)).toBeNull()
+    reply(503, { error: 'tts_unavailable' })
+    expect((await failure(interviewApi.turnAudio(7))).status).toBe(503)
+  })
+  it('limites: lê a API pública e cai nos padrões quando ela falha', async () => {
+    localStorage.clear()
+    reply(200, { ...DEFAULT_INTERVIEW_LIMITS, max_answer_seconds: 120, transcript_retention_days: 0 })
+    const l = await interviewApi.limits()
+    expect(l.max_answer_seconds).toBe(120)
+    expect(l.transcript_retention_days).toBe(0)
+    expect(new Headers(calls[0].init?.headers).get('Authorization')).toBeNull()
+    reply(500, {})
+    expect(await interviewApi.limits()).toEqual(DEFAULT_INTERVIEW_LIMITS)
+    expect(toLimits({ max_answer_seconds: -1, max_upload_mb: 'x' })).toEqual(DEFAULT_INTERVIEW_LIMITS)
+  })
+  it('texto do prazo de retenção', () => {
+    expect(retentionText(365)).toBe('12 meses')
+    expect(retentionText(730)).toBe('2 anos')
+    expect(retentionText(180)).toBe('6 meses')
+    expect(retentionText(30)).toBe('30 dias')
+    expect(retentionText(1)).toBe('1 dia')
+    expect(retentionText(0)).toBe('até você apagar')
   })
 })
 
