@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Changed (CS-1025: Nova vaga e Editar vaga em etapas)
+- `/vagas/nova` e `/vagas/editar/:id` deixaram de ser uma página longa (prints 73 e 75 do celular tinham ~3,7 telas de rolagem) e viraram etapas com "Passo X de N" e barra segmentada, no padrão do cadastro (`StepProgress`, com `aria-current="step"`): [1 Dados da empresa, só quando a empresa ainda não tem cadastro] → A vaga (título, descrição) → Requisitos e habilidades → Condições (modalidade, local, faixa salarial com "a combinar", tipo de contratação) → Revisão (resumo com "Alterar" por parte, prévia "Como o candidato verá", situação da vaga e Publicar/Salvar)
+- Cada etapa valida só os próprios campos (erros no campo como antes, foco no primeiro erro); "Voltar" mantém o que foi digitado; a etapa fica em `?etapa=N` (voltar/avançar do navegador percorrem as etapas; link direto não pula etapa incompleta); o título da etapa (h2) recebe o foco a cada troca
+- Editar vaga abre na Revisão; "Alterar" abre só aquela etapa, com "Voltar à revisão"; congelar/fechar ficam na Revisão. Erro 422 do servidor leva à etapa do campo; 409 `company_required` volta para a etapa da empresa
+- Rascunho em memória + `sessionStorage` (`conecta.vaga.rascunho.nova` / `.<id>`, o da edição preso ao `updated_at` da vaga), apagado ao publicar/salvar ou ao confirmar "Sair sem salvar" (`useUnsavedChangesGuard(dirty, onDiscard)`). Corpo de `POST /jobs` e `PUT /jobs/:id` idêntico
+- `utils/jobSteps.ts` (etapas, campos por etapa, `validateStep`, `furthestReachable`, `stepFromSearch`, rascunho) com testes no vitest
+- E2E recrutador reescrito para as etapas (obrigatórios, descrição curta, habilidade repetida, salário máximo menor que o mínimo, empresa sem cadastro até publicar, voltar do navegador, revisão, alterar, congelar, encerrar, sair sem salvar); prints 69–80 renumerados dentro da mesma faixa
+
 ### Changed (CS-1020: telas de método e de voz com ícones azuis)
 - `/comecar/metodo`: cada opção do `CartaoOpcao` ganhou ícone azul em quadrado azul-claro (documento, teclado, microfone) e seta à direita; o cartão inteiro é o botão (nome acessível = título + descrição), com borda azul no hover, anel de foco e estado pressionado
 - `/comecar/voz` refeita no mesmo modelo do método (`OnboardingTemplate`: barra com o nome, título h1, subtítulo): botão grande de microfone (círculo azul de 112–128px) com rótulo "Toque para começar a falar" e estados pronto / gravando (anel pulsando só sem `prefers-reduced-motion`) / processando, mensagem de status (`role="status"`), "O que entendemos" com a transcrição, 3 dicas numeradas com ícones azuis, nota de privacidade; "Continuar" desabilitado até haver transcrição, com a dica "Grave sua fala para continuar."; erro de microfone bloqueado ou de áudio não entendido em `Alerta`. Chamadas `/api/stt` e `/api/talk` iguais
