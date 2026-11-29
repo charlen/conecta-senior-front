@@ -29,6 +29,7 @@
 - Estado inicial: partes incompletas sempre abertas; completas fechadas só no celular (até 767px) em `/meu-perfil`; na revisão do onboarding tudo começa aberto (a tela existe para conferir cada resposta). A escolha da pessoa fica guardada por parte na aba (`sessionStorage`, `cs_secao_aberta:<modo>:<parte>`, com `try/catch`); link do índice abre a parte fechada; a parte editada (ou a foto) volta aberta depois de salvar
 - `utils/profileSections.ts` (situação de cada parte, estado guardado) com testes; ícones novos `IconChevronDown` e `IconAlertCircle`
 - E2E: índice e etiquetas nas revisões e no perfil, cartões fechados no celular e abertos no computador, link do índice, estado lembrado depois de recarregar, perfil incompleto (caso novo, sem print); prints 35, 38, 40, 42, 45 e 49 refeitos
+
 ### Changed (CS-1028: Sumário e "Voltar ao topo" em Termos e Política de Privacidade)
 - `LegalPageTemplate`: "Nesta página" virou "Sumário" (navegação com nome, duas colunas a partir do `md`, links maiores); cada título h2 tem `id` legível (`/privacidade#seus-direitos`, via `utils/slug.ts`) e recebe o link do Sumário
 - Botão flutuante "Voltar ao topo" (`BackToTop`, ícone `IconArrowUp`): aparece só depois de rolar uma tela, é um `<button>` comum (Tab + Enter), volta ao topo (sem animação com `prefers-reduced-motion`) e põe o foco no título da página

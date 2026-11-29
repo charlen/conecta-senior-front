@@ -516,22 +516,33 @@ Comentários do usuário nos prints, repassados como tarefas com critérios: cam
 - `PageTemplate` sem cartão de fora no celular; `PhotoEditor` em um bloco, prévia `2xl`, botões empilhados
 - E2E com asserções de largura, atributos, colagem e ordem/tamanho dos botões; prints refeitos e arquivos `.change`
 ---
+
 ## 2026-11-29 CS-1025: Nova vaga e Editar vaga em etapas (Claude Code)
+
 **O que foi pedido:** revisão da galeria (prints 73 e 75 do celular, ~3,7 telas de rolagem): "telas que ficam gigantes poderiam ter etapas". Nova vaga e Editar vaga como etapas no padrão do cadastro (Empresa só sem cadastro, A vaga, Requisitos e habilidades, Condições, Revisão com a prévia e Publicar), validação por etapa, etapa na URL, rascunho entre etapas, Editar abrindo na revisão com "Alterar", acessível por teclado e leitor de tela; payloads iguais.
 **Como foi pedido:** linguagem natural pelo agente orquestrador, na branch `fix/ux-vaga-etapas`, sem push/merge/publicação; E2E e prints regenerados, conferidos e com arquivos `.change`.
 **O que foi entregue:**
 - `JobForm` reescrito como etapas; `StepProgress` (molecule); `utils/jobSteps.ts`; `useUnsavedChangesGuard` com `onDiscard`
 - Não existe campo "área" no contrato de vagas (`JobInput`); a etapa "A vaga" tem título e descrição, sem mudar o backend
 - E2E do recrutador atualizado (prints 69–80) e testes unitários de `jobSteps`
+---
+
 ## 2026-11-29 CS-1027: sugestões da IA uma de cada vez (Claude Code)
+
 **O que foi pedido:** a tela de sugestões (print 94 do celular) tinha ~8,4 telas de rolagem; criar o modo padrão "uma de cada vez" (cabeçalho "Sugestão 3 de 6", progresso, título do grupo, as mesmas ações do cartão, bloqueada com motivo e "Próxima", avanço automático com aviso `aria-live` e foco no título, Anterior/Próxima, resumo final com links para Seu perfil hoje e vagas), manter "Ver todas de uma vez" e lembrar o modo no `localStorage`, sem mudar o contrato da API.
 **Como foi pedido:** linguagem natural pelo agente orquestrador, na worktree `fix/ux-ia-uma-por-vez`, sem push/merge/publicação; E2E nos dois modos, prints regenerados e conferidos, `.png.change` nos prints novos/alterados.
+**O que foi entregue:**
 - `organisms/SuggestionReview.tsx` e `utils/suggestionReview.ts` (+ vitest); `MelhorarCurriculoPage` com o alternador de modo; `decide` passa a devolver o status
 - A sugestão bloqueada entra na contagem ("Sugestão N de 7") e conta como vista ao aparecer; o aviso "vagas recalculadas" no modo uma de cada vez vai para o resumo (uma caixa verde por tela)
 - Faixa de prints 90–99 cheia: novos prints com letra (94b, 95b, 96b), sem renomear os aprovados
+
+---
+
 ## 2026-11-29 CS-1026 e CS-1028: índice no Meu perfil; Sumário e "Voltar ao topo" nas páginas legais (Claude Code)
+
 **O que foi pedido:** Meu perfil muito longo no celular (prints 40 e 42, ~6,7 telas): índice "Neste perfil" com situação de cada parte e link, partes que abrem e fecham (incompletas abertas, completas fechadas no celular, estado guardado na aba), sem refazer a edição; mesmo padrão nas revisões 35 e 38 se o componente for o mesmo. Termos e Política de Privacidade: "Sumário" com links para cada título (com `id`) e botão flutuante "Voltar ao topo" acessível pelo teclado.
 **Como foi pedido:** linguagem natural pelo agente orquestrador, na branch `fix/ux-perfil-docs`, sem push/merge/publicação; E2E e prints refeitos e conferidos, com notas `.png.change` nos prints alterados.
+**O que foi entregue:**
 - `ProfileIndex`, `SummaryCard` com título que abre/fecha e `SectionStatusChip`, `utils/profileSections.ts`; aplicado em `ProfileReviewFlow` (mesmo componente do perfil e das revisões; na revisão tudo começa aberto)
 - `LegalPageTemplate` com Sumário, `id` por título (`utils/slug.ts`) e `BackToTop`
 - Testes: vitest de `profileSections` e `slug`; E2E com um caso novo (perfil incompleto) e asserções novas; sem prints novos (faixas 01–99 cheias), prints 02, 03, 35, 38, 40, 42, 45 e 49 refeitos
