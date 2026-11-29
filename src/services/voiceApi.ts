@@ -17,7 +17,7 @@ export type VoiceErrorKind =
   | 'no_session' // no token in this browser: the person never logged in
   | 'session_expired' // 401 from the API
   | 'too_long' // 413
-  | 'invalid_audio' // 400: the backend could not read the recording
+  | 'invalid_audio' // 400/415: the backend could not read or convert the recording
   | 'unavailable' // 500/502/503/504: STT/LLM service down
   | 'network' // fetch failed (offline, DNS, CORS)
   | 'empty' // transcription came back empty
@@ -78,7 +78,7 @@ export function recordingFileName(mimeType: string): string {
 function errorKindFor(status: number): VoiceErrorKind {
   if (status === 401) return 'session_expired'
   if (status === 413) return 'too_long'
-  if (status === 400) return 'invalid_audio'
+  if (status === 400 || status === 415) return 'invalid_audio'
   if (status === 500 || status === 502 || status === 503 || status === 504) return 'unavailable'
   return 'unexpected'
 }
