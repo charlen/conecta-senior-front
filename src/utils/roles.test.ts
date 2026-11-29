@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { homePathFor, redirectFor, roleFromToken } from './roles'
+import { afterLoginPath, homePathFor, isProtectedPath, redirectFor, roleFromToken } from './roles'
 
 const jwt = (payload: object) => `x.${btoa(JSON.stringify(payload)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_')}.sig`
 
@@ -32,6 +32,12 @@ describe('roles', () => {
     expect(redirectFor('/minha-empresa', 'candidate')).toBe('/vagas')
     expect(redirectFor('/vagas', 'candidate')).toBeNull()
     expect(redirectFor('/comecar/passo/2', 'candidate')).toBeNull()
+  })
+  it('melhorar currículo com IA é tela protegida só do candidato', () => {
+    expect(isProtectedPath('/melhorar-curriculo')).toBe(true)
+    expect(redirectFor('/melhorar-curriculo', 'candidate')).toBeNull()
+    expect(redirectFor('/melhorar-curriculo', 'company')).toBe('/minhas-vagas')
+    expect(afterLoginPath('candidate', '/melhorar-curriculo')).toBe('/melhorar-curriculo')
   })
   it('telas de entrada levam para a home do papel', () => {
     expect(redirectFor('/entrar', 'company')).toBe('/minhas-vagas')

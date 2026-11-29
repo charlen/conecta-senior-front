@@ -8,6 +8,7 @@ import { Avatar } from '../components/atoms/Avatar'
 import { useAuth } from '../contexts/AuthContext'
 import { jobsApi, ApplyError } from '../services/jobsApi'
 import { Alerta } from '../components/molecules/Alerta'
+import { AiResumeCta } from '../components/molecules/AiResumeCta'
 import type { Profile } from '../types/profile'
 import type { MatchedJob } from '../types/job'
 
@@ -93,6 +94,12 @@ export function HomePage() {
     }
   }, [token])
 
+  // Links such as /vagas#job-<id> (from "Melhorar meu currículo") land on the job once the list loads
+  useEffect(() => {
+    if (jobsLoading || !window.location.hash.startsWith('#job-')) return
+    document.getElementById(decodeURIComponent(window.location.hash.slice(1)))?.scrollIntoView({ block: 'start' })
+  }, [jobsLoading])
+
   const normalizedQuery = query.trim().toLowerCase()
   const visibleJobs = jobs.filter(
     j =>
@@ -131,6 +138,7 @@ export function HomePage() {
               <Button variant="primary" className="w-full" onClick={() => window.location.href = '/meu-perfil'}>Atualizar perfil profissional</Button>
             </div>
           </div>
+          {role !== 'company' && <AiResumeCta layout="compact" />}
         </aside>
 
         <section className="md:col-span-2 space-y-6">
