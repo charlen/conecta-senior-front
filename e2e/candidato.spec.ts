@@ -17,6 +17,16 @@ const h2 = (page: Page, name: string | RegExp) => page.getByRole('heading', { le
 const dialog = (page: Page) => page.getByRole('alertdialog')
 const wizardStep = (page: Page, n: number) => h2(page, `Passo ${n} de 7`)
 const jobCard = (page: Page, title: string) => page.locator('article').filter({ has: page.getByRole('heading', { level: 3, name: title, exact: true }) })
+const continuar = (page: Page) => page.getByRole('button', { name: 'Continuar' }).click()
+const byId = (page: Page, id: string) => page.locator(`[id="${id}"]`)
+/** Opens a Dropdown (WAI-ARIA combobox) and picks the option whose label starts with `label`. */
+async function choose(page: Page, comboId: string, label: string) {
+  await byId(page, comboId).click()
+  await expect(page.getByRole('listbox')).toBeVisible()
+  await page.getByRole('option', { name: new RegExp(`^${label.replace(/[()]/g, '\\$&')}`) }).click()
+  await expect(page.getByRole('listbox')).toBeHidden()
+  await expect(byId(page, comboId)).toContainText(label)
+}
 const storage = (page: Page, key: string) => page.evaluate(k => localStorage.getItem(k), key)
 /**
  * The submit button is disabled while saving; WebKit sometimes keeps its focus ring after
@@ -40,70 +50,85 @@ test.describe('Onboarding do candidato novo', () => {
     await page.getByRole('button', { name: /Preencher digitando/ }).click()
     await expect(page).toHaveURL(/\/comecar\/passo\/1$/)
     await expect(wizardStep(page, 1)).toBeVisible()
-    await page.getByLabel('Cidade').fill('Campinas')
-    await page.getByLabel('Estado').fill('sp')
-    await page.getByLabel('Telefone').fill('(19) 99876-5432')
     await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '14')
-    await shot(page, info, '31-onboarding-dados-basicos', 'Onboarding, passo 1 de 7: cidade, estado e telefone')
+    // Gentle validation: only the name blocks "Continuar".
+    await continuar(page)
+    await expect(page).toHaveURL(/\/comecar\/passo\/1$/)
+    await expect(page.locator('#nome-error')).toHaveText('Escreva seu nome completo para continuar.')
+    await expect(page.getByLabel('Nome completo (obrigatório)', { exact: true })).toBeFocused()
+    await shot(page, info, '31-onboarding-nome-obrigatorio', 'Onboarding, passo 1 de 7: nome completo é a única resposta obrigatória')
+    await page.getByLabel('Nome completo (obrigatório)', { exact: true }).fill('João Batista Pereira')
+    await expect(page.locator('#nome-error')).toHaveCount(0)
 
-    await page.getByRole('button', { name: 'Continuar' }).click()
+    await continuar(page)
     await expect(wizardStep(page, 2)).toBeVisible()
-    await page.getByRole('button', { name: 'Adicionar outra' }).click()
-    await page.getByPlaceholder('Cargo').nth(0).fill('Eletricista predial')
-    await page.getByPlaceholder('Empresa').nth(0).fill('Condomínio Parque das Flores')
-    await page.getByRole('button', { name: 'Adicionar outra' }).click()
-    await page.getByPlaceholder('Cargo').nth(1).fill('Auxiliar de manutenção')
-    await page.getByPlaceholder('Empresa').nth(1).fill('Shopping Iguatemi Campinas')
-    await expect(page.getByPlaceholder('Cargo')).toHaveCount(2)
-    await shot(page, info, '32-onboarding-experiencias', 'Onboarding, passo 2 de 7: duas experiências com "Adicionar outra"')
+    await page.getByLabel('Telefone com DDD').fill('99876-5432')
+    await continuar(page)
+    await expect(page.locator('#telefone-error')).toHaveText('Confira o telefone: use DDD + número, por exemplo (11) 98765-4321.')
+    await page.getByLabel('Telefone com DDD').fill('(19) 99876-5432')
+    await page.getByLabel('Cidade').fill('Campinas')
+    await choose(page, 'estado', 'SP')
+    await shot(page, info, '32-onboarding-contato', 'Onboarding, passo 2 de 7: telefone, cidade e estado (lista de UF)')
 
-    await page.getByRole('button', { name: 'Continuar' }).click()
+    await continuar(page)
     await expect(wizardStep(page, 3)).toBeVisible()
+    const role = page.getByLabel('Cargo ou função (obrigatório)', { exact: true })
+    await expect(role).toHaveCount(1)
+    await role.nth(0).fill('Eletricista predial')
+    await page.getByLabel('Empresa ou lugar (opcional)', { exact: true }).nth(0).fill('Condomínio Parque das Flores')
+    await page.getByLabel('Início (opcional)', { exact: true }).nth(0).fill('2009')
+    await page.getByLabel('Trabalho aqui atualmente').nth(0).check()
+    await expect(page.locator('#exp-0-end')).toHaveCount(0)
     await page.getByRole('button', { name: 'Adicionar outra' }).click()
-    await page.getByPlaceholder('Curso').nth(0).fill('Técnico em Eletrotécnica')
-    await page.getByPlaceholder('Instituição').nth(0).fill('SENAI Campinas')
-    await page.getByRole('button', { name: 'Adicionar outra' }).click()
-    await page.getByPlaceholder('Curso').nth(1).fill('NR-10 Segurança em Eletricidade')
-    await page.getByPlaceholder('Instituição').nth(1).fill('SENAI Campinas')
-    await expect(page.getByPlaceholder('Curso')).toHaveCount(2)
+    await page.getByLabel('Empresa ou lugar (opcional)', { exact: true }).nth(1).fill('Shopping Iguatemi Campinas')
+    // A started experience needs a role.
+    await continuar(page)
+    await expect(page.locator('#exp-1-role-error')).toHaveText('Informe o cargo ou função desta experiência.')
+    await expect(role.nth(1)).toBeFocused()
+    await role.nth(1).fill('Auxiliar de manutenção')
+    await page.getByLabel('Início (opcional)', { exact: true }).nth(1).fill('1995')
+    await page.getByLabel('Fim (opcional)', { exact: true }).nth(0).fill('2008')
+    await expect(role).toHaveCount(2)
+    await shot(page, info, '33-onboarding-experiencias', 'Onboarding, passo 3 de 7: duas experiências, com datas e "Trabalho aqui atualmente"')
 
-    await page.getByRole('button', { name: 'Continuar' }).click()
+    await continuar(page)
     await expect(wizardStep(page, 4)).toBeVisible()
+    await page.getByLabel('Curso (opcional)', { exact: true }).nth(0).fill('Técnico em Eletrotécnica')
+    await page.getByLabel('Escola ou instituição (opcional)', { exact: true }).nth(0).fill('SENAI Campinas')
+    await page.getByRole('button', { name: 'Adicionar outra' }).click()
+    await page.getByLabel('Curso (opcional)', { exact: true }).nth(1).fill('NR-10 Segurança em Eletricidade')
+    await page.getByLabel('Escola ou instituição (opcional)', { exact: true }).nth(1).fill('SENAI Campinas')
+
+    await continuar(page)
+    await expect(wizardStep(page, 5)).toBeVisible()
     await page.getByRole('button', { name: 'Atendimento' }).click()
     await page.getByRole('button', { name: 'Organização' }).click()
+    await expect(page.getByRole('button', { name: 'Atendimento' })).toHaveAttribute('aria-pressed', 'true')
 
-    await page.getByRole('button', { name: 'Continuar' }).click()
-    await expect(wizardStep(page, 5)).toBeVisible()
-    await page.getByLabel('Tipo de vaga').fill('CLT')
-    await page.getByLabel('Localidade').fill('Campinas - SP')
-
-    await page.getByRole('button', { name: 'Continuar' }).click()
+    await continuar(page)
     await expect(wizardStep(page, 6)).toBeVisible()
-    await page.getByLabel('Sobre você').fill('Trabalhei 35 anos com elétrica predial e gosto de ensinar.')
+    await choose(page, 'modalidade', 'Presencial')
+    await choose(page, 'tipo-vaga', 'Carteira assinada (CLT)')
+    await page.getByLabel('Onde gostaria de trabalhar').fill('Campinas - SP')
 
-    await page.getByRole('button', { name: 'Continuar' }).click()
+    await continuar(page)
     await expect(wizardStep(page, 7)).toBeVisible()
-    await expect(page.getByText('Conteúdo do passo 7')).toBeVisible()
-    await shot(page, info, '33-onboarding-passo-7', 'Onboarding, passo 7 de 7: tela sem conteúdo (texto provisório)')
+    // The headline is suggested from the most recent role.
+    await expect(page.getByLabel('Área ou profissão')).toHaveValue('Eletricista predial')
+    await page.getByLabel('Sobre você').fill('Trabalhei 35 anos com elétrica predial e gosto de ensinar.')
+    await shot(page, info, '34-onboarding-profissao', 'Onboarding, passo 7 de 7: profissão (sugerida pela última experiência) e sobre você')
 
-    // Review: nothing was saved yet; the wizard never asks the name, so it is missing.
+    // Review: nothing was saved yet; everything required came from the wizard.
     expect(api.calls).not.toContain('PUT /profiles/me')
-    await page.getByRole('button', { name: 'Continuar' }).click()
+    await continuar(page)
     await expect(page).toHaveURL(/\/comecar\/revisao$/)
     await expect(h1(page, 'Confira seu perfil')).toBeVisible()
-    await expect(page.getByText('Falta só 1 informação para seu perfil ficar completo')).toBeVisible()
-    await expect(page.getByText('• Falta seu nome completo.')).toBeVisible()
-    await expect(page.getByText('Eletricista predial', { exact: true }).first()).toBeVisible()
-    await shot(page, info, '34-onboarding-revisao-pendencias', 'Revisão do onboarding: falta o nome completo')
-
-    await page.getByRole('button', { name: 'Alterar: Seus dados' }).click()
-    await expect(h1(page, 'Seus dados')).toBeVisible()
-    await expect(page.getByLabel('Cidade')).toHaveValue('Campinas')
-    await page.getByLabel('Nome completo').fill('João Batista Pereira')
-    await page.getByRole('button', { name: 'Salvar' }).click()
-    await expect(page.getByText('Pronto, alterações salvas.')).toBeVisible()
     await expect(page.getByText('Seu perfil está completo')).toBeVisible()
-    await shot(page, info, '35-onboarding-revisao-completa', 'Revisão do onboarding: perfil completo depois de salvar')
+    await expect(page.getByText('João Batista Pereira', { exact: true }).first()).toBeVisible()
+    await expect(page.getByText('Condomínio Parque das Flores · 2009 – até hoje', { exact: true })).toBeVisible()
+    await expect(page.getByText('Shopping Iguatemi Campinas · 1995 – 2008', { exact: true })).toBeVisible()
+    await expect(page.getByText('Carteira assinada (CLT)', { exact: true })).toBeVisible()
+    await shot(page, info, '35-onboarding-revisao-completa', 'Revisão do onboarding: perfil completo com o que foi respondido nos passos')
 
     await page.getByRole('button', { name: 'Concluir' }).click()
     await expect(page).toHaveURL(/\/comecar\/confirmado$/)
@@ -118,16 +143,16 @@ test.describe('Onboarding do candidato novo', () => {
       summary: 'Trabalhei 35 anos com elétrica predial e gosto de ensinar.',
       skills: ['Atendimento', 'Organização'],
       experiences: [
-        { role: 'Eletricista predial', company: 'Condomínio Parque das Flores' },
-        { role: 'Auxiliar de manutenção', company: 'Shopping Iguatemi Campinas' }
+        { role: 'Eletricista predial', company: 'Condomínio Parque das Flores', start: '2009', end: '', current: true },
+        { role: 'Auxiliar de manutenção', company: 'Shopping Iguatemi Campinas', start: '1995', end: '2008', current: false }
       ],
       education: [
         { course: 'Técnico em Eletrotécnica', institution: 'SENAI Campinas' },
         { course: 'NR-10 Segurança em Eletricidade', institution: 'SENAI Campinas' }
       ],
-      preferences: { locations: ['Campinas - SP'] }
+      preferences: { modality: 'presencial', job_type: 'clt', locations: ['Campinas - SP'] }
     })
-    expect(api.calls.filter(c => c === 'PUT /profiles/me')).toHaveLength(2)
+    expect(api.calls.filter(c => c === 'PUT /profiles/me')).toHaveLength(1)
     await shot(page, info, '36-onboarding-confirmado', 'Onboarding concluído: perfil confirmado')
 
     await page.getByRole('button', { name: 'Continuar' }).click()

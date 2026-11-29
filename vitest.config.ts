@@ -5,7 +5,9 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: 'jsdom',
-    globals: true
+    globals: true,
+    // Unit tests live in src/; e2e/ is Playwright and .e2e-node_modules/ is the Linux node_modules of the E2E container.
+    include: ['src/**/*.test.{ts,tsx}']
   }
 })
 

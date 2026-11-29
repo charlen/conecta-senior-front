@@ -1,6 +1,7 @@
-import type { Perfil } from '../types/perfil'
+import type { Experiencia, Formacao, Perfil } from '../types/perfil'
 import type { CandidateProfile, Modality } from '../types/candidate'
 import { emptyProfile } from '../types/candidate'
+import { toJobType } from './jobLabels'
 
 function toModality(value?: string): Modality {
   const v = (value ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -10,27 +11,41 @@ function toModality(value?: string): Modality {
   return ''
 }
 
+const filled = (v?: string) => Boolean(v && v.trim())
+
+/** A card the person added in the wizard but left untouched. */
+export function isBlankExperience(e: Experiencia): boolean {
+  return !filled(e.cargo) && !filled(e.empresa) && !filled(e.inicio) && !filled(e.fim) && !filled(e.descricao) && !e.atual
+}
+
+export function isBlankEducation(f: Formacao): boolean {
+  return !filled(f.curso) && !filled(f.instituicao) && !filled(f.anoConclusao)
+}
+
 /** Maps the manual wizard draft (localStorage) into the canonical profile. */
 export function fromWizardDraft(perfil: Perfil): CandidateProfile {
   const base = emptyProfile()
+  const experiencias = perfil.experiencias.filter(e => !isBlankExperience(e))
+  const prefs = perfil.preferencias ?? {}
   return {
     ...base,
-    full_name: perfil.dadosBasicos.nomeCompleto ?? '',
+    full_name: (perfil.dadosBasicos.nomeCompleto ?? '').trim(),
     phone: perfil.dadosBasicos.telefone ?? '',
     city: perfil.dadosBasicos.cidade ?? '',
-    state: (perfil.dadosBasicos.estado ?? '').toUpperCase(),
+    state: (perfil.dadosBasicos.estado ?? '').trim().toUpperCase(),
     birth_year: perfil.dadosBasicos.anoNascimento,
-    headline: perfil.experiencias[0]?.cargo ?? '',
+    headline: (perfil.profissao ?? '').trim() || (experiencias[0]?.cargo ?? '').trim(),
     summary: perfil.sobreMim ?? '',
-    experiences: perfil.experiencias.map(e => ({
+    experiences: experiencias.map(e => ({
       role: e.cargo ?? '',
       company: e.empresa ?? '',
       start: e.inicio ?? '',
-      end: e.fim ?? '',
-      current: !e.fim,
+      // Current only when the person said so; no end date alone does not mean "até hoje".
+      end: e.atual ? '' : (e.fim ?? ''),
+      current: Boolean(e.atual),
       description: e.descricao ?? ''
     })),
-    education: perfil.formacao.map(f => ({
+    education: perfil.formacao.filter(f => !isBlankEducation(f)).map(f => ({
       course: f.curso ?? '',
       institution: f.instituicao ?? '',
       end_year: f.anoConclusao ?? ''
@@ -38,9 +53,11 @@ export function fromWizardDraft(perfil: Perfil): CandidateProfile {
     skills: perfil.habilidades ?? [],
     preferences: {
       ...base.preferences,
-      modality: toModality(perfil.preferencias.modalidade),
-      availability: perfil.preferencias.disponibilidade ?? '',
-      locations: perfil.preferencias.localidade ? [perfil.preferencias.localidade] : []
+      // Older drafts kept free text in "Tipo de vaga" ("CLT", "Remoto"): use it for whichever enum it matches.
+      modality: toModality(prefs.modalidade) || toModality(prefs.tipoVaga),
+      job_type: toJobType(prefs.tipoVaga),
+      availability: prefs.disponibilidade ?? '',
+      locations: filled(prefs.localidade) ? [prefs.localidade!.trim()] : []
     }
   }
 }
@@ -48,7 +65,8 @@ export function fromWizardDraft(perfil: Perfil): CandidateProfile {
 /** True when the wizard draft has anything worth importing. */
 export function wizardHasData(perfil: Perfil): boolean {
   return Boolean(
-    perfil.dadosBasicos.nomeCompleto || perfil.dadosBasicos.telefone || perfil.experiencias.length
+    perfil.dadosBasicos.nomeCompleto || perfil.dadosBasicos.telefone || perfil.dadosBasicos.cidade ||
+      perfil.experiencias.some(e => !isBlankExperience(e))
   )
 }
 
@@ -79,6 +97,7 @@ export function mergeDraft(saved: CandidateProfile, draft: CandidateProfile): Ca
     preferences: {
       ...saved.preferences,
       modality: saved.preferences.modality || draft.preferences.modality,
+      job_type: saved.preferences.job_type || draft.preferences.job_type,
       availability: pick(saved.preferences.availability, draft.preferences.availability),
       locations: saved.preferences.locations.length ? saved.preferences.locations : draft.preferences.locations
     }

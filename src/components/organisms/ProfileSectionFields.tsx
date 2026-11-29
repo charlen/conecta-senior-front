@@ -4,13 +4,29 @@ import { UFS } from '../../types/candidate'
 import { ProfileField, inputClass } from '../molecules/ProfileField'
 import { Button } from '../atoms/Button'
 import { ConfirmModal } from '../molecules/ConfirmModal'
-import { Dropdown } from '../molecules/Dropdown'
+import { Dropdown, type DropdownOption } from '../molecules/Dropdown'
 
 type SectionProps = {
   value: CandidateProfile
   onChange: (next: CandidateProfile) => void
   errors?: FieldError[]
 }
+
+/** Candidate-facing wording for the preference enums (shared by Meu perfil and the onboarding wizard). */
+export const CANDIDATE_MODALITY_OPTIONS: DropdownOption[] = [
+  { value: '', label: 'Tanto faz' },
+  { value: 'presencial', label: 'Presencial', hint: 'Trabalhar no local da empresa' },
+  { value: 'remoto', label: 'De casa (remoto)', hint: 'Trabalhar pelo computador, de casa' },
+  { value: 'hibrido', label: 'Híbrido', hint: 'Alguns dias na empresa, outros em casa' }
+]
+
+export const CANDIDATE_JOB_TYPE_OPTIONS: DropdownOption[] = [
+  { value: '', label: 'Tanto faz' },
+  { value: 'clt', label: 'Carteira assinada (CLT)' },
+  { value: 'pj', label: 'Prestação de serviço (PJ)' },
+  { value: 'temporario', label: 'Temporário' },
+  { value: 'voluntario', label: 'Voluntário' }
+]
 
 const err = (errors: FieldError[] | undefined, field: string) => errors?.find(e => e.field === field)?.message
 
@@ -163,24 +179,13 @@ export function PreferencesFields({ value, onChange, errors }: SectionProps) {
       <ProfileField id="modality" label="Modalidade" error={err(errors, 'preferences.modality')}>
         {a => (
           <Dropdown {...a} value={value.preferences.modality} onChange={v => setPref({ modality: v as Modality })}
-            options={[
-              { value: '', label: 'Tanto faz' },
-              { value: 'presencial', label: 'Presencial', hint: 'Trabalhar no local da empresa' },
-              { value: 'remoto', label: 'De casa (remoto)', hint: 'Trabalhar pelo computador, de casa' },
-              { value: 'hibrido', label: 'Híbrido', hint: 'Alguns dias na empresa, outros em casa' }
-            ]} />
+            options={CANDIDATE_MODALITY_OPTIONS} />
         )}
       </ProfileField>
       <ProfileField id="job_type" label="Tipo de contratação" error={err(errors, 'preferences.job_type')}>
         {a => (
           <Dropdown {...a} value={value.preferences.job_type} onChange={v => setPref({ job_type: v as JobType })}
-            options={[
-              { value: '', label: 'Tanto faz' },
-              { value: 'clt', label: 'Carteira assinada (CLT)' },
-              { value: 'pj', label: 'Prestação de serviço (PJ)' },
-              { value: 'temporario', label: 'Temporário' },
-              { value: 'voluntario', label: 'Voluntário' }
-            ]} />
+            options={CANDIDATE_JOB_TYPE_OPTIONS} />
         )}
       </ProfileField>
       <ProfileField id="availability" label="Disponibilidade" hint='Exemplo: "manhãs", "meio período", "fins de semana".'>
