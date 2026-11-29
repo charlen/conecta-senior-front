@@ -632,3 +632,10 @@ Comentários do usuário nos prints, repassados como tarefas com critérios: cam
 **Como foi pedido:** worktree próprio na branch `feat/equivalencias-cursos`, contrato definido junto com o backend (mesma branch no `conecta-senior-backend`), sem merge.
 **O que foi entregue:** página `/aprender`, `aprenderApi`, cartão no perfil, link no diagnóstico; as sugestões da base usam o tipo `termos` já existente (nenhuma mudança no componente de sugestões). Nenhum texto ou URL de curso foi gerado por IA: os dados de teste repetem cursos reais do catálogo do backend.
 **Validação:** `npm run lint`, `npm run build`, vitest e e2e via Docker (spec próprio e suíte completa).
+## 2026-11-29 CS-1007/1008/1009/1055: painel admin, IA sem deploy e entrevistas realizadas (Claude Code)
+
+**O que foi pedido:** no painel, ver a saúde da IA (atualizando sozinha), editar as configurações com origem, validação, histórico e "voltar ao valor do ambiente", ações manuais com confirmação e registro, e ver as entrevistas realizadas (lista, detalhe e perguntas com mais pulos/aprofundamentos) para ajustar o roteiro.
+**Como foi pedido:** agente Claude Code (Opus) em paralelo com outros; worktree próprio na branch `feat/admin-ia-entrevistas`, backend na branch de mesmo nome; sem merge.
+**O que foi entregue:** `AdminIaVozPage` (polling de 10 s, estados explicados, latência, ações), `AiConfigPanel`, `AdminEntrevistasPage` e `AdminEntrevistaDetalhePage`; funções novas em `services/adminApi.ts`; "Voz da entrevistadora" intacta.
+**Validação:** `npm run lint`, `npm run build`, vitest e E2E (Playwright no Docker) desktop e mobile.
+

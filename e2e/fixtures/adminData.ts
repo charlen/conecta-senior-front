@@ -21,6 +21,7 @@
 import type { InterviewScript, ScriptBlock, ScriptQuestion } from '../../src/types/interviewScript'
 import { FIXED_NOW, PASSWORD, type MockUser } from './data'
 import type { MockApi, MockReply, MockRequest } from './mockApi'
+import { useAdminAi, useAdminInterviews } from './adminIaData'
 
 export const adminUser: MockUser = { id: 'u-admin-1', email: 'admin@conectasenior.example.com', password: PASSWORD, role: 'admin', status: 'active' }
 const ADMIN_UUID = '7d1e9b0a-4c2f-4b8e-9a51-0e6f3c2d1a10'
@@ -258,8 +259,11 @@ export function useAdminPanel(api: MockApi, opts: { scripts?: InterviewScript[];
     return { status: 204 }
   })
   api.on('GET /admin/ai/status', req => needAdmin(req) ?? { body: admin.aiStatus })
+  // AI config/history/actions (CS-1007/1008/1009) and interviews (CS-1055): fixtures/adminIaData.ts
+  const ai = useAdminAi(api, { status: admin.aiStatus as Record<string, unknown> })
+  const interviews = useAdminInterviews(api)
   const voice = useVoiceProfiles(api)
-  return Object.assign(admin, { voice })
+  return Object.assign(admin, { voice, ai, interviews })
 }
 
 /** Reference voices of the "Voz da entrevistadora" area (the backend is CS-1068). */
