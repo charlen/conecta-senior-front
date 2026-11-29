@@ -524,11 +524,11 @@ test.describe('Restrições de papel e sair', () => {
     await expect(page.getByRole('heading', { name: 'Conecta Sênior', level: 1 })).toBeVisible()
     expect(await page.evaluate(() => localStorage.getItem('token'))).toBeNull()
 
-    // Without a session the company screen has no route guard: it shows the API error.
+    // Without a session the route guard sends the company screen to /entrar (no API call).
     const before = api.calls.length
     await page.goto('/minhas-vagas')
-    await expect(page.getByRole('alert')).toContainText('Sua sessão expirou. Entre novamente para continuar.')
+    await expect(page).toHaveURL(/\/entrar\?voltar=%2Fminhas-vagas$/)
     expect(api.calls.length).toBe(before)
-    await shot(page, info, '89-sair-sem-sessao', 'Depois de sair: Minhas vagas sem sessão mostra “sessão expirou”')
+    await shot(page, info, '89-sair-sem-sessao', 'Depois de sair: Minhas vagas sem sessão leva para Entrar')
   })
 })

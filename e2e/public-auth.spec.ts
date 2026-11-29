@@ -228,17 +228,16 @@ test.describe('Entrar (/entrar)', () => {
 test.describe('Rotas por papel e sem sessão', () => {
   test('sem sessão, área do candidato', async ({ page }, info) => {
     await page.goto('/vagas')
-    // Known gap: there is no redirect to /entrar; the page waits for a session forever.
-    await expect(page.getByText('Carregando vagas…')).toBeVisible()
-    await expect(page).toHaveURL(/\/vagas$/)
-    await shot(page, info, '25-sem-sessao-vagas', 'Sem sessão: /vagas não redireciona para Entrar')
+    await expect(page).toHaveURL(/\/entrar\?voltar=%2Fvagas$/)
+    await expect(page.getByRole('button', { name: 'Prefiro entrar com minha senha' })).toBeVisible()
+    await shot(page, info, '25-sem-sessao-vagas', 'Sem sessão: /vagas leva para Entrar')
   })
 
   test('sem sessão, área da empresa', async ({ page }, info) => {
     await page.goto('/minhas-vagas')
-    await expect(page.getByText('Sua sessão expirou. Entre novamente para continuar.').first()).toBeVisible()
-    await expect(page).toHaveURL(/\/minhas-vagas$/)
-    await shot(page, info, '26-sem-sessao-minhas-vagas', 'Sem sessão: /minhas-vagas mostra sessão expirada')
+    await expect(page).toHaveURL(/\/entrar\?voltar=%2Fminhas-vagas$/)
+    await expect(page.getByRole('button', { name: 'Prefiro entrar com minha senha' })).toBeVisible()
+    await shot(page, info, '26-sem-sessao-minhas-vagas', 'Sem sessão: /minhas-vagas leva para Entrar')
   })
 
   test('com sessão, telas de entrada levam para a área do papel', async ({ page }, info) => {
@@ -262,10 +261,8 @@ test.describe('Rotas por papel e sem sessão', () => {
   })
 })
 
-// Behavior of PR #42 (fix/auth-guard), not in main yet. After the merge: remove `fixme`,
-// turn prints 25/26 into the redirect to /entrar?voltar=..., and keep these green.
-test.describe('Depois do PR #42: guarda de sessão', () => {
-  test.fixme('sem sessão vai para /entrar e volta para a tela pedida depois do login', async ({ page }, info) => {
+test.describe('Guarda de sessão', () => {
+  test('sem sessão vai para /entrar e volta para a tela pedida depois do login', async ({ page }, info) => {
     await page.goto('/meu-perfil')
     await expect(page).toHaveURL(/\/entrar\?voltar=%2Fmeu-perfil$/)
     await shot(page, info, '28-sem-sessao-redireciona', 'Sem sessão: tela protegida leva para Entrar')
@@ -277,11 +274,11 @@ test.describe('Depois do PR #42: guarda de sessão', () => {
     await expect(page).toHaveURL(/\/meu-perfil$/)
   })
 
-  test.fixme('token recusado (401) leva para /entrar com aviso de sessão terminada', async ({ page, api }, info) => {
+  test('token recusado (401) leva para /entrar com aviso de sessão terminada', async ({ page, api }, info) => {
     await loginAs(page, 'candidate')
     api.on('GET /match/me', () => ({ status: 401, body: { error: 'invalid token' } }))
     await page.goto('/vagas')
-    await expect(page).toHaveURL(/\/entrar\?sessao=expirada/)
+    await expect(page).toHaveURL(/\/entrar\?voltar=%2Fvagas&sessao=expirada$/)
     await expect(page.getByText('Sua sessão terminou. Entre de novo para continuar de onde parou.')).toBeVisible()
     await shot(page, info, '29-sessao-expirada', 'Sessão terminada: aviso em Entrar')
   })

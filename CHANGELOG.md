@@ -10,6 +10,8 @@
 - Scripts `e2e`, `e2e:docker`, `e2e:shots`, `e2e:publish` (publicação remota no celta via `e2e/publish-remote.sh`) e `e2e:typecheck`
 
 ### Fixed
+- Sair levava a `/entrar?voltar=...` em vez da página inicial: limpar o token no estado re-renderizava a tela protegida e a guarda do #42 redirecionava antes. Novo `logout()` no `AuthContext` sai sem re-renderizar
+- Voltar à tela pedida depois do login falhava às vezes: em `/entrar`, o redirecionamento por papel agora usa o mesmo `afterLoginPath` da tela de login
 - E2E: rede de segurança do mock deixa passar `blob:` (o WebKit roteava a prévia da foto e a bloqueava) e o relógio é instalado 1 min antes de `FIXED_NOW` (o `pauseAt` falhava às vezes com "Cannot fast-forward to the past" sob carga)
 - E2E: fixture de relógio instalava em `FIXED_NOW` e às vezes falhava com "Cannot fast-forward to the past" sob carga; agora instala um minuto antes e pausa em `FIXED_NOW`
 - Telas protegidas (`/vagas`, `/meu-perfil` e área da empresa) abertas sem sessão agora levam a `/entrar` e, depois do login, voltam à tela pedida (antes `/vagas` ficava em "Carregando vagas…" para sempre e `/minhas-vagas` mostrava "sessão expirou" sem saída)
