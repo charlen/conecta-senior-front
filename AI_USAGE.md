@@ -465,3 +465,16 @@ Todas as solicitações foram interpretadas por linguagem natural, traduzidas pa
 **O que foi entregue:**
 - `logout()` no `AuthContext` (sai sem re-renderizar), usado em `HomePage` e `RecruiterPageTemplate`
 - `App.tsx`: em `/entrar` logado, redireciona com `afterLoginPath(role, ?voltar)`
+
+---
+
+## 2026-11-28 Correções dos achados da suíte E2E (Claude Code)
+
+**O que foi pedido:** corrigir 13 bugs do front encontrados pela suíte E2E, priorizando o onboarding manual (fluxo principal da apresentação de 01/12): passo 7 vazio, nome nunca perguntado, "Tipo de vaga" perdido, validação gentil, experiências sempre "até hoje"; no lado empresa, site sem `https://`, Candidatos da vaga fora do `RecruiterPageTemplate` e filtro só no cliente; e pequenos (texto da landing, "·" solto, "Remoto Remoto", modal atrás do cabeçalho, nome acessível do `ProfileField`).
+**Como foi pedido:** linguagem natural, lista priorizada com o número do print de cada achado, worktree e branch definidos, sem push/PR.
+**O que foi entregue:**
+- `WizardPage` reescrito em 7 passos reais com `ProfileField`/`useFieldError`/`Dropdown`; `utils/wizardValidation.ts`; `fromWizardDraft`/`mergeDraft` corrigidos; testes vitest para mapeamento e validação
+- `normalizeWebsite` no `CompanyForm`; `CandidatosVagaPage` e `CandidateMatchCard` no padrão empresa; filtro de compatibilidade mantido no cliente (decisão registrada)
+- `LegalLinks`, `JobCard` (`uniqueTags`), `ConfirmModal` (portal), `ProfileField` e texto da landing
+- E2E: prints 31–35 do onboarding refeitos, 67 virou "site completado"; suíte rodada duas vezes com PNGs idênticos
+

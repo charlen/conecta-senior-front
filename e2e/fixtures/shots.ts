@@ -29,6 +29,14 @@ export async function shot(page: Page, testInfo: TestInfo, name: string, title: 
   if (testInfo.retry === 0 && testInfo.repeatEachIndex === 0 && existsSync(file)) throw new Error(`shot "${name}" already exists for ${testInfo.project.name}: pick another number`)
   mkdirSync(dir, { recursive: true })
 
+  // Focus rings and error borders use `transition-all` (real time, not page.clock): a print
+  // taken right after a click or a focus caught them half-way and the PNG varied between runs
+  // (e.g. 08-cadastro-senhas-diferentes, 43-perfil-sair-sem-salvar). Only transitions:
+  // spinners (`animate-spin`) are infinite and never finish.
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished.catch(() => undefined)))
+  )
+
   await page.evaluate(async () => {
     await document.fonts.ready
     const pending = Array.from(document.images).filter(img => !img.complete)
