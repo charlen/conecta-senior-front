@@ -59,6 +59,8 @@ type JobFormProps = {
   draftKey: string
   /** Version the draft belongs to (job `updated_at`); a draft of another version is ignored */
   draftBase?: string
+  /** false hides the "Situação da vaga" field (Editar vaga changes status with its own buttons) */
+  showStatus?: boolean
 }
 
 const STEP_INTRO: Record<JobStepKey, string> = {
@@ -136,7 +138,8 @@ export function JobForm({
   companyStep,
   startAtReview,
   draftKey,
-  draftBase = ''
+  draftBase = '',
+  showStatus = true
 }: JobFormProps) {
   const [values, setValues] = useState<JobFormValues>(() => loadJobDraft(draftKey, draftBase) ?? initial)
   const [errors, setErrors] = useState<JobErrors>({})
@@ -521,7 +524,7 @@ export function JobForm({
           </dl>
         </section>
         {!isDesktop && previewPanel}
-        {statusPanel}
+        {showStatus && statusPanel}
         {actions}
       </div>
       {isDesktop && <aside className="sticky top-24 min-w-0" aria-label="Prévia da vaga">{previewPanel}</aside>}

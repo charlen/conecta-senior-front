@@ -12,6 +12,13 @@
 - `/admin/metricas` deixa de ser "em breve" (só a linha de Métricas no menu mudou): período (De/Até e atalhos de 7, 30 e 90 dias) e três partes — força do perfil antes e depois da entrevista (cartões e barras por parte do perfil), onde as pessoas param na entrevista (funil por pergunta, por versão do roteiro, com desistências, pulos, pedidos de mais detalhes e tempo médio) e o que fazem com as sugestões da IA (aceitas, editadas e recusadas por tipo, filtro por origem: assistente ou entrevista)
 - Gráficos em barras HTML escondidos do leitor de tela, sempre com tabela equivalente (botão "Ver em tabela" mostra na tela); estados de carregando, vazio e erro por parte
 - `services/adminMetricsApi.ts` (`GET /admin/metrics/interview|profile-strength|suggestions?de=&ate=`), `components/organisms/MetricsCharts.tsx`; vitest do serviço; e2e `admin-metricas.spec.ts` com prints a60–a62
+### Added (CS-1071/CS-1072: status da vaga e painel da empresa)
+- Painel da empresa em `/empresa/painel` (nova página inicial da empresa depois do login e na marca do topo): vagas abertas, candidaturas novas (7 dias), total, pausadas/encerradas, atalhos para publicar vaga, `/empresa/buscar` e Minhas vagas, candidaturas recentes e candidatos sugeridos com a compatibilidade, que levam para `/empresa/candidatos/:id?vaga=`; estados de carregando, vazio e erro. Usa `GET /companies/me/dashboard`
+- Status da vaga `open` | `paused` | `closed` (Aberta, Pausada, Encerrada; `freeze`/`close` legados convertidos): em Minhas vagas e em Editar vaga, botões Pausar, Encerrar, Retomar e Reabrir com confirmação, via `PATCH /jobs/:id/status`; encerrada só pode ser reaberta. Em Editar vaga o status saiu do formulário (vale na hora)
+- Candidato: vaga pausada/encerrada em que já se candidatou aparece no fim de `/vagas` com o aviso "Vaga pausada"/"Vaga encerrada", sem botão de candidatura e sem percentual
+- Rotas `/empresa/*` são da empresa (`isCompanyOnlyPath`); menu ganhou "Painel"
+- Prints novos b01–b07; prints alterados 13, 24, 27, 60, 61, 76, 78, 80
+
 
 ### Fixed (CS-1029: voz do onboarding dava 405 em produção)
 - `/comecar/voz` chamava `/api/stt` e `/api/talk` no domínio do front (o nginx não tem proxy: 405). Agora tudo passa por `services/voiceApi.ts`: `transcribe(blob)` → `POST ${API_URL}/voice/transcribe` em `multipart/form-data` (campo `audio`, arquivo `fala.webm`/`fala.mp4` com o tipo real da gravação) e `talk(prompt)` → `POST ${API_URL}/voice/talk` (JSON `{prompt}`), com `Authorization: Bearer`

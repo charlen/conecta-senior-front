@@ -570,4 +570,15 @@ Comentários do usuário nos prints, repassados como tarefas com critérios: cam
 
 **O que foi pedido:** página `/admin/metricas` com a força do perfil antes e depois da entrevista (CS-1057), o funil da entrevista por pergunta (CS-1058) e a aceitação das sugestões por tipo (CS-985), com gráficos simples e acessíveis e linguagem simples.
 **O que foi entregue:** `AdminMetricasPage`, `MetricsCharts` (barras + tabela para leitor de tela), `adminMetricsApi` com mapeadores tolerantes; menu sem "em breve" em Métricas; vitest e e2e com prints a60–a62. Backend na branch `feat/metricas-admin` do conecta-senior-backend.
+---
+
+## 2026-11-29 - Status da vaga e painel da empresa, CS-1071/CS-1072 (Claude Code, agente empresa-vagas)
+
+**O que foi pedido:** status aberta/pausada/encerrada com confirmação em Minhas vagas e na edição; candidato vê "vaga encerrada"/"pausada" quando já se candidatou; painel inicial da empresa com resumos e atalhos (buscar candidatos e perfil do candidato são de outro agente em paralelo).
+**Como foi pedido:** agente paralelo em worktree próprio (`feat/empresa-vagas-painel`), contrato de API combinado com o backend da mesma branch, sem merge nem publicação na galeria.
+**O que foi entregue:**
+- `EmpresaPainelPage`, `JobStatusActions`, `utils/jobStatus.ts`, `toJobStatus` em `jobLabels`, `setJobStatus`/`getDashboard` em `companyJobsApi`
+- Mock do e2e para `GET /companies/me/dashboard` (derivado de vagas e candidatos) e `PATCH /jobs/:id/status` (mesma regra de transição)
+- **Dados enviados a modelos:** nenhum
+- Testes: lint, build, vitest e e2e (recrutador, candidato, public-auth, ia-curriculo) verdes
 
