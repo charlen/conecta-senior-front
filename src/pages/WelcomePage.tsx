@@ -43,7 +43,7 @@ export function WelcomePage() {
           </p>
 
           <div className="text-base md:text-lg text-slate-300 border-t border-white/20 pt-4 w-full">
-            Feito com carinho para a generation 60+
+            Feito com carinho para a geração 60+
           </div>
         </div>
       </div>

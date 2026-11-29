@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { applicantsLabel, formatJobDate, jobTypeLabel, modalityLabel, statusLabel, toJobType, toModality } from './jobLabels'
+import { applicantsLabel, formatJobDate, jobTypeLabel, modalityLabel, statusLabel, toJobType, toModality, uniqueTags } from './jobLabels'
 
 describe('rótulos de enums', () => {
   it('modalidade: enum e texto legado', () => {
@@ -38,5 +38,12 @@ describe('formatação', () => {
     expect(applicantsLabel(0)).toBe('Nenhuma candidatura')
     expect(applicantsLabel(1)).toBe('1 candidatura')
     expect(applicantsLabel(4)).toBe('4 candidaturas')
+  })
+})
+
+describe('uniqueTags', () => {
+  it('não repete "Remoto" de local e modalidade, nem tags vazias', () => {
+    expect(uniqueTags(['Remoto', 'Remoto', 'CLT', '', null, undefined])).toEqual(['Remoto', 'CLT'])
+    expect(uniqueTags(['híbrido', 'Híbrido', 'São Paulo - SP'])).toEqual(['híbrido', 'São Paulo - SP'])
   })
 })

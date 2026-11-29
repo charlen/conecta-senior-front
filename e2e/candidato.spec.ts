@@ -361,6 +361,8 @@ test.describe('Vagas (/vagas)', () => {
     await expect(titles).toHaveText(['Contador(a) consultor(a)', 'Auxiliar administrativo', 'Consultora de atendimento', 'Atendente de balcão'])
     await expect(page.locator('article').getByText(/^\d+%$/)).toHaveText(['92%', '78%', '64%', '41%'])
     await expect(jobCard(page, 'Contador(a) consultor(a)').getByText('Você se candidatou a esta vaga')).toBeVisible()
+    // Location "Remoto" + modality "remoto" shows a single tag.
+    await expect(jobCard(page, 'Consultora de atendimento').getByText('Remoto', { exact: true })).toHaveCount(1)
     await expect(page.getByRole('heading', { level: 2, name: 'Maria Aparecida Souza' })).toBeVisible()
     expect(api.calls).toContain('GET /match/me')
     await shot(page, info, '50-vagas-lista', 'Vagas: ordenadas da mais para a menos compatível')

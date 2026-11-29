@@ -1,6 +1,6 @@
 import { Button } from '../atoms/Button'
 import type { MatchedJob } from '../../types/job'
-import { jobTypeLabel, modalityLabel } from '../../utils/jobLabels'
+import { jobTypeLabel, modalityLabel, uniqueTags } from '../../utils/jobLabels'
 import { formatSalaryRange } from '../../utils/money'
 
 function badgeTone(percent: number): string {
@@ -23,7 +23,7 @@ type JobCardProps = {
 
 export function JobCard({ job, onApply, onWithdraw, busy, preview }: JobCardProps) {
   const salary = formatSalaryRange(job.salary_min, job.salary_max, job.salary_negotiable)
-  const tags = [job.location, modalityLabel(job.modality), jobTypeLabel(job.job_type), salary].filter(Boolean) as string[]
+  const tags = uniqueTags([job.location, modalityLabel(job.modality), jobTypeLabel(job.job_type), salary])
   const skills = job.skills ?? []
   return (
     <article className="bg-white p-6 md:p-8 rounded-3xl border border-slate-200 shadow-sm" aria-labelledby={`job-${job.id}`}>
