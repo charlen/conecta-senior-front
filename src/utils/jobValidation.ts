@@ -162,6 +162,16 @@ export function maskCNPJ(value: string): string {
 
 export const COMPANY_FIELD_ORDER: CompanyField[] = ['company_name', 'cnpj', 'website']
 
+/**
+ * The backend only accepts http(s):// URLs; people type "www.empresa.com.br".
+ * Adds https:// when there is no scheme (keeps http:// and other text untouched).
+ */
+export function normalizeWebsite(value: string): string {
+  const site = value.trim()
+  if (!site || /^[a-z][a-z0-9+.-]*:\/\//i.test(site)) return site
+  return `https://${site.replace(/^\/+/, '')}`
+}
+
 export function validateCompany(v: CompanyInput): CompanyErrors {
   const errors: CompanyErrors = {}
   const name = v.company_name.trim()
@@ -169,7 +179,7 @@ export function validateCompany(v: CompanyInput): CompanyErrors {
   else if (name.length < 2) errors.company_name = 'O nome precisa ter pelo menos 2 caracteres.'
   const cnpj = cnpjDigits(v.cnpj)
   if (cnpj && cnpj.length !== 14) errors.cnpj = 'O CNPJ tem 14 números. Confira ou deixe em branco.'
-  const site = v.website.trim()
-  if (site && !/^(https?:\/\/)?[^\s/.]+(\.[^\s/.]+)+(\/\S*)?$/i.test(site)) errors.website = 'Informe um endereço como www.suaempresa.com.br'
+  const site = normalizeWebsite(v.website)
+  if (site && !/^https?:\/\/[^\s/.]+(\.[^\s/.]+)+(\/\S*)?$/i.test(site)) errors.website = 'Informe um endereço como https://suaempresa.com.br'
   return errors
 }

@@ -9,6 +9,7 @@ import {
   maskCNPJ,
   serverFieldErrors,
   validateCompany,
+  normalizeWebsite,
   validateJob,
   type JobFormValues
 } from './jobValidation'
@@ -103,5 +104,15 @@ describe('empresa', () => {
     expect(validateCompany({ company_name: 'ACME', cnpj: '123', website: '' }).cnpj).toBeDefined()
     expect(validateCompany({ company_name: 'ACME', cnpj: '', website: 'acme' }).website).toBeDefined()
     expect(validateCompany({ company_name: 'ACME', cnpj: '12.345.678/0001-99', website: 'https://acme.com.br' })).toEqual({})
+    expect(validateCompany({ company_name: 'ACME', cnpj: '', website: 'www.acme.com.br' })).toEqual({})
+    expect(validateCompany({ company_name: 'ACME', cnpj: '', website: 'ftp://acme.com.br' }).website).toBeDefined()
+  })
+
+  it('completa https:// no site quando falta o protocolo', () => {
+    expect(normalizeWebsite('')).toBe('')
+    expect(normalizeWebsite('  www.acme.com.br ')).toBe('https://www.acme.com.br')
+    expect(normalizeWebsite('acme.com.br/vagas')).toBe('https://acme.com.br/vagas')
+    expect(normalizeWebsite('http://acme.com.br')).toBe('http://acme.com.br')
+    expect(normalizeWebsite('HTTPS://acme.com.br')).toBe('HTTPS://acme.com.br')
   })
 })
