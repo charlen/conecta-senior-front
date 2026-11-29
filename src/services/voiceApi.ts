@@ -4,7 +4,9 @@
  *
  *   POST /voice/transcribe   multipart/form-data, field `audio` (the recording) → { text }
  *   POST /voice/talk         JSON { prompt }                                    → { response }
- *   POST /voice/synthesize   JSON { text }                                      → audio (wav/mp3 bytes)
+ *   POST /voice/synthesize   JSON { text, voice_profile_id?, speech_rate? }     → audio (wav/mp3 bytes)
+ *     (CS-1069: the interview sends its persona's voice profile and speed; both optional,
+ *      without them the backend uses the active voice at normal speed)
  *
  * Errors become `VoiceError` with a `kind` the screen branches on and a plain pt-BR message.
  * A 401 does NOT end the session globally (keepPageOnSessionExpiry): the voice screen keeps
@@ -129,14 +131,26 @@ async function talk(prompt: string): Promise<{ response: string }> {
   return { response: typeof body.response === 'string' ? body.response.trim() : '' }
 }
 
+/** Voice of the interview persona: `voice` is the voice profile id ("" = active voice), `speech_rate` 0/1 = normal. */
+export type SynthesizeVoice = { voice?: string; speech_rate?: number }
+
+/** JSON body of /voice/synthesize: optional fields only when they change something. */
+export function synthesizeBody(text: string, v: SynthesizeVoice = {}): Record<string, unknown> {
+  const body: Record<string, unknown> = { text }
+  if (v.voice?.trim()) body.voice_profile_id = v.voice.trim()
+  const rate = v.speech_rate
+  if (typeof rate === 'number' && Number.isFinite(rate) && rate > 0 && rate !== 1) body.speech_rate = rate
+  return body
+}
+
 /** Speech for a text (the interview question). Returns the audio as a Blob to play with <audio>. */
-async function synthesize(text: string): Promise<Blob> {
+async function synthesize(text: string, voice?: SynthesizeVoice): Promise<Blob> {
   const authorization = bearer()
   let res: Response
   try {
     res = await fetch(
       `${API_URL}/voice/synthesize`,
-      keepPageOnSessionExpiry({ method: 'POST', headers: { Authorization: authorization, 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) })
+      keepPageOnSessionExpiry({ method: 'POST', headers: { Authorization: authorization, 'Content-Type': 'application/json' }, body: JSON.stringify(synthesizeBody(text, voice)) })
     )
   } catch {
     throw new VoiceError('network')

@@ -2,12 +2,15 @@
  * Group "Painel administrativo" (Titan CS-1053, CS-1035, CS-1037 parcial): access only for the
  * admin role, script list with version history, draft editor (persona, blocks, questions:
  * add / remove / reorder / enable), client and 422 errors per field, publish with confirmation,
- * read-only archived version, "IA e voz" status and the "em breve" items.
- * Prints a01–a10 (see fixtures/shots.ts). Data/handlers: fixtures/adminData.ts.
+ * read-only archived version, "IA e voz" status and the "em breve" items; interviewer voice
+ * (CS-1069): voice in use, listen / test / use / edit / delete, new voice from a file with
+ * the Whisper transcription to check, and the voice + speed of the script persona.
+ * Prints a01–a14 (see fixtures/shots.ts). Data/handlers: fixtures/adminData.ts.
  */
 import type { Page } from '@playwright/test'
 import { loginAs } from './fixtures/auth'
-import { adminUser, useAdminPanel } from './fixtures/adminData'
+import { TRANSCRIBED_REFERENCE, adminUser, useAdminPanel } from './fixtures/adminData'
+import { fakeSpeaker } from './fixtures/entrevistaData'
 import { shot } from './fixtures/shots'
 import { expect, isMobile, test } from './fixtures/test'
 
@@ -18,6 +21,30 @@ const h1 = (page: Page, name: string | RegExp) => page.getByRole('heading', { le
 const block = (page: Page, n: number) => page.getByRole('region', { name: new RegExp(`^Bloco ${n}:`) })
 const questions = (page: Page, n: number) => page.getByRole('list', { name: `Perguntas do bloco ${n}` }).getByRole('listitem')
 const actions = (page: Page) => page.getByRole('region', { name: 'Ações do rascunho' })
+const vozes = (page: Page) => page.getByRole('region', { name: 'Voz da entrevistadora' })
+const emUso = (page: Page) => page.getByRole('group', { name: 'Voz em uso agora' })
+const perfil = (page: Page, name: string) => vozes(page).getByRole('article', { name, exact: true })
+const plays = (page: Page) => page.evaluate(() => (window as unknown as { __plays: number }).__plays)
+/** A valid 0,2 s silent WAV (16-bit mono 8 kHz), so the browser player shows its duration. */
+function silentWav(): Buffer {
+  const samples = 1600
+  const b = Buffer.alloc(44 + samples * 2)
+  b.write('RIFF', 0)
+  b.writeUInt32LE(36 + samples * 2, 4)
+  b.write('WAVEfmt ', 8)
+  b.writeUInt32LE(16, 16)
+  b.writeUInt16LE(1, 20)
+  b.writeUInt16LE(1, 22)
+  b.writeUInt32LE(8000, 24)
+  b.writeUInt32LE(16000, 28)
+  b.writeUInt16LE(2, 32)
+  b.writeUInt16LE(16, 34)
+  b.write('data', 36)
+  b.writeUInt32LE(samples * 2, 40)
+  return b
+}
+const WAV = { name: 'lia-referencia.wav', mimeType: 'audio/wav', buffer: silentWav() }
+const blurActive = (page: Page) => page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
 
 async function openMenu(page: Page, label: string) {
   await page.getByRole('navigation', { name: 'Menu do painel' }).filter({ visible: true }).getByRole('link', { name: new RegExp(`^${label}`) }).click()
@@ -75,7 +102,7 @@ test.describe('Painel administrativo', () => {
     await expect(preview).not.toContainText('Prefere trabalhar meio período') // disabled question is not spoken
     await expect(actions(page)).toContainText('Nenhuma alteração.')
     await shot(page, info, 'a02-admin-editor-rascunho', 'Painel admin: editor do rascunho com entrevistadora, blocos, perguntas e prévia da fala', {
-      change: 'Tela nova: editor de roteiro com dados da entrevistadora, blocos e perguntas (subir, descer, remover, ativar) e a prévia do que será falado na entrevista.'
+      change: 'Mudou: na entrevistadora, o campo "Voz" virou o seletor "Voz da entrevistadora" (vozes cadastradas em IA e voz, ou a voz ativa do sistema) e a velocidade da fala virou um controle deslizante com o valor escrito (ex.: 0,9× · um pouco mais devagar).'
     })
 
     // Open a question, edit it, move it up and turn it off
@@ -177,7 +204,7 @@ test.describe('Painel administrativo', () => {
     await questions(page, 1).first().getByRole('button', { name: /Me conte sobre o seu último trabalho/ }).click()
     await expect(page.getByLabel('Objetivo')).toBeDisabled()
     await shot(page, info, 'a08-admin-roteiro-arquivado', 'Painel admin: versão arquivada aberta só para leitura', {
-      change: 'Tela nova: versões publicadas ou arquivadas abrem só para leitura, com o botão para criar um rascunho a partir delas.'
+      change: 'Mudou: a voz e a velocidade da entrevistadora agora aparecem como seletor de voz e controle deslizante (desabilitados, porque a versão é só leitura).'
     })
     await page.getByRole('button', { name: 'Criar rascunho a partir desta versão' }).click()
     await expect(page).toHaveURL(/\/admin\/roteiros\/3$/)
@@ -195,7 +222,7 @@ test.describe('Painel administrativo', () => {
     await expect(page.getByText('AI_FALLBACK_API_KEY')).toBeVisible()
     expect(api.calls).toContain('GET /admin/ai/status')
     await shot(page, info, 'a09-admin-ia-voz', 'Painel admin: IA e voz (estado do modelo, últimas falhas e configuração)', {
-      change: 'Tela nova: mostra o estado da IA (normal, usando o reserva ou em teste), as últimas falhas e a configuração em uso, com segredos mascarados.'
+      change: 'Mudou: a página ganhou a área "Voz da entrevistadora", com a voz em uso, as vozes cadastradas, o cadastro de nova voz e o teste de voz.'
     })
 
     await openMenu(page, 'Entrevistas')
@@ -205,5 +232,167 @@ test.describe('Painel administrativo', () => {
     await shot(page, info, 'a10-admin-em-breve', 'Painel admin: item do menu ainda em construção (Entrevistas)', {
       change: 'Tela nova: Entrevistas e Métricas já aparecem no menu, com o aviso de que chegam em breve.'
     })
+  })
+
+  test('IA e voz: voz da entrevistadora em uso, ouvir, testar, usar, editar e excluir', async ({ page, api }, info) => {
+    await fakeSpeaker(page)
+    const admin = useAdminPanel(api)
+    await loginAs(page, adminUser)
+    await page.goto('/admin/ia')
+    await expect(emUso(page)).toContainText('Lia calma')
+    await expect(perfil(page, 'Lia calma')).toContainText('Em uso')
+    await expect(perfil(page, 'Lia animada')).toContainText('6,2 s · cadastrada em')
+    await expect(perfil(page, 'Lia calma').getByRole('button', { name: 'Usar esta voz' })).toHaveCount(0)
+    await shot(page, info, 'a11-admin-voz-entrevistadora', 'Painel admin: voz da entrevistadora (voz em uso, vozes cadastradas e teste de voz)', {
+      element: vozes(page),
+      change: 'Tela nova: mostra qual voz a entrevista usa agora, a lista de vozes de referência (ouvir, usar, editar, excluir), o botão para cadastrar uma nova voz e o teste de voz com frase e velocidade.'
+    })
+
+    // Listen to a reference (fetched once, then played)
+    await perfil(page, 'Lia animada').getByRole('button', { name: 'Ouvir a referência de Lia animada' }).click()
+    await expect.poll(() => plays(page)).toBe(1)
+    expect(api.calls).toContain('GET /admin/voice/profiles/2/audio')
+
+    // Test a voice that is not active, a bit slower
+    const teste = page.getByRole('form', { name: 'Testar voz' })
+    await teste.getByLabel('Voz', { exact: true }).selectOption({ label: 'Lia animada' })
+    await teste.getByLabel('Velocidade da fala').fill('0.9')
+    await expect(teste.getByText('0,9× · um pouco mais devagar')).toBeVisible()
+    await teste.getByRole('button', { name: 'Ouvir o teste' }).click()
+    await expect.poll(() => plays(page)).toBe(2)
+    expect(admin.voice.previews).toEqual([{ text: 'Olá! Eu sou a Lia. Vamos conversar com calma sobre a sua experiência?', profile_id: 2, speech_rate: 0.9 }])
+
+    // Edit name and text
+    await perfil(page, 'Lia animada').getByRole('button', { name: 'Editar Lia animada' }).click()
+    await page.getByLabel('Nome da voz').fill('Lia alegre')
+    await page.getByRole('button', { name: 'Salvar alterações' }).click()
+    await expect(page.getByText('Voz "Lia alegre" atualizada.')).toBeVisible()
+    expect(api.lastBody('PUT /admin/voice/profiles/:id')).toEqual({ name: 'Lia alegre', ref_text: admin.voice.profiles[1].ref_text })
+
+    // Use it: it becomes the voice in use
+    await perfil(page, 'Lia alegre').getByRole('button', { name: 'Usar esta voz' }).click()
+    await expect(page.getByText('Pronto: a entrevista agora usa a voz "Lia alegre".')).toBeVisible()
+    await expect(emUso(page)).toContainText('Lia alegre')
+    expect(api.calls).toContain('POST /admin/voice/profiles/2/activate')
+    expect(admin.voice.profiles.map(p => p.active)).toEqual([false, true])
+
+    // Delete the active voice: confirmation explains the fallback
+    await perfil(page, 'Lia alegre').getByRole('button', { name: 'Excluir Lia alegre' }).click()
+    const confirm = page.getByRole('alertdialog', { name: 'Excluir esta voz?' })
+    await expect(confirm).toContainText('A voz "Lia alegre" está em uso. Depois de excluir, a entrevista volta para a voz padrão do servidor')
+    await shot(page, info, 'a12-admin-voz-excluir', 'Painel admin: confirmação antes de excluir a voz em uso', {
+      fullPage: false,
+      change: 'Tela nova: excluir uma voz pede confirmação; se ela está em uso, avisa que a entrevista volta para a voz padrão do servidor.'
+    })
+    await confirm.getByRole('button', { name: 'Excluir voz' }).click()
+    await expect(perfil(page, 'Lia alegre')).toHaveCount(0)
+    expect(api.calls).toContain('DELETE /admin/voice/profiles/2')
+    await expect(emUso(page)).toContainText('Voz padrão do servidor')
+    await expect(emUso(page)).toContainText('pode mudar de uma frase para outra')
+
+    // Back to the server default from an active profile
+    await perfil(page, 'Lia calma').getByRole('button', { name: 'Usar esta voz' }).click()
+    await expect(emUso(page)).toContainText('Lia calma')
+    await emUso(page).getByRole('button', { name: 'Voltar para a voz padrão do servidor' }).click()
+    await expect(emUso(page)).toContainText('Voz padrão do servidor')
+    expect(api.calls).toContain('POST /admin/voice/profiles/deactivate')
+  })
+
+  test('IA e voz: cadastrar voz com arquivo, transcrição para conferir e ativar', async ({ page, api }, info) => {
+    const admin = useAdminPanel(api)
+    admin.voice.profiles = []
+    admin.voice.fallback = 'env_ref'
+    await loginAs(page, adminUser)
+    await page.goto('/admin/ia')
+    await expect(emUso(page)).toContainText('Voz padrão do servidor')
+    await expect(emUso(page)).toContainText('arquivo de referência configurado na instalação')
+    await expect(vozes(page).getByText('Nenhuma voz cadastrada ainda.')).toBeVisible()
+
+    await page.getByRole('button', { name: '+ Cadastrar nova voz' }).click()
+    const form = page.getByRole('form', { name: 'Cadastrar nova voz' })
+    await expect(form.getByLabel('Nome da voz')).toBeFocused()
+    await expect(form).toContainText('De 5 a 20 segundos de fala')
+    await expect(form.getByRole('button', { name: 'Preencher com a transcrição' })).toBeDisabled()
+
+    // Required: name, file and text
+    await form.getByRole('button', { name: 'Salvar voz' }).click()
+    await expect(form.getByText('Dê um nome para reconhecer esta voz. Ex.: Lia calma.')).toBeVisible()
+    await expect(form.getByText('Escolha o arquivo de áudio de referência.')).toBeVisible()
+    await expect(form.getByText('Escreva exatamente o que foi falado no áudio.')).toBeVisible()
+    expect(api.calls).not.toContain('POST /admin/voice/profiles')
+
+    // Not an audio file
+    await form.getByLabel('Arquivo de áudio de referência').setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: Buffer.from('png') })
+    await expect(form.getByText('Escolha um arquivo de áudio (WAV, MP3, M4A, OGG ou WebM).')).toBeVisible()
+
+    // File + Whisper transcription, to be checked word by word
+    await form.getByLabel('Nome da voz').fill('Lia acolhedora')
+    await form.getByLabel('Arquivo de áudio de referência').setInputFiles(WAV)
+    await expect(form.getByText('Arquivo escolhido: lia-referencia.wav')).toBeVisible()
+    await form.getByRole('button', { name: 'Preencher com a transcrição' }).click()
+    await expect(form.getByLabel('Texto falado no áudio')).toHaveValue(TRANSCRIBED_REFERENCE)
+    await expect(form.getByText('Confira palavra por palavra.')).toBeVisible()
+    expect(api.calls).toContain('POST /admin/voice/transcribe')
+    await form.getByLabel('Usar esta voz na entrevista assim que salvar').check()
+    await blurActive(page)
+    await shot(page, info, 'a13-admin-voz-nova', 'Painel admin: cadastrar nova voz (arquivo de referência e texto falado, com transcrição para conferir)', {
+      element: form,
+      change: 'Tela nova: cadastro de voz com orientações de gravação, envio do arquivo de áudio, texto falado obrigatório (com o botão que preenche pela transcrição e o aviso para conferir palavra por palavra) e a opção de já usar a voz.'
+    })
+
+    // Duration out of range (server 422): message on the file
+    let tooShort = true
+    api.on('POST /admin/voice/profiles', () => (!tooShort ? undefined : ((tooShort = false), { status: 422, body: { error: 'invalid_audio_duration', message: 'O áudio tem 2,1 s. Use de 3 a 30 segundos.' } })))
+    await form.getByRole('button', { name: 'Salvar voz' }).click()
+    await expect(form.getByText('O áudio tem 2,1 s. Use de 3 a 30 segundos.')).toBeVisible()
+    await expect(form.getByLabel('Arquivo de áudio de referência')).toHaveAttribute('aria-invalid', 'true')
+
+    await form.getByLabel('Texto falado no áudio').fill(`${TRANSCRIBED_REFERENCE} `)
+    await form.getByRole('button', { name: 'Salvar voz' }).click()
+    await expect(page.getByText('Voz "Lia acolhedora" salva e em uso na entrevista.')).toBeVisible()
+    await expect(emUso(page)).toContainText('Lia acolhedora')
+    const sent = admin.voice.created.at(-1)!
+    expect(sent.fields).toEqual({ name: 'Lia acolhedora', ref_text: TRANSCRIBED_REFERENCE, activate: 'true' })
+    expect(sent.files.audio).toMatchObject({ filename: 'lia-referencia.wav', type: 'audio/wav' })
+    expect(api.calls.filter(c => c === 'POST /admin/voice/profiles')).toHaveLength(2)
+  })
+
+  test('editor: escolher a voz da entrevistadora e a velocidade da fala', async ({ page, api }, info) => {
+    const admin = useAdminPanel(api)
+    await loginAs(page, adminUser)
+    await page.goto('/admin/roteiros')
+    await page.getByRole('button', { name: 'Criar rascunho a partir do publicado' }).click()
+    await expect(page).toHaveURL(/\/admin\/roteiros\/3$/)
+    const voz = page.getByLabel('Voz da entrevistadora')
+    await expect(voz).toHaveValue('')
+    await expect(voz.locator('option')).toHaveText(['Voz ativa do sistema (hoje: Lia calma)', 'Lia calma (em uso no sistema)', 'Lia animada'])
+    const velocidade = page.getByLabel('Velocidade da fala')
+    await expect(velocidade).toHaveAttribute('aria-valuetext', '0,9× · um pouco mais devagar')
+
+    await voz.selectOption({ label: 'Lia animada' })
+    await velocidade.fill('0.85')
+    await expect(page.getByText('0,85× · um pouco mais devagar')).toBeVisible()
+    await expect(actions(page)).toContainText('Há alterações não salvas.')
+    await blurActive(page)
+    await shot(page, info, 'a14-admin-editor-voz', 'Painel admin: no roteiro, escolher a voz da entrevistadora e a velocidade da fala', {
+      element: page.getByRole('region', { name: 'Entrevistadora' }),
+      change: 'Tela nova: no editor do roteiro, a voz da entrevistadora é escolhida entre as vozes cadastradas (ou a voz ativa do sistema) e a velocidade tem um controle deslizante com o valor e o significado escritos.'
+    })
+    await page.getByRole('button', { name: 'Salvar rascunho' }).click()
+    await expect(actions(page)).toContainText('Rascunho salvo às 09:00.')
+    expect(admin.scripts.find(s => s.id === 3)!.persona).toMatchObject({ voice: '2', speech_rate: 0.85 })
+
+    // "Voltar ao normal" puts 1×
+    await page.getByRole('button', { name: 'Voltar ao normal' }).click()
+    await expect(velocidade).toHaveAttribute('aria-valuetext', '1× · normal')
+
+    // A voice that no longer exists stays visible (and selectable) instead of disappearing
+    admin.voice.profiles = admin.voice.profiles.filter(p => p.id !== 2)
+    await page.getByRole('button', { name: 'Salvar rascunho' }).click()
+    await expect(actions(page)).toContainText('Rascunho salvo')
+    page.once('dialog', d => void d.accept())
+    await page.reload()
+    await expect(page.getByLabel('Voz da entrevistadora')).toHaveValue('2')
+    await expect(page.getByLabel('Voz da entrevistadora').locator('option:checked')).toHaveText('Voz removida ou desconhecida (2)')
   })
 })

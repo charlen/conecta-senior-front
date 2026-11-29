@@ -223,6 +223,16 @@ test.describe('Entrevista por voz', () => {
     await shot(page, info, 'e08-entrevista-microfone-bloqueado', 'Entrevista por voz: microfone bloqueado, com o passo a passo para liberar')
   })
 
+  test('a pergunta é falada com a voz e a velocidade escolhidas no roteiro', async ({ page, api }) => {
+    await fakeSpeaker(page)
+    await loginAs(page, 'newCandidate')
+    const iv = useInterview(api, { consent: true, voice: '12', speechRate: 0.9 })
+    await page.goto('/comecar/entrevista')
+    await expect(pergunta(page, 1)).toBeVisible()
+    await expect.poll(() => iv.synthesized.length).toBe(1)
+    expect(iv.synthesized[0]).toEqual({ text: INTERVIEW_QUESTIONS[0].text, voice_profile_id: '12', speech_rate: 0.9 })
+  })
+
   test('sem roteiro publicado: avisa e oferece preencher digitando', async ({ page, api }, info) => {
     await fakeSpeaker(page)
     await loginAs(page, 'newCandidate')
