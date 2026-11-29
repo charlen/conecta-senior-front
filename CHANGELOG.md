@@ -7,6 +7,11 @@
 - Link "Adaptar currículo e carta para esta vaga" no `JobCard` (prop `prepareHref`) e bloco "Baixar meu currículo" em `/meu-perfil`
 - `services/jobPrepApi.ts` (+ vitest), `TailorItemCard`, `ResumePdfButton`; rota protegida só de candidato (`isJobPrepPath`)
 - E2E `e2e/preparo.spec.ts` (prints f01–f12) e `fixtures/preparoData.ts`; `MockReply.raw` para respostas não JSON (PDF)
+### Added (#976/#977: equivalências e cursos gratuitos para as lacunas)
+- Página `/aprender` (só candidato, protegida): para cada habilidade que as vagas de interesse e as mais próximas pedem, cursos curtos e gratuitos (instituição, duração, nível, certificado e link oficial em outra aba); aviso quando o currículo já mostra a habilidade com um nome antigo (ex.: "Datilografia" para "Digitação"); lacuna sem curso; "Para começar"; "Onde encontrar mais cursos gratuitos"; estados de carregando, vazio e erro com "Tentar de novo". Linguagem encorajadora, sem menção à idade
+- `services/aprenderApi.ts` (`GET /profiles/me/aprender`, mapeadores com padrões; descarta links sem https) e `types/aprender.ts`
+- Entradas: cartão "Aprenda algo novo, de graça" no fim do `/meu-perfil` e link "Ver cursos gratuitos para essas habilidades" no "Seu perfil hoje" de `/melhorar-curriculo`
+- E2E `e2e/aprender.spec.ts` (prints g01–g06, inclusive a sugestão de termo atual vinda da base de equivalências) e vitest do serviço; prints 40, 41, 42, 45 e 92 alterados pelo novo cartão/link
 ### Added (CS-1073, CS-1074: busca de candidatos e "Demonstrar interesse")
 - `/empresa/buscar`: busca de candidatos por texto livre (similaridade), filtros de cidade, UF, modalidade e área e compatibilidade mínima; resultados com % e "Ver perfil"; estados inicial, carregando, vazio e erro (503 com mensagem da API)
 - `/empresa/candidatos/:id`: perfil para a empresa com contato protegido até o aceite; "Demonstrar interesse" com vaga opcional e mensagem curta; status enviado/aceito/recusado; contato (WhatsApp, telefone, e-mail, LinkedIn) depois do aceite; compatibilidade com a vaga quando aberto pelos candidatos da vaga
@@ -17,6 +22,7 @@
 - Entrevista: o áudio de cada pergunta vem de `GET /interview/sessions/:id/turn/audio` (cache persistente no backend); backend sem a rota → `POST /voice/synthesize` como antes
 - Limites de `GET /interview/limits` (público): tempo máximo da gravação (para sozinha; aviso quando faltam 30 e 10 segundos), `audio_seconds` enviado com a resposta por voz, 429 `daily_limit` com caminho para preencher digitando, fim antecipado (`ended_by`) explicado na tela de preparar sugestões; gravação sem som pede para gravar de novo
 - Termo de voz `2026-11-v2`: diz que a gravação não é guardada, o tempo por resposta, por quanto tempo o texto fica e onde apagar. `/privacidade` mostra o prazo configurado e o direito de apagar as respostas
+- Candidatos da vaga (CS-1077): quem só foi sugerido (sem candidatura nem aceite do interesse) aparece com "Contato liberado após candidatura ou aceite", sem e-mail, telefone ou foto (`contact_released`/`interest_status` da API); no celular o menu da empresa cabe em uma linha (5 itens, "Nova")
 
 ### Added (CS-1075, CS-1070, CS-1076: ajuda, minhas candidaturas e vagas sugeridas após salvar o perfil)
 - `/ajuda` pública (com ou sem login): perguntas frequentes em linguagem simples para candidatos e empresas (cadastro, como a IA ajuda e que não inventa nada, entrevista por voz, candidatura, privacidade, como apagar dados) e contato por e-mail. O e-mail vem de `VITE_CONTACT_EMAIL` (build arg no Dockerfile); sem ele, usa o da Política de Privacidade. Sem telefone
