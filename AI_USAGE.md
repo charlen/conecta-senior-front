@@ -617,3 +617,10 @@ Comentários do usuário nos prints, repassados como tarefas com critérios: cam
 - Link no cartão da vaga, `?vaga=` em `/melhorar-curriculo`, cartão de ordem com Subir/Descer, `/guia-linguagem`, `AgeBiasNotice` no `JobForm`
 - Orientações do guia rascunhadas com Ollama local (qwen3.5:9b) e revisadas à mão; exemplos vêm da lista do backend
 - Vitest (`languageGuideApi`, `aiResumeApi`), E2E completo verde (172), prints h01–h07
+
+## 2026-11-29 #976/#977: equivalências e cursos gratuitos para as lacunas (Claude Code, agente em paralelo)
+
+**O que foi pedido:** mostrar cursos curtos e gratuitos de fontes brasileiras confiáveis para as lacunas entre o perfil e as vagas, com linguagem encorajadora e sem etarismo, e encaixar as sugestões de termos atuais da base de equivalências no fluxo de aceitar/editar/recusar.
+**Como foi pedido:** worktree próprio na branch `feat/equivalencias-cursos`, contrato definido junto com o backend (mesma branch no `conecta-senior-backend`), sem merge.
+**O que foi entregue:** página `/aprender`, `aprenderApi`, cartão no perfil, link no diagnóstico; as sugestões da base usam o tipo `termos` já existente (nenhuma mudança no componente de sugestões). Nenhum texto ou URL de curso foi gerado por IA: os dados de teste repetem cursos reais do catálogo do backend.
+**Validação:** `npm run lint`, `npm run build`, vitest e e2e via Docker (spec próprio e suíte completa).

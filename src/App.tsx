@@ -36,6 +36,7 @@ import GuiaLinguagemPage from './pages/GuiaLinguagemPage'
 import MinhaEmpresaPage from './pages/MinhaEmpresaPage'
 import EmpresaPainelPage from './pages/EmpresaPainelPage'
 import MelhorarCurriculoPage from './pages/MelhorarCurriculoPage'
+import AprenderPage from './pages/AprenderPage'
 import BuscarCandidatosPage from './pages/BuscarCandidatosPage'
 import PerfilCandidatoEmpresaPage from './pages/PerfilCandidatoEmpresaPage'
 import InteressesPage from './pages/InteressesPage'
@@ -144,6 +145,9 @@ function AppRoutes() {
   }
   if (path === '/melhorar-curriculo') {
     return <MelhorarCurriculoPage />
+  }
+  if (path === '/aprender') {
+    return <AprenderPage />
   }
   if (path === '/empresa/painel') {
     return <EmpresaPainelPage />

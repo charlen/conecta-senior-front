@@ -72,7 +72,7 @@ test.describe('Melhorar meu currículo com IA', () => {
     await expect(page.getByText('“treinamento de analistas”')).toBeVisible()
     await expect(page.getByText('Da sua experiência como Contadora sênior em Indústria Metalúrgica Paulista')).toBeVisible()
     await expect(page.getByText('Carregando versões…')).toHaveCount(0)
-    await shot(page, info, '92-ia-seu-perfil-hoje', 'IA no currículo: seu perfil hoje (nota, o que falta, o que as vagas pedem, habilidades que você já tem)')
+    await shot(page, info, '92-ia-seu-perfil-hoje', 'IA no currículo: seu perfil hoje (nota, o que falta, o que as vagas pedem, habilidades que você já tem)', { change: 'Abaixo do que as vagas pedem, um link para ver cursos gratuitos dessas habilidades em /aprender.' })
 
     // The job link lands on the job card in /vagas
     await page.getByRole('link', { name: 'Ver vaga: Auxiliar administrativo' }).first().click()

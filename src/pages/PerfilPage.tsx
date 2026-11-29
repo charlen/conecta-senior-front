@@ -4,6 +4,7 @@ import { Button } from "../components/atoms/Button";
 import { AiResumeCta } from "../components/molecules/AiResumeCta";
 import { CartaoOpcao } from "../components/molecules/CartaoOpcao";
 import { IconDocument, IconKeyboard, IconMic } from "../components/atoms/icons";
+import { LearnCta } from "../components/molecules/LearnCta";
 import { ApagarRespostasEntrevista } from "../components/organisms/ApagarRespostasEntrevista";
 
 export default function PerfilPage() {
@@ -26,6 +27,7 @@ export default function PerfilPage() {
           }
           footer={
             <div className="space-y-8">
+            <LearnCta />
             <section aria-labelledby="atualizar-perfil" className="space-y-4 border-t-2 border-slate-100 pt-8">
               <h2 id="atualizar-perfil" className="text-2xl md:text-3xl font-bold text-slate-900">Atualizar meu perfil</h2>
               <p className="text-lg md:text-xl text-slate-700">Escolha a forma mais confortável para atualizar suas informações.</p>

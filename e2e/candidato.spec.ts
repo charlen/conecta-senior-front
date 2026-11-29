@@ -440,7 +440,7 @@ test.describe('Meu perfil (/meu-perfil)', () => {
       await expect(page.getByText('Contadora sênior')).toBeVisible()
       await expect(page.getByRole('img', { name: 'Sem foto. Iniciais MS' })).toBeVisible()
     }
-    await shot(page, info, '40-perfil-resumo', 'Meu perfil: índice "Neste perfil" com situação de cada parte; no celular, partes completas fechadas')
+    await shot(page, info, '40-perfil-resumo', 'Meu perfil: índice "Neste perfil" com situação de cada parte; no celular, partes completas fechadas', { change: 'Novo cartão "Aprenda algo novo, de graça" no fim do perfil, que leva aos cursos gratuitos em /aprender.' })
 
     // An index link jumps to the card and opens it if it was closed.
     await profileIndex(page).getByRole('link', { name: 'Resumo', exact: true }).click()
@@ -460,7 +460,7 @@ test.describe('Meu perfil (/meu-perfil)', () => {
     await expect(page.getByLabel('Telefone com DDD')).toBeFocused()
     await expect(page.getByLabel('Telefone com DDD')).toHaveAttribute('aria-invalid', 'true')
     expect(api.state.profiles[CANDIDATE_ID].phone).toBe(completeProfile.phone)
-    await shot(page, info, '41-perfil-erro-validacao', 'Meu perfil: telefone inválido recusado pela API (422)')
+    await shot(page, info, '41-perfil-erro-validacao', 'Meu perfil: telefone inválido recusado pela API (422)', { change: 'Novo cartão "Aprenda algo novo, de graça" no fim do perfil, que leva aos cursos gratuitos em /aprender.' })
 
     await page.getByLabel('Telefone com DDD').fill('(11) 91111-2222')
     await page.getByRole('button', { name: 'Salvar' }).click()
@@ -470,7 +470,7 @@ test.describe('Meu perfil (/meu-perfil)', () => {
     await expect(page.getByText('(11) 91111-2222')).toBeVisible()
     await expect(page.getByRole('img', { name: 'Sem foto. Iniciais MS' })).toBeVisible()
     expect(api.lastBody('PUT /profiles/me')).toEqual({ ...completeProfile, phone: '(11) 91111-2222' })
-    await shot(page, info, '42-perfil-salvo', 'Meu perfil: telefone alterado e salvo', { change: 'O aviso de salvo agora diz que as vagas sugeridas foram atualizadas com o perfil novo e tem link "Ver vagas sugeridas".' })
+    await shot(page, info, '42-perfil-salvo', 'Meu perfil: telefone alterado e salvo', { change: 'O aviso de salvo agora diz que as vagas sugeridas foram atualizadas com o perfil novo e tem link "Ver vagas sugeridas". Novo cartão "Aprenda algo novo, de graça" no fim do perfil, que leva aos cursos gratuitos em /aprender.' })
 
     // Unsaved changes: Cancelar asks before throwing them away; nothing is sent.
     const puts = api.calls.filter(c => c === 'PUT /profiles/me').length
@@ -556,7 +556,7 @@ test.describe('Meu perfil (/meu-perfil)', () => {
     if (!isMobile(info.project.name)) expect(photo.uploaded?.bytes).toBeGreaterThan(1000)
     expect(api.lastBody('PUT /profiles/me/photo')).toEqual({ key: 'profiles/e2e/photo.jpg' })
     await expect(page.getByRole('button', { name: 'Alterar foto' })).toBeVisible()
-    await shot(page, info, '45-foto-salva', 'Foto: enviada e exibida no perfil')
+    await shot(page, info, '45-foto-salva', 'Foto: enviada e exibida no perfil', { change: 'Novo cartão "Aprenda algo novo, de graça" no fim do perfil, que leva aos cursos gratuitos em /aprender.' })
 
     await page.getByRole('button', { name: 'Alterar foto' }).click()
     await page.getByRole('button', { name: 'Remover foto' }).click()
