@@ -32,6 +32,9 @@ import PrivacidadePage from './pages/PrivacidadePage'
 import TermosPage from './pages/TermosPage'
 import MinhaEmpresaPage from './pages/MinhaEmpresaPage'
 import MelhorarCurriculoPage from './pages/MelhorarCurriculoPage'
+import BuscarCandidatosPage from './pages/BuscarCandidatosPage'
+import PerfilCandidatoEmpresaPage from './pages/PerfilCandidatoEmpresaPage'
+import InteressesPage from './pages/InteressesPage'
 import AdminApp from './pages/admin/AdminApp'
 import { useFlow } from './hooks/useFlow'
 import { afterLoginPath, isProtectedPath, redirectFor } from './utils/roles'
@@ -143,6 +146,15 @@ function AppRoutes() {
   }
   if (/^\/vagas\/[^/]+\/candidatos\/?$/.test(path)) {
     return <CandidatosVagaPage />
+  }
+  if (path === '/empresa/buscar') {
+    return <BuscarCandidatosPage />
+  }
+  if (/^\/empresa\/candidatos\/[^/]+\/?$/.test(path)) {
+    return <PerfilCandidatoEmpresaPage />
+  }
+  if (path === '/interesses') {
+    return <InteressesPage />
   }
   if (path.startsWith('/comecar/passo/')) {
     return <WizardPage />

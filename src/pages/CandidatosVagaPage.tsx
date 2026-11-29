@@ -153,7 +153,7 @@ export default function CandidatosVagaPage() {
               </Button>
             </div>
             {visible.map((c, i) => (
-              <CandidateMatchCard key={c.profile_id} candidate={c} jobTitle={jobTitle} position={i + 1} />
+              <CandidateMatchCard key={c.profile_id} candidate={c} jobTitle={jobTitle} position={i + 1} jobId={jobId} />
             ))}
             {visible.length === 0 && (
               <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center space-y-3">

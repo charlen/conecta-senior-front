@@ -9,6 +9,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { jobsApi, ApplyError } from '../services/jobsApi'
 import { Alerta } from '../components/molecules/Alerta'
 import { AiResumeCta } from '../components/molecules/AiResumeCta'
+import { InteressesAviso } from '../components/molecules/InteressesAviso'
 import type { Profile } from '../types/profile'
 import type { MatchedJob } from '../types/job'
 
@@ -142,6 +143,7 @@ export function HomePage() {
         </aside>
 
         <section className="md:col-span-2 space-y-6">
+          {role !== 'company' && <InteressesAviso />}
           <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
             <Heading className="text-2xl mb-4">Buscar vagas</Heading>
             <div className="flex flex-col sm:flex-row gap-3">
