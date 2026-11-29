@@ -3,7 +3,9 @@ import type { CandidateEducation, CandidateExperience, CandidateProfile } from '
 import { emptyEducation, emptyExperience } from '../../types/candidate'
 import { useCandidateProfile } from '../../hooks/useCandidateProfile'
 import { missingRequired, sectionOf, type SectionKey } from '../../utils/profileValidation'
+import { defaultSectionOpen, profileSections, readSectionOpen, writeSectionOpen } from '../../utils/profileSections'
 import { SummaryCard, SummaryRow } from '../molecules/SummaryCard'
+import { ProfileIndex } from '../molecules/ProfileIndex'
 import { ConfirmModal } from '../molecules/ConfirmModal'
 import { Alerta } from '../molecules/Alerta'
 import { Button } from '../atoms/Button'
@@ -47,6 +49,8 @@ const period = (e: CandidateExperience) => {
   const end = e.current ? 'até hoje' : e.end
   return [e.start, end].filter(Boolean).join(' – ')
 }
+const isSmallScreen = () => typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 767px)').matches
+
 const join = (...parts: string[]) => parts.map(p => p.trim()).filter(Boolean).join(' · ')
 
 export function ProfileReviewFlow({ mode, seed, onFinish, header, footer }: ProfileReviewFlowProps) {
@@ -58,6 +62,9 @@ export function ProfileReviewFlow({ mode, seed, onFinish, header, footer }: Prof
   const [removal, setRemoval] = useState<Removal | null>(null)
   const [confirmDiscard, setConfirmDiscard] = useState(false)
   const headingRef = useRef<HTMLHeadingElement>(null)
+  // Collapsible summary cards: what the person chose in this tab wins over the default.
+  const [smallScreen] = useState(isSmallScreen)
+  const [openChoice, setOpenChoice] = useState<Partial<Record<SectionKey, boolean>>>({})
 
   useEffect(() => {
     window.scrollTo({ top: 0 })
@@ -74,11 +81,35 @@ export function ProfileReviewFlow({ mode, seed, onFinish, header, footer }: Prof
 
   const missing = missingRequired(profile)
   const missingIn = (key: SectionKey) => missing.some(m => sectionOf(m.field) === key)
+  const sections = profileSections(profile)
+  const statusOf = (key: SectionKey) => sections.find(s => s.key === key)!
+  // The review exists to check every answer, so there nothing starts closed.
+  const isOpen = (key: SectionKey) =>
+    openChoice[key] ?? readSectionOpen(mode, key) ?? (mode === 'onboarding' || defaultSectionOpen(statusOf(key).complete, smallScreen))
+  const setOpen = (key: SectionKey, value: boolean) => {
+    writeSectionOpen(mode, key, value)
+    setOpenChoice(prev => ({ ...prev, [key]: value }))
+  }
+  /** Props shared by the six indexed cards (anchor, status chip, open/close). */
+  const cardProps = (key: SectionKey) => ({
+    anchor: statusOf(key).anchor,
+    complete: statusOf(key).complete,
+    open: isOpen(key),
+    onToggle: () => setOpen(key, !isOpen(key))
+  })
 
   const open = (next: View) => {
     clearFeedback()
     setFlash(null)
     setWorking(profile)
+    // Back on the summary, the card that was just edited stays open to show the change.
+    const edited: SectionKey | null =
+      next.type === 'section' ? next.key
+      : next.type === 'experience' ? 'experiences'
+      : next.type === 'education' ? 'education'
+      : next.type === 'photo' ? 'personal'
+      : null
+    if (edited) setOpen(edited, true)
     if (next.type === 'experience') setItem(next.index === null ? emptyExperience() : profile.experiences[next.index])
     if (next.type === 'education') setItem(next.index === null ? emptyEducation() : profile.education[next.index])
     setView(next)
@@ -219,7 +250,9 @@ export function ProfileReviewFlow({ mode, seed, onFinish, header, footer }: Prof
         </div>
       )}
 
-      <SummaryCard id="card-personal" title="Seus dados" missing={missingIn('personal')} onEdit={() => open({ type: 'section', key: 'personal' })}>
+      <ProfileIndex sections={sections} onGo={key => setOpen(key, true)} />
+
+      <SummaryCard id="card-personal" title="Seus dados" {...cardProps('personal')} missing={missingIn('personal')} onEdit={() => open({ type: 'section', key: 'personal' })}>
         <div className="mb-4 flex flex-col items-start gap-4 sm:flex-row sm:items-center">
           <Avatar src={photoUrl} name={profile.full_name} size="lg" />
           <Button type="button" variant="secondary" onClick={() => open({ type: 'photo' })}>
@@ -235,7 +268,7 @@ export function ProfileReviewFlow({ mode, seed, onFinish, header, footer }: Prof
         </dl>
       </SummaryCard>
 
-      <SummaryCard id="card-profession" title="Sua profissão" missing={missingIn('profession')} onEdit={() => open({ type: 'section', key: 'profession' })}>
+      <SummaryCard id="card-profession" title="Sua profissão" {...cardProps('profession')} missing={missingIn('profession')} onEdit={() => open({ type: 'section', key: 'profession' })}>
         <dl>
           <SummaryRow label="Área ou profissão" value={profile.headline} />
           <SummaryRow label="Sobre você" value={profile.summary.length > 220 ? `${profile.summary.slice(0, 220)}…` : profile.summary} />
@@ -243,7 +276,7 @@ export function ProfileReviewFlow({ mode, seed, onFinish, header, footer }: Prof
         </dl>
       </SummaryCard>
 
-      <SummaryCard id="card-exp" title="Experiências de trabalho" missing={missingIn('experiences')}>
+      <SummaryCard id="card-exp" title="Experiências de trabalho" {...cardProps('experiences')} missing={missingIn('experiences')}>
         {profile.experiences.length === 0 && <p className="text-slate-600">Nenhuma experiência ainda.</p>}
         <ul className="space-y-4">
           {profile.experiences.map((e, i) => (
@@ -272,7 +305,7 @@ export function ProfileReviewFlow({ mode, seed, onFinish, header, footer }: Prof
         <p className="text-xl text-slate-700">Estas informações são opcionais, mas ajudam as empresas a conhecer você melhor.</p>
       </div>
 
-      <SummaryCard id="card-edu" title="Formação" optional>
+      <SummaryCard id="card-edu" title="Formação" {...cardProps('education')} optional>
         {profile.education.length === 0 && <p className="text-slate-600">Nenhuma formação ainda.</p>}
         <ul className="space-y-4">
           {profile.education.map((e, i) => (
@@ -296,7 +329,7 @@ export function ProfileReviewFlow({ mode, seed, onFinish, header, footer }: Prof
         </Button>
       </SummaryCard>
 
-      <SummaryCard id="card-skills" title="Habilidades" optional onEdit={() => open({ type: 'section', key: 'skills' })}>
+      <SummaryCard id="card-skills" title="Habilidades" {...cardProps('skills')} optional onEdit={() => open({ type: 'section', key: 'skills' })}>
         {profile.skills.length === 0 ? (
           <p className="text-slate-600">Nenhuma habilidade ainda.</p>
         ) : (
@@ -306,7 +339,7 @@ export function ProfileReviewFlow({ mode, seed, onFinish, header, footer }: Prof
         )}
       </SummaryCard>
 
-      <SummaryCard id="card-pref" title="Que tipo de vaga você procura?" optional onEdit={() => open({ type: 'section', key: 'preferences' })}>
+      <SummaryCard id="card-pref" title="Que tipo de vaga você procura?" {...cardProps('preferences')} optional onEdit={() => open({ type: 'section', key: 'preferences' })}>
         <dl>
           <SummaryRow label="Modalidade" value={modalityLabel[profile.preferences.modality] || 'Tanto faz'} />
           <SummaryRow label="Contratação" value={jobTypeLabel[profile.preferences.job_type] || 'Tanto faz'} />
