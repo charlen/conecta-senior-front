@@ -407,6 +407,17 @@ test.describe('Onboarding do candidato novo', () => {
 })
 
 test.describe('Meu perfil (/meu-perfil)', () => {
+  test('atualizar o perfil: três formas com caminho direto, inclusive por voz (CS-1030)', async ({ page }) => {
+    await loginAs(page, 'candidate')
+    await page.goto('/meu-perfil')
+    const sec = page.getByRole('region', { name: 'Atualizar meu perfil' })
+    await expect(sec.getByRole('button', { name: /Enviar currículo em PDF/ })).toBeVisible()
+    await expect(sec.getByRole('button', { name: /Responder digitando/ })).toBeVisible()
+    await sec.getByRole('button', { name: /Responder falando/ }).click()
+    await expect(page).toHaveURL(/\/comecar\/voz$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Preencher por voz' })).toBeVisible()
+  })
+
   test('resumo, erro de validação, salvar e sair sem salvar', async ({ page, api }, info) => {
     await loginAs(page, 'candidate')
     useProfileValidation(api)
