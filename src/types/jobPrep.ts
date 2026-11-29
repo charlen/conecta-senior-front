@@ -56,4 +56,7 @@ export type SaveTailoredInput = {
   enviar: boolean
 }
 
+/** GET /jobs/:id/candidates/:profileId/material (company): only what the candidate chose to send. */
+export type CompanyMaterial = { curriculo: CandidateProfile | null; carta: string }
+
 export type SaveLetterInput = { texto: string; tom: LetterTone | ''; enviar: boolean }

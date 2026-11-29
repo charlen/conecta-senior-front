@@ -8,7 +8,7 @@
  */
 import type { Page } from '@playwright/test'
 import { loginAs } from './fixtures/auth'
-import { JOB_IDS } from './fixtures/data'
+import { JOB_IDS, completeProfile } from './fixtures/data'
 import { PREP_LETTER, PREP_SKILLS, usePreparo } from './fixtures/preparoData'
 import { shot } from './fixtures/shots'
 import { expect, test } from './fixtures/test'
@@ -195,6 +195,46 @@ test.describe('Preparar candidatura', () => {
     await expect(region.getByText('Pronto! O arquivo curriculo-maria-aparecida-souza.pdf foi baixado.')).toBeVisible()
     await shot(page, info, 'f12-perfil-baixar-pdf', 'Meu perfil: baixar o currículo em PDF acessível', {
       element: region, change: 'Novo bloco no fim do perfil para baixar o currículo em PDF com letra grande, legível por leitores de tela e programas de seleção.'
+    })
+  })
+
+  test('minhas candidaturas: link para ver e editar o que foi enviado', async ({ page, api }, info) => {
+    usePreparo(api)
+    await page.goto('/minhas-candidaturas')
+    const card = page.getByRole('article').filter({ has: page.getByRole('heading', { level: 2, name: 'Contador(a) consultor(a)' }) })
+    const link = card.getByRole('link', { name: 'Ver/editar currículo e carta enviados' })
+    await expect(link).toHaveAttribute('href', `/vagas/${JOB_IDS.contador}/preparar`)
+    await shot(page, info, 'f13-minhas-candidaturas-preparo', 'Minhas candidaturas: link “Ver/editar currículo e carta enviados”', {
+      element: card, change: 'Cada candidatura ganhou o link para ver ou editar o currículo adaptado e a carta enviados para aquela vaga.'
+    })
+    await link.click()
+    await expect(page).toHaveURL(new RegExp(`/vagas/${JOB_IDS.contador}/preparar$`))
+    await expect(page.getByRole('heading', { level: 1, name: 'Preparar candidatura' })).toBeVisible()
+  })
+})
+
+test.describe('Empresa: currículo e carta enviados', () => {
+  test('candidato que se candidatou com material: ver currículo e carta', async ({ page, api }, info) => {
+    await loginAs(page, 'company')
+    const maria = api.state.jobCandidates[JOB_IDS.atendente].find(c => c.full_name === 'Maria Aparecida Souza')!
+    maria.material_enviado = true
+    api.on('GET /jobs/:id/candidates/:profileId/material', req =>
+      req.role !== 'company' ? { status: 403, body: { error: 'Disponível apenas para empresas.' } } : {
+        body: { carta: PREP_LETTER, curriculo: { ...completeProfile, birth_year: undefined, headline: 'Contadora com foco em organização de documentos e notas fiscais', skills: PREP_SKILLS } }
+      })
+    await page.goto(`/vagas/${JOB_IDS.atendente}/candidatos`)
+    const card = page.getByRole('article').filter({ has: page.getByRole('heading', { level: 2, name: 'Maria Aparecida Souza' }) })
+    const others = page.getByRole('article').filter({ has: page.getByRole('heading', { level: 2, name: 'José Carlos Almeida' }) })
+    await expect(others.getByRole('button', { name: 'Ver currículo e carta enviados' })).toHaveCount(0)
+    const btn = card.getByRole('button', { name: 'Ver currículo e carta enviados' })
+    await expect(btn).toHaveAttribute('aria-expanded', 'false')
+    expect(api.calls.some(c => c.endsWith('/material'))).toBe(false)
+    await btn.click()
+    await expect(card.getByRole('heading', { level: 4, name: 'Carta de apresentação' })).toBeVisible()
+    await expect(card.getByText('Contadora com foco em organização de documentos e notas fiscais')).toBeVisible()
+    expect(api.calls).toContain(`GET /jobs/${JOB_IDS.atendente}/candidates/${maria.profile_id}/material`)
+    await shot(page, info, 'f14-empresa-curriculo-carta-enviados', 'Candidatos da vaga: currículo e carta que o candidato enviou com a candidatura', {
+      element: card, change: 'No cartão de quem se candidatou e mandou material, a empresa abre o currículo adaptado à vaga e a carta de apresentação.'
     })
   })
 })

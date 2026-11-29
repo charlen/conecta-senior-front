@@ -1,4 +1,5 @@
 import { Avatar } from '../atoms/Avatar'
+import { SentMaterial } from '../molecules/SentMaterial'
 import type { JobCandidate } from '../../types/jobCandidates'
 import { mailtoHref, telHref, whatsappHref } from '../../utils/contact'
 
@@ -101,6 +102,8 @@ export function CandidateMatchCard({ candidate: c, jobTitle, position, jobId }: 
       >
         Ver perfil completo
       </a>
+
+      {c.applied && c.material_enviado && jobId && <SentMaterial jobId={jobId} profileId={c.profile_id} name={name} />}
 
       <section className="space-y-2 border-t border-slate-100 pt-4">
         <h3 className="text-sm font-bold uppercase tracking-wide text-slate-600">Entrar em contato</h3>

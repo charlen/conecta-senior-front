@@ -33,6 +33,8 @@ export type JobCandidate = {
   applied: boolean
   /** ISO date of the application, when applied */
   applied_at?: string
+  /** The applicant sent an adapted résumé and/or a cover letter (GET /jobs/:id/candidates/:profileId/material) */
+  material_enviado?: boolean
 }
 
 export type JobCandidatesJob = {

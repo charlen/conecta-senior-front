@@ -126,6 +126,12 @@ export default function MinhasCandidaturasPage() {
                       )}
                       {date && <p className="text-xl text-slate-800">Você se candidatou em <strong>{date}</strong>.</p>}
                       <p className="text-xl text-slate-700 leading-relaxed">{text.detail}</p>
+                      <a
+                        href={`/vagas/${encodeURIComponent(app.job_id)}/preparar`}
+                        className="inline-flex min-h-[56px] items-center text-xl font-semibold text-[#1d4ed8] underline underline-offset-4 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#2563eb]/40 rounded"
+                      >
+                        Ver/editar currículo e carta enviados
+                      </a>
                       <Button
                         variant="secondary"
                         className="w-full md:w-auto"

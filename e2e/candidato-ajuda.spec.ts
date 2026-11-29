@@ -87,7 +87,7 @@ test.describe('Minhas candidaturas (/minhas-candidaturas)', () => {
     await expect(card(page, 'Contador(a) consultor(a)')).toContainText('Você se candidatou em 28 de novembro de 2026.')
     expect(api.calls).toContain('GET /applications/me')
     await shot(page, info, 'd02-minhas-candidaturas', 'Minhas candidaturas: vagas aberta, pausada e encerrada, com a data da candidatura', {
-      change: 'Tela nova: lista as vagas em que a pessoa se candidatou, da mais recente para a mais antiga, com a situação da vaga em texto simples e a data.'
+      change: 'Tela nova: lista as vagas em que a pessoa se candidatou, da mais recente para a mais antiga, com a situação da vaga em texto simples e a data. Cada candidatura tem o link “Ver/editar currículo e carta enviados”.'
     })
 
     await card(page, 'Auxiliar administrativo').getByRole('button', { name: 'Desistir da candidatura' }).click()
@@ -97,7 +97,7 @@ test.describe('Minhas candidaturas (/minhas-candidaturas)', () => {
     expect(api.calls).not.toContain(`DELETE /jobs/${JOB_IDS.auxiliar}/apply`)
     await shot(page, info, 'd03-minhas-candidaturas-desistir', 'Minhas candidaturas: confirmação antes de desistir', {
       fullPage: false,
-      change: 'Desistir pede confirmação; o foco começa em "Não, manter".'
+      change: 'Desistir pede confirmação; o foco começa em "Não, manter". Cada candidatura tem o link “Ver/editar currículo e carta enviados”.'
     })
 
     await dialog(page).getByRole('button', { name: 'Sim, desistir' }).click()
@@ -106,7 +106,7 @@ test.describe('Minhas candidaturas (/minhas-candidaturas)', () => {
     await expect(page.getByText('2 candidaturas, da mais recente para a mais antiga.')).toBeVisible()
     expect(api.calls).toContain(`DELETE /jobs/${JOB_IDS.auxiliar}/apply`)
     await shot(page, info, 'd04-minhas-candidaturas-desistiu', 'Minhas candidaturas: candidatura cancelada e retirada da lista', {
-      change: 'Depois de desistir, a vaga sai da lista e aparece a confirmação.'
+      change: 'Depois de desistir, a vaga sai da lista e aparece a confirmação. Cada candidatura tem o link “Ver/editar currículo e carta enviados”.'
     })
 
     // "Não, manter" keeps it.
@@ -185,7 +185,7 @@ test.describe('Salvar o perfil atualiza as vagas sugeridas', () => {
     await expect(page.getByText('Suas vagas sugeridas serão atualizadas em alguns minutos.')).toBeVisible()
     await expect(page.getByRole('link', { name: 'Ver vagas sugeridas' })).toHaveAttribute('href', '/vagas')
     await shot(page, info, 'd07-perfil-salvo-vagas-pendentes', 'Meu perfil salvo: vagas sugeridas serão atualizadas em alguns minutos', {
-      change: 'Quando o recálculo da compatibilidade não termina na hora, o aviso diz que as vagas sugeridas serão atualizadas em alguns minutos, com link para as vagas.'
+      change: 'Quando o recálculo da compatibilidade não termina na hora, o aviso diz que as vagas sugeridas serão atualizadas em alguns minutos, com link para as vagas. Novo bloco “Baixar meu currículo” no fim do perfil, com o PDF acessível.'
     })
   })
 })

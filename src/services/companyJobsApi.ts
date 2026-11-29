@@ -44,7 +44,8 @@ function normalizeCandidate(c: Partial<JobCandidate>): JobCandidate {
     contact_released: c.contact_released ?? Boolean(c.email || c.phone),
     interest_status: c.interest_status ?? '',
     applied: Boolean(c.applied),
-    applied_at: c.applied_at
+    applied_at: c.applied_at,
+    material_enviado: Boolean(c.material_enviado) && Boolean(c.applied)
   }
 }
 

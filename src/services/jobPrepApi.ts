@@ -14,7 +14,7 @@
  */
 import { aiErrorFrom } from './aiResumeApi'
 import type { CandidateProfile } from '../types/candidate'
-import type { JobPrep, JobTerm, LetterProposal, LetterTone, SaveLetterInput, SaveTailoredInput, TailorItem, TailorProposal } from '../types/jobPrep'
+import type { CompanyMaterial, JobPrep, JobTerm, LetterProposal, LetterTone, SaveLetterInput, SaveTailoredInput, TailorItem, TailorProposal } from '../types/jobPrep'
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://senior-api.zoryuz.com'
 
@@ -154,6 +154,14 @@ export const jobPrepApi = {
 
   deleteLetter: (jobId: string) =>
     send(`${base(jobId)}/carta`, { method: 'DELETE', headers: headers() }, 'Não foi possível descartar a carta.', toPrep),
+
+  /** Company side: adapted résumé and letter the applicant sent with the application. */
+  companyMaterial: (jobId: string, profileId: string) =>
+    send(`${API_URL}/jobs/${encodeURIComponent(jobId)}/candidates/${encodeURIComponent(profileId)}/material`, { headers: headers() },
+      'Não foi possível abrir o currículo e a carta enviados.', (raw): CompanyMaterial => {
+        const r = (raw ?? {}) as Record<string, unknown>
+        return { curriculo: r.curriculo ? toProfile(r.curriculo) : null, carta: str(r.carta) }
+      }),
 
   /** Downloads the accessible PDF: the base résumé, or the one adapted to the job. */
   async downloadPdf(jobId?: string): Promise<string> {
