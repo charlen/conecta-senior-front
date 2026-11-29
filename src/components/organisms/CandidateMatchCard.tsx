@@ -6,6 +6,8 @@ type CandidateMatchCardProps = {
   candidate: JobCandidate
   jobTitle: string
   position: number
+  /** Job of the list: the profile opens with the compatibility with it and links back */
+  jobId?: string
 }
 
 const MAX_SKILLS = 8
@@ -20,7 +22,7 @@ const linkBase =
   'inline-flex items-center justify-center gap-2 px-4 py-2 text-base font-semibold rounded-xl min-h-[44px] shadow-sm transition-all focus:outline-none focus:ring-4 focus:ring-[#2563eb]/30'
 
 /** Candidate card on the company side: who they are, how compatible, and how to reach them. */
-export function CandidateMatchCard({ candidate: c, jobTitle, position }: CandidateMatchCardProps) {
+export function CandidateMatchCard({ candidate: c, jobTitle, position, jobId }: CandidateMatchCardProps) {
   const tone = matchTone(c.percent)
   const name = c.full_name || 'Candidato sem nome'
   const location = [c.city, c.state].filter(Boolean).join(' / ')
@@ -91,6 +93,14 @@ export function CandidateMatchCard({ candidate: c, jobTitle, position }: Candida
           </ul>
         </section>
       )}
+
+      <a
+        href={`/empresa/candidatos/${encodeURIComponent(c.profile_id)}${jobId ? `?vaga=${encodeURIComponent(jobId)}` : ''}`}
+        className="inline-flex text-base font-semibold text-primary underline hover:no-underline focus:outline-none focus:ring-4 focus:ring-primary/30 rounded"
+        aria-label={`Ver perfil completo de ${name}`}
+      >
+        Ver perfil completo
+      </a>
 
       <section className="space-y-2 border-t border-slate-100 pt-4">
         <h3 className="text-sm font-bold uppercase tracking-wide text-slate-600">Entrar em contato</h3>

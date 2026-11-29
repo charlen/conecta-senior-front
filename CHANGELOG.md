@@ -7,6 +7,44 @@
 - Link "Adaptar currículo e carta para esta vaga" no `JobCard` (prop `prepareHref`) e bloco "Baixar meu currículo" em `/meu-perfil`
 - `services/jobPrepApi.ts` (+ vitest), `TailorItemCard`, `ResumePdfButton`; rota protegida só de candidato (`isJobPrepPath`)
 - E2E `e2e/preparo.spec.ts` (prints f01–f12) e `fixtures/preparoData.ts`; `MockReply.raw` para respostas não JSON (PDF)
+### Added (CS-1073, CS-1074: busca de candidatos e "Demonstrar interesse")
+- `/empresa/buscar`: busca de candidatos por texto livre (similaridade), filtros de cidade, UF, modalidade e área e compatibilidade mínima; resultados com % e "Ver perfil"; estados inicial, carregando, vazio e erro (503 com mensagem da API)
+- `/empresa/candidatos/:id`: perfil para a empresa com contato protegido até o aceite; "Demonstrar interesse" com vaga opcional e mensagem curta; status enviado/aceito/recusado; contato (WhatsApp, telefone, e-mail, LinkedIn) depois do aceite; compatibilidade com a vaga quando aberto pelos candidatos da vaga
+- `/interesses`: o candidato vê os interesses (pendentes primeiro), aceita ou recusa com confirmação e pode mudar de ideia; aviso em `/vagas` e item "Interesses recebidos" no menu do candidato
+- Menu da empresa: "Buscar candidatos"; cartão de candidato da vaga: "Ver perfil completo"
+### Added (CS-1043, CS-1044, CS-1063, CS-1064: entrevista por voz, LGPD e limites)
+- Meu perfil: parte "Suas respostas da entrevista por voz" com "Apagar minhas respostas da entrevista", confirmação na própria página (o que sai e o que continua no perfil), estados de apagando, erro e sucesso → `DELETE /interview/sessions/me`
+- Entrevista: o áudio de cada pergunta vem de `GET /interview/sessions/:id/turn/audio` (cache persistente no backend); backend sem a rota → `POST /voice/synthesize` como antes
+- Limites de `GET /interview/limits` (público): tempo máximo da gravação (para sozinha; aviso quando faltam 30 e 10 segundos), `audio_seconds` enviado com a resposta por voz, 429 `daily_limit` com caminho para preencher digitando, fim antecipado (`ended_by`) explicado na tela de preparar sugestões; gravação sem som pede para gravar de novo
+- Termo de voz `2026-11-v2`: diz que a gravação não é guardada, o tempo por resposta, por quanto tempo o texto fica e onde apagar. `/privacidade` mostra o prazo configurado e o direito de apagar as respostas
+
+### Added (CS-1075, CS-1070, CS-1076: ajuda, minhas candidaturas e vagas sugeridas após salvar o perfil)
+- `/ajuda` pública (com ou sem login): perguntas frequentes em linguagem simples para candidatos e empresas (cadastro, como a IA ajuda e que não inventa nada, entrevista por voz, candidatura, privacidade, como apagar dados) e contato por e-mail. O e-mail vem de `VITE_CONTACT_EMAIL` (build arg no Dockerfile); sem ele, usa o da Política de Privacidade. Sem telefone
+- Link "Ajuda" no rodapé (`LegalLinks`) e no novo menu do candidato
+- `CandidateHeader`: topo das telas do candidato com menu (Vagas sugeridas, Minhas candidaturas, Meu perfil, Ajuda; `CANDIDATE_LINKS`) e "Sair" com confirmação; fixo só a partir de `md`
+- `/minhas-candidaturas` (candidato, protegida): `GET /applications/me`, vagas com data da candidatura e situação da vaga (`open`/`paused`/`closed` → Vaga aberta/pausada/encerrada; `freeze`/`close` tolerados), desistir com confirmação, estados de carregando, vazio e erro com "Tentar de novo"
+- Meu perfil: ao salvar, o aviso diz se as vagas sugeridas foram atualizadas na hora (`matching_updated` do `PUT /profiles/me`) ou se serão em alguns minutos, com link "Ver vagas sugeridas"
+### Added (CS-1057, CS-1058, CS-985: métricas no painel admin)
+- `/admin/metricas` deixa de ser "em breve" (só a linha de Métricas no menu mudou): período (De/Até e atalhos de 7, 30 e 90 dias) e três partes — força do perfil antes e depois da entrevista (cartões e barras por parte do perfil), onde as pessoas param na entrevista (funil por pergunta, por versão do roteiro, com desistências, pulos, pedidos de mais detalhes e tempo médio) e o que fazem com as sugestões da IA (aceitas, editadas e recusadas por tipo, filtro por origem: assistente ou entrevista)
+- Gráficos em barras HTML escondidos do leitor de tela, sempre com tabela equivalente (botão "Ver em tabela" mostra na tela); estados de carregando, vazio e erro por parte
+- `services/adminMetricsApi.ts` (`GET /admin/metrics/interview|profile-strength|suggestions?de=&ate=`), `components/organisms/MetricsCharts.tsx`; vitest do serviço; e2e `admin-metricas.spec.ts` com prints a60–a62
+### Added (CS-1071/CS-1072: status da vaga e painel da empresa)
+- Painel da empresa em `/empresa/painel` (nova página inicial da empresa depois do login e na marca do topo): vagas abertas, candidaturas novas (7 dias), total, pausadas/encerradas, atalhos para publicar vaga, `/empresa/buscar` e Minhas vagas, candidaturas recentes e candidatos sugeridos com a compatibilidade, que levam para `/empresa/candidatos/:id?vaga=`; estados de carregando, vazio e erro. Usa `GET /companies/me/dashboard`
+- Status da vaga `open` | `paused` | `closed` (Aberta, Pausada, Encerrada; `freeze`/`close` legados convertidos): em Minhas vagas e em Editar vaga, botões Pausar, Encerrar, Retomar e Reabrir com confirmação, via `PATCH /jobs/:id/status`; encerrada só pode ser reaberta. Em Editar vaga o status saiu do formulário (vale na hora)
+- Candidato: vaga pausada/encerrada em que já se candidatou aparece no fim de `/vagas` com o aviso "Vaga pausada"/"Vaga encerrada", sem botão de candidatura e sem percentual
+- Rotas `/empresa/*` são da empresa (`isCompanyOnlyPath`); menu ganhou "Painel"
+- Prints novos b01–b07; prints alterados 13, 24, 27, 60, 61, 76, 78, 80
+
+### Added (CS-1036, CS-1038, CS-1065: roteiro da entrevista no painel)
+- Editor do roteiro: área "Testar uma pergunta" (CS-1036). Escolhe a pergunta, ouve na voz do roteiro, responde digitando ou gravando (transcrição por `/admin/voice/transcribe`) e vê a avaliação da IA (suficiente/motivo), o aprofundamento que seria feito (dá para responder a ele e seguir) e os itens que iriam para o perfil; o prompt efetivo fica num bloco recolhível. Usa o que está na tela, mesmo sem salvar, via `POST /admin/interview/scripts/:id/test-turn`; nada é gravado
+- Persona (CS-1038): a entrevista do candidato mostra e fala a saudação do roteiro antes da primeira pergunta de uma sessão nova e mostra/fala a despedida enquanto prepara as sugestões (espera o áudio, no máximo 20 s); no editor, a prévia marca "Abertura" e "Encerramento" com botões para ouvi-los na voz e velocidade escolhidas
+- Lista de roteiros: "Comparar com…" em cada versão do histórico (CS-1065) mostra o que mudou entre duas versões (ou um rascunho), bloco por bloco e pergunta por pergunta, com etiquetas nova/removida/alterada/mudou de lugar e "Antes"/"Depois" de cada campo (`utils/scriptDiff.ts`)
+### Added (CS-0968 e CS-0969: etarismo)
+- Cartão de vaga (candidato): link “Destacar minha experiência para esta vaga” → `/melhorar-curriculo?vaga=ID`; a tela mostra a vaga (título via `GET /jobs/:id`) e manda `vaga_id` em `POST /profiles/me/ai/sugestoes`; 404 `job_not_found` avisa e volta para o currículo todo
+- Sugestão “Ordem das experiências” (campo `experiences_order`): antes/depois em listas numeradas com marca “subiu”; “Mudar a ordem” com botões Subir/Descer (sem digitar, nada pode sair)
+- Página pública `/guia-linguagem` (empresas e candidatos): orientações e exemplos “em vez de / prefira” da lista curada do backend (`GET /guia-linguagem`), com carregando e erro
+- Nova/editar vaga: `AgeBiasNotice`, aviso não bloqueante (`POST /jobs/lint-linguagem`, 700 ms após parar de digitar) com termo, porquê, alternativas e “Trocar por …”; se a verificação falhar, nada aparece
+- E2E `e2e/etarismo.spec.ts` (prints h01–h07); mock padrão de `GET /guia-linguagem` e `POST /jobs/lint-linguagem` (sem achados) em `fixtures/mockApi.ts`; prints 50, 53–57 e 90 mudaram (link no cartão)
 
 ### Fixed (CS-1029: voz do onboarding dava 405 em produção)
 - `/comecar/voz` chamava `/api/stt` e `/api/talk` no domínio do front (o nginx não tem proxy: 405). Agora tudo passa por `services/voiceApi.ts`: `transcribe(blob)` → `POST ${API_URL}/voice/transcribe` em `multipart/form-data` (campo `audio`, arquivo `fala.webm`/`fala.mp4` com o tipo real da gravação) e `talk(prompt)` → `POST ${API_URL}/voice/talk` (JSON `{prompt}`), com `Authorization: Bearer`

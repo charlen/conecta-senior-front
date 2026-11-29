@@ -34,7 +34,7 @@ test.describe('Páginas públicas', () => {
     await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible()
     await expect(page.locator('img[src="/assets/hero.jpg"]')).toHaveJSProperty('complete', true)
     await expect(page.getByText('Feito com carinho para a geração 60+')).toBeVisible()
-    await shot(page, info, '01-landing', 'Página inicial (boas-vindas)')
+    await shot(page, info, '01-landing', 'Página inicial (boas-vindas)', { change: 'Rodapé ganhou o link "Ajuda", para a nova página de perguntas frequentes.' })
   })
 
   test('política de privacidade e termos de uso', async ({ page }, info) => {
@@ -45,7 +45,11 @@ test.describe('Páginas públicas', () => {
     // Each heading has its own id, the target of its Sumário link.
     await expect(page.getByRole('heading', { level: 2, name: '9. Seus direitos' })).toHaveAttribute('id', 'seus-direitos')
     await expect(page.getByRole('button', { name: 'Voltar ao topo' })).toHaveCount(0)
-    await shot(page, info, '02-privacidade', 'Política de Privacidade: Sumário com link para cada parte')
+    // Voice interview retention comes from GET /interview/limits (CS-1063)
+    await expect(page.getByText('fica guardado por até 12 meses depois da sua última resposta', { exact: false })).toBeVisible()
+    await shot(page, info, '02-privacidade', 'Política de Privacidade: Sumário com link para cada parte', {
+      change: 'Rodapé ganhou o link "Ajuda", para a nova página de perguntas frequentes. Por quanto tempo guardamos e Seus direitos agora explicam que a gravação de voz não é guardada, o prazo do texto da entrevista por voz e como apagar as respostas em Meu perfil.'
+    })
 
     // Sumário link → heading; "Voltar ao topo" appears and works from the keyboard.
     await sumario.getByRole('link', { name: 'Seus direitos' }).click()
@@ -126,7 +130,7 @@ test.describe('Cadastro (/cadastro)', () => {
     await shot(page, info, '11-cadastro-sucesso-candidato', 'Cadastro concluído: candidato novo vai preencher o perfil')
   })
 
-  test('empresa nova: e-mail da empresa e sucesso em /minhas-vagas', async ({ page, api }, info) => {
+  test('empresa nova: e-mail da empresa e sucesso no painel da empresa', async ({ page, api }, info) => {
     await page.goto('/cadastro')
     await page.getByRole('button', { name: /Quero contratar/ }).click()
     await expect(heading(page, 'Qual é o e-mail da empresa?')).toBeVisible()
@@ -140,10 +144,12 @@ test.describe('Cadastro (/cadastro)', () => {
     await page.getByLabel('Código de 6 números').fill(VALID_CODE)
     await page.getByRole('button', { name: 'Confirmar e entrar' }).click()
 
-    await expect(page).toHaveURL(/\/minhas-vagas$/)
+    await expect(page).toHaveURL(/\/empresa\/painel$/)
     await expect(page.getByRole('link', { name: 'Cadastrar dados da empresa' })).toBeVisible()
     expect(api.lastBody('POST /users/register')).toMatchObject({ role: 'company' })
-    await shot(page, info, '13-cadastro-sucesso-empresa', 'Cadastro concluído: empresa nova cai em Minhas vagas')
+    await shot(page, info, '13-cadastro-sucesso-empresa', 'Cadastro concluído: empresa nova cai no Painel da empresa', {
+      change: 'Mudou: depois do cadastro a empresa vai para o novo Painel da empresa (antes Minhas vagas), que pede os dados da empresa e traz atalhos para publicar vaga e buscar candidatos.'
+    })
   })
 
   test('e-mail que já tem cadastro recebe código para entrar', async ({ page }, info) => {
@@ -230,10 +236,10 @@ test.describe('Entrar (/entrar)', () => {
     await expect(page.getByText('Contador(a) consultor(a)')).toBeVisible()
     await expect(page.getByText('Vagas ordenadas da mais compatível para a menos compatível com o seu perfil.')).toBeVisible()
     expect(api.calls).toEqual(expect.arrayContaining(['GET /profiles/me', 'GET /match/me']))
-    await shot(page, info, '21-entrar-sucesso-candidato', 'Entrar: candidato vai para as vagas compatíveis', { change: 'Cada vaga ganhou o link “Adaptar currículo e carta para esta vaga”, que leva para a preparação da candidatura.' })
+    await shot(page, info, '21-entrar-sucesso-candidato', 'Entrar: candidato vai para as vagas compatíveis', { change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda). Cada vaga ganhou o link “Adaptar currículo e carta para esta vaga”, que leva para a preparação da candidatura.' })
   })
 
-  test('com senha: erro de credencial e empresa vai para /minhas-vagas', async ({ page }, info) => {
+  test('com senha: erro de credencial e empresa vai para o painel', async ({ page }, info) => {
     await page.goto('/entrar')
     await page.getByRole('button', { name: 'Prefiro entrar com minha senha' }).click()
     await expect(heading(page, 'Entrar com senha')).toBeVisible()
@@ -247,11 +253,12 @@ test.describe('Entrar (/entrar)', () => {
 
     await fillPassword(page, 'Senha', PASSWORD)
     await page.getByRole('button', { name: 'Entrar', exact: true }).click()
-    await expect(page).toHaveURL(/\/minhas-vagas$/)
-    await expect(page.getByTestId('company-title')).toHaveText('Padaria Bom Dia')
-    // Table (desktop) and cards (mobile) are both in the DOM; only one is visible.
-    await expect(page.getByText('Atendente de balcão').locator('visible=true').first()).toBeVisible()
-    await shot(page, info, '24-entrar-sucesso-empresa', 'Entrar: empresa vai para Minhas vagas')
+    await expect(page).toHaveURL(/\/empresa\/painel$/)
+    await expect(page.getByTestId('panel-title')).toHaveText('Olá, Padaria Bom Dia')
+    await expect(page.getByTestId('panel-open-jobs')).toContainText('Atendente de balcão')
+    await shot(page, info, '24-entrar-sucesso-empresa', 'Entrar: empresa vai para o Painel da empresa', {
+      change: 'Mudou: ao entrar, a empresa vai para o Painel da empresa (antes Minhas vagas), com resumo das vagas, candidaturas e candidatos sugeridos.'
+    })
   })
 
   test('Voltar do modo senha retorna ao código por e-mail', async ({ page }) => {
@@ -282,12 +289,14 @@ test.describe('Rotas por papel e sem sessão', () => {
   test('com sessão, telas de entrada levam para a área do papel', async ({ page }, info) => {
     await loginAs(page, 'company')
     await page.goto('/vagas')
-    await expect(page).toHaveURL(/\/minhas-vagas$/)
-    await expect(page.getByTestId('company-title')).toHaveText('Padaria Bom Dia')
-    await shot(page, info, '27-empresa-em-area-do-candidato', 'Empresa logada abrindo /vagas vai para Minhas vagas')
+    await expect(page).toHaveURL(/\/empresa\/painel$/)
+    await expect(page.getByTestId('panel-title')).toHaveText('Olá, Padaria Bom Dia')
+    await shot(page, info, '27-empresa-em-area-do-candidato', 'Empresa logada abrindo /vagas vai para o Painel da empresa', {
+      change: 'Mudou: a área inicial da empresa agora é o Painel da empresa.'
+    })
 
     await page.goto('/entrar')
-    await expect(page).toHaveURL(/\/minhas-vagas$/)
+    await expect(page).toHaveURL(/\/empresa\/painel$/)
   })
 
   test('candidato logado abrindo área da empresa vai para /vagas', async ({ page }) => {

@@ -1,4 +1,4 @@
-import type { MatchMeResponse } from '../types/job'
+import type { MatchMeResponse, MyApplication } from '../types/job'
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://senior-api.zoryuz.com'
 
@@ -37,6 +37,14 @@ export const jobsApi = {
       matching_available: data.matching_available ?? false,
       jobs: (data.jobs ?? []).map(j => ({ ...j, applied: Boolean(j.applied) }))
     }
+  },
+
+  /** Jobs the logged-in candidate applied to, newest first (CS-1070). */
+  async myApplications(): Promise<MyApplication[]> {
+    const res = await fetch(`${API_URL}/applications/me`, { headers: authHeaders() })
+    if (!res.ok) throw new Error('Não conseguimos carregar suas candidaturas agora. Tente novamente em instantes.')
+    const data = (await res.json()) as { applications?: MyApplication[] }
+    return data.applications ?? []
   },
 
   apply: (jobId: string) => applyRequest(jobId, 'POST'),

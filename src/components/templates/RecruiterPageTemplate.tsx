@@ -5,8 +5,10 @@ import { useAuth } from '../../contexts/AuthContext'
 type NavItem = { href: string; label: string; short: string }
 
 const NAV: NavItem[] = [
-  { href: '/minhas-vagas', label: 'Minhas vagas', short: 'Minhas vagas' },
+  { href: '/empresa/painel', label: 'Painel', short: 'Painel' },
+  { href: '/minhas-vagas', label: 'Minhas vagas', short: 'Vagas' },
   { href: '/vagas/nova', label: 'Nova vaga', short: 'Nova vaga' },
+  { href: '/empresa/buscar', label: 'Buscar candidatos', short: 'Buscar' },
   { href: '/minha-empresa', label: 'Dados da empresa', short: 'Empresa' }
 ]
 
@@ -55,10 +57,10 @@ export function RecruiterPageTemplate({ children, current, onNavigate, width = '
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className={`${max} mx-auto flex items-center gap-4 px-4 md:px-6 h-16`}>
           <a
-            href="/minhas-vagas"
+            href="/empresa/painel"
             onClick={e => {
               e.preventDefault()
-              go('/minhas-vagas')
+              go('/empresa/painel')
             }}
             className="flex items-center gap-2 rounded-lg focus:outline-none focus:ring-4 focus:ring-primary/30"
           >
@@ -79,7 +81,7 @@ export function RecruiterPageTemplate({ children, current, onNavigate, width = '
             </button>
           </div>
         </div>
-        <nav aria-label="Navegação da empresa" className="md:hidden grid grid-cols-3 gap-1 border-t border-slate-100 px-2 py-1.5">
+        <nav aria-label="Navegação da empresa" className="md:hidden grid grid-cols-4 gap-1 border-t border-slate-100 px-2 py-1.5">
           {NAV.map(item => link(item, true))}
         </nav>
       </header>

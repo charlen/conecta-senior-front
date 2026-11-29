@@ -5,6 +5,7 @@ import { AiResumeCta } from "../components/molecules/AiResumeCta";
 import { CartaoOpcao } from "../components/molecules/CartaoOpcao";
 import { ResumePdfButton } from "../components/molecules/ResumePdfButton";
 import { IconDocument, IconKeyboard, IconMic } from "../components/atoms/icons";
+import { ApagarRespostasEntrevista } from "../components/organisms/ApagarRespostasEntrevista";
 
 export default function PerfilPage() {
   return (
@@ -40,6 +41,7 @@ export default function PerfilPage() {
               <p className="text-lg md:text-xl text-slate-700">Um PDF com letra grande, que programas de seleção e leitores de tela conseguem ler.</p>
               <ResumePdfButton />
             </section>
+            <ApagarRespostasEntrevista />
             <div className="flex flex-col gap-4 border-t-2 border-slate-100 pt-8 md:flex-row md:justify-between">
               <Button
                 variant="secondary"

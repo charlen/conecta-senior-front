@@ -211,7 +211,7 @@ export const companyJobs: CompanyJob[] = [
     salary_min: null,
     salary_max: null,
     salary_negotiable: true,
-    status: 'freeze',
+    status: 'paused',
     created_at: day(-12),
     updated_at: day(-8),
     applicants_count: 0,
@@ -228,7 +228,7 @@ export const companyJobs: CompanyJob[] = [
     salary_min: 2800,
     salary_max: 3200,
     salary_negotiable: false,
-    status: 'close',
+    status: 'closed',
     created_at: day(-30),
     updated_at: day(-20),
     applicants_count: 5,
@@ -236,8 +236,11 @@ export const companyJobs: CompanyJob[] = [
   }
 ]
 
-/** GET /match/me for the complete candidate: most compatible first. */
-export const matchedJobs: MatchedJob[] = [
+/**
+ * GET /match/me for the complete candidate: most compatible first.
+ * `applied_at` (mock only) feeds GET /applications/me (CS-1070).
+ */
+export const matchedJobs: (MatchedJob & { applied_at?: string })[] = [
   {
     id: JOB_IDS.contador,
     title: 'Contador(a) consultor(a)',
@@ -250,6 +253,7 @@ export const matchedJobs: MatchedJob[] = [
     status: 'open',
     percent: 92,
     applied: true,
+    applied_at: day(-3),
     job_type: 'pj',
     skills: ['Contabilidade', 'Imposto de Renda'],
     salary_negotiable: false
