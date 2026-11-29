@@ -1,6 +1,7 @@
 import { PageTemplate } from "../components/templates/PageTemplate";
 import { ProfileReviewFlow } from "../components/organisms/ProfileReviewFlow";
 import { Button } from "../components/atoms/Button";
+import { AiResumeCta } from "../components/molecules/AiResumeCta";
 
 export default function PerfilPage() {
   return (
@@ -17,6 +18,7 @@ export default function PerfilPage() {
                 É com estas informações que encontramos as vagas mais
                 compatíveis com você. Toque em Alterar para mudar uma parte.
               </p>
+              <AiResumeCta className="mt-6" />
             </header>
           }
           footer={

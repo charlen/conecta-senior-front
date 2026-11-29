@@ -44,7 +44,13 @@ test.describe('Onboarding do candidato novo', () => {
     // Empty profile: /vagas sends the person to choose how to fill it (HomePage).
     await page.goto('/vagas')
     await expect(page).toHaveURL(/\/comecar\/metodo$/)
-    await expect(h2(page, 'Como você prefere preencher?')).toBeVisible()
+    await expect(h1(page, 'Como você prefere preencher?')).toBeVisible()
+    // Whole card is the button: accessible name = title + description (CS-1020)
+    for (const name of [
+      'Enviar currículo em PDF Faça upload do seu currículo e nós extraímos as informações',
+      'Preencher digitando Responda as perguntas passo a passo',
+      'Responder falando Fale suas respostas e nós transcrevemos'
+    ]) await expect(page.getByRole('button', { name, exact: true })).toBeVisible()
     await shot(page, info, '30-onboarding-metodo', 'Onboarding: como você prefere preencher o perfil')
 
     await page.getByRole('button', { name: /Preencher digitando/ }).click()
@@ -203,9 +209,74 @@ test.describe('Onboarding do candidato novo', () => {
     await page.goto('/comecar/metodo')
     await page.getByRole('button', { name: /Responder falando/ }).click()
     await expect(page).toHaveURL(/\/comecar\/voz$/)
-    await expect(h2(page, 'Preencher por voz')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Iniciar gravação' })).toBeVisible()
+    await expect(h1(page, 'Preencher por voz')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Toque para começar a falar' })).toBeEnabled()
+    // Continuar waits for a transcription, and says why
+    const next = page.getByRole('button', { name: 'Continuar' })
+    await expect(next).toBeDisabled()
+    await expect(next).toHaveAccessibleDescription('Grave sua fala para continuar.')
+    await expect(page.getByRole('listitem')).toHaveText([
+      /^1\. Fale com calma/,
+      /^2\. Conte onde trabalhou e o que fazia/,
+      /^3\. Você pode revisar antes de salvar/
+    ])
     await shot(page, info, '39-voz-inicial', 'Preencher por voz: tela inicial')
+  })
+
+  test('voz: gravando, processando e transcrição (microfone simulado)', async ({ page }) => {
+    // Fake microphone + MediaRecorder: the screen states only, the voice calls stay the same
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'mediaDevices', {
+        configurable: true,
+        value: { getUserMedia: async () => ({}) as MediaStream }
+      })
+      class FakeRecorder {
+        ondataavailable: ((e: { data: Blob }) => void) | null = null
+        onstop: (() => void) | null = null
+        start() {}
+        stop() {
+          this.ondataavailable?.({ data: new Blob(['audio']) })
+          this.onstop?.()
+        }
+      }
+      ;(window as unknown as { MediaRecorder: unknown }).MediaRecorder = FakeRecorder
+    })
+    let releaseStt: () => void = () => {}
+    const sttHeld = new Promise<void>(resolve => (releaseStt = resolve))
+    await page.route('**/api/stt', async route => {
+      await sttHeld
+      await route.fulfill({ json: { text: 'Trabalhei 20 anos como contador na Padaria Central.' } })
+    })
+    await page.route('**/api/talk', route => route.fulfill({ json: { response: 'Obrigado! Anotamos sua experiência.' } }))
+    await loginAs(page, 'newCandidate')
+    await page.goto('/comecar/voz')
+
+    await page.getByRole('button', { name: 'Toque para começar a falar' }).click()
+    await expect(page.getByRole('button', { name: 'Gravando… pode falar' })).toBeDisabled()
+    await expect(page.getByRole('status')).toHaveText('O microfone está ligado.')
+    await page.clock.runFor(5000)
+    await expect(page.getByRole('button', { name: 'Escrevendo o que você disse…' })).toBeDisabled()
+    releaseStt()
+    await expect(page.getByRole('region', { name: 'O que entendemos' })).toContainText('Trabalhei 20 anos como contador na Padaria Central.')
+    await expect(page.getByRole('button', { name: 'Toque para começar a falar' })).toBeEnabled()
+    const next = page.getByRole('button', { name: 'Continuar' })
+    await expect(next).toBeEnabled()
+    await next.click()
+    await expect(page).toHaveURL(/\/comecar\/passo\/1$/)
+  })
+
+  test('voz: microfone bloqueado mostra o aviso', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'mediaDevices', {
+        configurable: true,
+        value: { getUserMedia: async () => { throw new DOMException('denied', 'NotAllowedError') } }
+      })
+    })
+    await loginAs(page, 'newCandidate')
+    await page.goto('/comecar/voz')
+    await page.getByRole('button', { name: 'Toque para começar a falar' }).click()
+    await expect(page.getByText(/Não conseguimos usar o microfone/)).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Continuar' })).toBeDisabled()
   })
 })
 

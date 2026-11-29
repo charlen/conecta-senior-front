@@ -14,7 +14,7 @@ export function BotaoOuvir({ ativo, onClick }: BotaoOuvirProps) {
       className="px-4 py-3 text-lg"
       aria-pressed={ativo}
     >
-      <Icon name="🔊" size={20} />
+      <Icon name="volume" size={20} className="inline-block align-middle" />
       <span className="ml-2">Ouvir pergunta</span>
     </Button>
   )

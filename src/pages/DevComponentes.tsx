@@ -32,7 +32,7 @@ export default function DevComponentes() {
             <Input id="demo" placeholder="Digite aqui" />
           </div>
           <div className="flex items-center gap-4">
-            <Icon name="★" size={32} />
+            <Icon name="star" size={32} className="text-primary" />
             <Spinner />
           </div>
         </div>
