@@ -9,6 +9,7 @@ import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard'
 import { companyJobsApi, CompanyApiError } from '../services/companyJobsApi'
 import type { CompanyJob, JobInput } from '../types/companyJob'
 import { applicantsLabel, formatJobDate } from '../utils/jobLabels'
+import { clearJobDraft } from '../utils/jobSteps'
 import { jobToForm } from '../utils/jobValidation'
 
 /** Reads the job id from /vagas/editar/:id. */
@@ -23,7 +24,8 @@ export default function EditarVagaPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<{ message: string; status: number } | null>(null)
   const [dirty, setDirty] = useState(false)
-  const guard = useUnsavedChangesGuard(dirty)
+  const draftKey = `conecta.vaga.rascunho.${jobId}`
+  const guard = useUnsavedChangesGuard(dirty, () => clearJobDraft(draftKey))
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -110,6 +112,9 @@ export default function EditarVagaPage() {
           onSubmit={submit}
           onCancel={() => guard.navigate('/minhas-vagas')}
           onDirtyChange={setDirty}
+          startAtReview
+          draftKey={draftKey}
+          draftBase={job?.updated_at ?? ''}
         />
       )}
       <ConfirmModal {...guard.modal} />

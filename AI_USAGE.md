@@ -515,3 +515,11 @@ Comentários do usuário nos prints, repassados como tarefas com critérios: cam
 - `CodeField` na largura do formulário com dígitos grandes; `utils/code.ts` (`normalizeCode`) com testes
 - `PageTemplate` sem cartão de fora no celular; `PhotoEditor` em um bloco, prévia `2xl`, botões empilhados
 - E2E com asserções de largura, atributos, colagem e ordem/tamanho dos botões; prints refeitos e arquivos `.change`
+---
+## 2026-11-29 CS-1025: Nova vaga e Editar vaga em etapas (Claude Code)
+**O que foi pedido:** revisão da galeria (prints 73 e 75 do celular, ~3,7 telas de rolagem): "telas que ficam gigantes poderiam ter etapas". Nova vaga e Editar vaga como etapas no padrão do cadastro (Empresa só sem cadastro, A vaga, Requisitos e habilidades, Condições, Revisão com a prévia e Publicar), validação por etapa, etapa na URL, rascunho entre etapas, Editar abrindo na revisão com "Alterar", acessível por teclado e leitor de tela; payloads iguais.
+**Como foi pedido:** linguagem natural pelo agente orquestrador, na branch `fix/ux-vaga-etapas`, sem push/merge/publicação; E2E e prints regenerados, conferidos e com arquivos `.change`.
+**O que foi entregue:**
+- `JobForm` reescrito como etapas; `StepProgress` (molecule); `utils/jobSteps.ts`; `useUnsavedChangesGuard` com `onDiscard`
+- Não existe campo "área" no contrato de vagas (`JobInput`); a etapa "A vaga" tem título e descrição, sem mudar o backend
+- E2E do recrutador atualizado (prints 69–80) e testes unitários de `jobSteps`
