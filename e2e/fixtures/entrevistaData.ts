@@ -35,6 +35,9 @@ export const INTERVIEW_QUESTIONS = [
 
 /** Current version of the voice consent term (CS-1063: says the audio is not kept and how long the text is). */
 export const VOICE_TERM = '2026-11-v2'
+/** Persona greeting/closing of the mocked session (CS-1038). */
+export const GREETING = 'Olá! Eu sou a Lia.'
+export const CLOSING = 'Obrigada!'
 export const FOLLOWUP_TEXT = 'Que bom! Pode me dar um exemplo de uma tarefa que era sua?'
 export const REVIEW_PATH = '/melhorar-curriculo?origem=entrevista'
 /** The interview suggestions go to the same review screen as the AI résumé (ids decidable there). */
@@ -81,7 +84,7 @@ export function useInterview(api: MockApi, opts: { consent?: boolean; voice?: st
       id: s.id,
       status: s.status,
       script_version: 1,
-      persona: { agent_name: 'Lia', greeting: 'Olá! Eu sou a Lia.', closing: 'Obrigada!', tone: 'acolhedor', voice: opts.voice ?? '', speech_rate: opts.speechRate ?? 1 },
+      persona: { agent_name: 'Lia', greeting: GREETING, closing: CLOSING, tone: 'acolhedor', voice: opts.voice ?? '', speech_rate: opts.speechRate ?? 1 },
       turn: done
         ? null
         : {

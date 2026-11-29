@@ -7,6 +7,7 @@
  *   PUT    /admin/interview/scripts/:id          { name, persona, blocks } -> Script | 409 not_draft | 422 invalid_script {details}
  *   POST   /admin/interview/scripts/:id/publish  -> Script | 409 | 422
  *   DELETE /admin/interview/scripts/:id          -> only drafts
+ *   POST   /admin/interview/scripts/:id/test-turn { question_id, answer, source, asked?, history?, persona?, blocks? } -> TestTurnResult (CS-1036; nothing is saved)
  *   GET    /admin/ai/status                      -> llm.StatusView (JWT of an admin)
  *
  * Interviewer voice (CS-1069; contract CS-1067, backend CS-1068):
@@ -210,6 +211,76 @@ export function publishScript(id: number): Promise<InterviewScript> {
 
 export function deleteDraft(id: number): Promise<void> {
   return request('DELETE', `/admin/interview/scripts/${id}`, () => undefined, 'Não foi possível excluir o rascunho.')
+}
+
+// ---- testar uma pergunta (CS-1036) ----
+
+export type TestTurnExchange = { asked: string; answer: string }
+export type TestTurnInput = {
+  question_id: string
+  answer: string
+  source: 'text' | 'voice'
+  /** What was asked in this turn (the question or a follow-up); empty = the question. */
+  asked?: string
+  /** Earlier exchanges of the same question (simulates follow-ups). */
+  history?: TestTurnExchange[]
+  /** What is on screen, so unsaved changes are tested too. */
+  persona?: Persona
+  blocks?: ScriptBlock[]
+}
+export type TestTurnItem = { tipo: string; campo: string; original: string; sugerido: string; explicacao: string; bloqueada: boolean; motivo_bloqueio: string }
+export type TestTurnPrompt = { kind: 'evaluation' | 'extraction'; version: string; system: string; user: string }
+export type TestTurnResult = {
+  question: { id: string; text: string; block_title: string; profile_section: string; max_followups: number }
+  asked: string
+  answer: string
+  ai_available: boolean
+  provider: string
+  model: string
+  evaluation: { sufficient: boolean; reason: string; generated_followup: string } | null
+  next: { action: 'followup' | 'next_question'; followup_text: string; followups_done: number; max_followups: number; note: string }
+  extraction: { available: boolean; items: TestTurnItem[] }
+  prompts: TestTurnPrompt[]
+}
+
+export function toTestTurnResult(raw: unknown): TestTurnResult {
+  const r = (raw ?? {}) as Record<string, unknown>
+  const q = (r.question ?? {}) as Record<string, unknown>
+  const ev = r.evaluation as Record<string, unknown> | null | undefined
+  const nx = (r.next ?? {}) as Record<string, unknown>
+  const ex = (r.extraction ?? {}) as Record<string, unknown>
+  return {
+    question: { id: str(q.id), text: str(q.text), block_title: str(q.block_title), profile_section: str(q.profile_section), max_followups: num(q.max_followups, 0) },
+    asked: str(r.asked),
+    answer: str(r.answer),
+    ai_available: r.ai_available === true,
+    provider: str(r.provider),
+    model: str(r.model),
+    evaluation: ev && typeof ev === 'object' ? { sufficient: ev.sufficient === true, reason: str(ev.reason), generated_followup: str(ev.generated_followup) } : null,
+    next: {
+      action: nx.action === 'followup' ? 'followup' : 'next_question',
+      followup_text: str(nx.followup_text),
+      followups_done: num(nx.followups_done, 0),
+      max_followups: num(nx.max_followups, 0),
+      note: str(nx.note)
+    },
+    extraction: {
+      available: ex.available === true,
+      items: (Array.isArray(ex.items) ? ex.items : []).map(it => {
+        const i = (it ?? {}) as Record<string, unknown>
+        return { tipo: str(i.tipo), campo: str(i.campo), original: str(i.original), sugerido: str(i.sugerido), explicacao: str(i.explicacao), bloqueada: i.bloqueada === true, motivo_bloqueio: str(i.motivo_bloqueio) }
+      })
+    },
+    prompts: (Array.isArray(r.prompts) ? r.prompts : []).map(p => {
+      const x = (p ?? {}) as Record<string, unknown>
+      return { kind: x.kind === 'extraction' ? 'extraction' : 'evaluation', version: str(x.version), system: str(x.system), user: str(x.user) }
+    })
+  }
+}
+
+/** Runs one test turn with the same prompts as the real interview. Nothing is saved. */
+export function testTurn(id: number, input: TestTurnInput): Promise<TestTurnResult> {
+  return request('POST', `/admin/interview/scripts/${id}/test-turn`, toTestTurnResult, 'Não foi possível testar a pergunta agora.', input)
 }
 
 /** GET /admin/ai/status (llm.StatusView; field names in pt-BR as the backend sends them). */

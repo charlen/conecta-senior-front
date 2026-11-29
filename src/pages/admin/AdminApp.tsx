@@ -2,6 +2,7 @@ import { AdminPageTemplate } from '../../components/templates/AdminPageTemplate'
 import AdminRoteirosPage from './AdminRoteirosPage'
 import AdminRoteiroEditorPage from './AdminRoteiroEditorPage'
 import AdminIaVozPage from './AdminIaVozPage'
+import AdminMetricasPage from './AdminMetricasPage'
 
 /** Sub-routes of /admin (CS-1053). App.tsx only sends /admin and /admin/* here. */
 export default function AdminApp() {
@@ -16,7 +17,7 @@ export default function AdminApp() {
   if (editor) return <AdminRoteiroEditorPage id={Number(editor[1])} />
   if (path === '/admin/ia') return <AdminIaVozPage />
   if (path === '/admin/entrevistas') return <EmBreve current={path} title="Entrevistas" text="Aqui vamos acompanhar as entrevistas feitas pelos candidatos: quantas começaram, quantas terminaram e onde as pessoas desistem." />
-  if (path === '/admin/metricas') return <EmBreve current={path} title="Métricas" text="Aqui vamos mostrar os números do produto: cadastros, currículos completos, uso da voz e da IA." />
+  if (path === '/admin/metricas') return <AdminMetricasPage />
   return <EmBreve current="" title="Página não encontrada" text="Este endereço não existe no painel. Use o menu para continuar." />
 }
 

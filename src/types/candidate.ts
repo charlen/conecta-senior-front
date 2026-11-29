@@ -56,6 +56,11 @@ export type ProfileResponse = {
   complete: boolean
   missing: FieldError[]
   profile: CandidateProfile
+  /**
+   * Only in the PUT /profiles/me answer (CS-1076): true when the suggested jobs were
+   * recalculated during the save; false when that is pending (retried in the background).
+   */
+  matching_updated?: boolean
 }
 
 export const emptyExperience = (): CandidateExperience => ({

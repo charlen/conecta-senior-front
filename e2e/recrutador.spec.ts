@@ -61,7 +61,7 @@ async function choose(page: Page, comboId: string, label: string) {
  * taken right after a click (focus ring, hover, disabled → enabled) caught them half-way, so
  * the same print changed between runs. Transitions run on real time, not page.clock.
  */
-async function shot(page: Page, info: TestInfo, name: string, title: string, opts?: { fullPage?: boolean }) {
+async function shot(page: Page, info: TestInfo, name: string, title: string, opts?: { fullPage?: boolean; change?: string }) {
   // The hover of the last clicked button (brightness filter) changed the print in WebKit.
   await page.mouse.move(0, 0)
   // Only transitions: spinners (`animate-spin`) are infinite and never finish.
@@ -89,28 +89,35 @@ test.afterEach(async ({ api }) => {
 })
 
 test.describe('Minhas vagas (/minhas-vagas)', () => {
-  test('lista com vagas abertas, congeladas e fechadas, e filtro por status', async ({ page, api }, info) => {
+  test('lista com vagas abertas, pausadas e encerradas, e filtro por status', async ({ page, api }, info) => {
     await page.goto('/minhas-vagas')
     await expect(page.getByTestId('company-title')).toHaveText('Padaria Bom Dia')
     const jobs = await expectJobsView(page, info, 4)
     await expect(jobs.item('Atendente de balcão')).toContainText('Aberta')
     await expect(jobs.item('Operador(a) de caixa')).toContainText('Aberta')
-    await expect(jobs.item('Confeiteira(o)')).toContainText('Congelada')
-    await expect(jobs.item('Auxiliar administrativo')).toContainText('Fechada')
+    await expect(jobs.item('Confeiteira(o)')).toContainText('Pausada')
+    await expect(jobs.item('Auxiliar administrativo')).toContainText('Encerrada')
+    await expect(jobs.item('Atendente de balcão').getByRole('button', { name: 'Pausar a vaga Atendente de balcão' })).toBeVisible()
+    await expect(jobs.item('Auxiliar administrativo').getByRole('button', { name: /^Reabrir/ })).toBeVisible()
+    await expect(jobs.item('Auxiliar administrativo').getByRole('button', { name: /^Pausar/ })).toHaveCount(0)
     await expect(jobs.item('Auxiliar administrativo')).toContainText('Híbrido')
     const stats = page.locator('dl')
     await expect(stats).toContainText('Vagas4')
     await expect(stats).toContainText('Abertas2')
     await expect(stats).toContainText('Candidaturas9')
     expect(api.calls).toEqual(expect.arrayContaining(['GET /companies/me', 'GET /companies/me/jobs']))
-    await shot(page, info, '60-minhas-vagas-lista', 'Minhas vagas: lista com vagas abertas, congelada e fechada')
+    await shot(page, info, '60-minhas-vagas-lista', 'Minhas vagas: lista com vagas abertas, pausada e encerrada', {
+      change: 'Mudou: os status agora são Aberta, Pausada e Encerrada, e cada vaga tem botões para pausar, encerrar, retomar ou reabrir (com confirmação).'
+    })
 
-    const frozen = page.getByRole('group', { name: 'Filtrar por status' }).getByRole('button', { name: /^Congeladas/ })
+    const frozen = page.getByRole('group', { name: 'Filtrar por status' }).getByRole('button', { name: /^Pausadas/ })
     await frozen.click()
     await expect(frozen).toHaveAttribute('aria-pressed', 'true')
     await expectJobsView(page, info, 1)
     await expect(jobs.item('Confeiteira(o)')).toBeVisible()
-    await shot(page, info, '61-minhas-vagas-filtro-congeladas', 'Minhas vagas: filtro “Congeladas”')
+    await shot(page, info, '61-minhas-vagas-filtro-congeladas', 'Minhas vagas: filtro “Pausadas”', {
+      change: 'Mudou: o filtro “Congeladas” virou “Pausadas” e a vaga pausada mostra os botões Retomar e Encerrar.'
+    })
   })
 
   test('carregando e estado vazio', async ({ page, api }, info) => {
@@ -141,6 +148,89 @@ test.describe('Minhas vagas (/minhas-vagas)', () => {
     await alert.getByRole('button', { name: 'Tentar novamente' }).click()
     await expectJobsView(page, info, 4)
     expect(api.calls.filter(c => c === 'GET /companies/me/jobs')).toHaveLength(2)
+  })
+  test('pausar uma vaga com confirmação e erro de transição', async ({ page, api }, info) => {
+    await page.goto('/minhas-vagas')
+    const jobs = await expectJobsView(page, info, 4)
+    const caixa = jobs.item('Operador(a) de caixa')
+    await caixa.getByRole('button', { name: /^Pausar/ }).click()
+    const dialog = page.getByRole('alertdialog', { name: 'Pausar esta vaga?' })
+    await expect(dialog).toContainText('“Operador(a) de caixa”')
+    await expect(dialog.getByRole('button', { name: 'Sim, pausar' })).toBeFocused()
+    await shot(page, info, 'b02-minhas-vagas-pausar-confirmar', 'Minhas vagas: confirmação para pausar uma vaga', {
+      fullPage: false,
+      change: 'Tela nova: pausar, encerrar, retomar ou reabrir uma vaga pede confirmação e explica o que muda para os candidatos.'
+    })
+    await dialog.getByRole('button', { name: 'Sim, pausar' }).click()
+    await expect(caixa).toContainText('Pausada')
+    await expect(page.getByRole('status').filter({ hasText: 'Vaga pausada' })).toContainText('Operador(a) de caixa')
+    expect(api.lastBody('PATCH /jobs/:id/status')).toEqual({ status: 'paused' })
+    await expect(page.locator('dl')).toContainText('Abertas1')
+
+    // The API refuses the change (e.g. another tab closed the job meanwhile)
+    api.on('PATCH /jobs/:id/status', () => ({ status: 422, body: { error: 'validation failed', fields: [{ field: 'status', message: 'Uma vaga encerrada não pode ser pausada. Para voltar a receber candidaturas, reabra a vaga.' }] } }))
+    await jobs.item('Atendente de balcão').getByRole('button', { name: /^Pausar/ }).click()
+    await page.getByRole('alertdialog', { name: 'Pausar esta vaga?' }).getByRole('button', { name: 'Sim, pausar' }).click()
+    await expect(page.getByRole('alert')).toContainText('Uma vaga encerrada não pode ser pausada.')
+    await expect(jobs.item('Atendente de balcão')).toContainText('Aberta')
+  })
+})
+
+test.describe('Painel da empresa (/empresa/painel)', () => {
+  test('resumos, atalhos e candidatos sugeridos', async ({ page, api }, info) => {
+    await page.goto('/empresa/painel')
+    await expect(page.getByTestId('panel-title')).toHaveText('Olá, Padaria Bom Dia')
+    const stats = page.getByTestId('panel-stats')
+    await expect(stats).toContainText('Vagas abertas2de 4 vagas')
+    await expect(stats).toContainText('Candidaturas novas2nos últimos 7 dias')
+    await expect(stats).toContainText('1 pausada · 1 encerrada')
+    const shortcuts = page.getByRole('navigation', { name: 'Atalhos' })
+    await expect(shortcuts.getByRole('link', { name: '+ Publicar nova vaga' })).toHaveAttribute('href', '/vagas/nova')
+    await expect(shortcuts.getByRole('link', { name: 'Buscar candidatos' })).toHaveAttribute('href', '/empresa/buscar')
+    const open = page.getByTestId('panel-open-jobs')
+    await expect(open.locator(':scope > li')).toHaveCount(2)
+    await expect(open.locator('li').filter({ hasText: 'Atendente de balcão' })).toContainText('2 novas')
+    await expect(open.getByRole('link', { name: 'Ver candidatos de Atendente de balcão' })).toHaveAttribute('href', `/vagas/${JOB_IDS.atendente}/candidatos`)
+    const recent = page.getByTestId('panel-recent-applications')
+    await expect(recent.locator(':scope > li').first()).toContainText('Maria Aparecida Souza')
+    await expect(recent).toContainText('José Carlos Almeida')
+    const suggested = page.getByTestId('panel-suggested')
+    await expect(suggested.locator(':scope > li')).toHaveCount(1)
+    await expect(suggested).toContainText('Helena Rocha')
+    await expect(suggested).toContainText('73%')
+    await expect(suggested.getByRole('link', { name: 'Ver perfil de Helena Rocha' }))
+      .toHaveAttribute('href', `/empresa/candidatos/p0000000-0000-4000-8000-000000000003?vaga=${JOB_IDS.atendente}`)
+    await expect(page.getByText('helena.rocha@example.com')).toHaveCount(0)
+    expect(api.calls).toContain('GET /companies/me/dashboard')
+    await shot(page, info, 'b01-painel-empresa', 'Painel da empresa: vagas abertas, candidaturas novas e candidatos sugeridos', {
+      change: 'Tela nova: página inicial da empresa com resumo das vagas e candidaturas, atalhos para publicar vaga e buscar candidatos, candidaturas recentes e candidatos sugeridos com a compatibilidade.'
+    })
+  })
+
+  test('carregando, sem vagas e erro', async ({ page, api }, info) => {
+    api.state.companyJobs = []
+    const release = api.hold('GET /companies/me/dashboard')
+    await page.goto('/empresa/painel')
+    await expect(page.getByText('Carregando o painel…')).toBeVisible()
+    release()
+    await expect(page.getByTestId('panel-no-open-jobs')).toContainText('Você ainda não publicou vagas.')
+    await expect(page.getByText('Nenhuma candidatura ainda.')).toBeVisible()
+    await expect(page.getByText('Abra uma vaga para receber sugestões de candidatos.')).toBeVisible()
+    await shot(page, info, 'b05-painel-empresa-vazio', 'Painel da empresa: empresa ainda sem vagas', {
+      change: 'Tela nova: painel sem vagas explica cada parte vazia e oferece publicar a primeira vaga.'
+    })
+
+    let failing = true
+    api.on('GET /companies/me/dashboard', () => (failing ? { status: 500, body: { error: 'db error' } } : undefined))
+    await page.reload()
+    const alert = page.getByRole('alert')
+    await expect(alert).toContainText('Não conseguimos carregar o painel agora.')
+    await shot(page, info, 'b06-painel-empresa-erro', 'Painel da empresa: erro ao carregar, com “Tentar novamente”', {
+      change: 'Tela nova: erro do painel com botão para tentar de novo.'
+    })
+    failing = false
+    await alert.getByRole('button', { name: 'Tentar novamente' }).click()
+    await expect(page.getByTestId('panel-title')).toHaveText('Olá, Padaria Bom Dia')
   })
 })
 
@@ -385,7 +475,7 @@ test.describe('Nova vaga (/vagas/nova)', () => {
 test.describe('Editar vaga (/vagas/editar/:id)', () => {
   const editUrl = (id: string) => `/vagas/editar/${id}`
 
-  test('abre na revisão, alterar uma etapa, congelar, aviso de sair sem salvar e salvar', async ({ page, api }, info) => {
+  test('abre na revisão, alterar uma etapa, pausar, aviso de sair sem salvar e salvar', async ({ page, api }, info) => {
     await page.goto(editUrl(JOB_IDS.atendente))
     await expect(heading(page, 'Editar: Atendente de balcão')).toBeVisible()
     await expectStep(page, 4, 4, 'Revisão', 'Revisão', { focused: false })
@@ -393,11 +483,15 @@ test.describe('Editar vaga (/vagas/editar/:id)', () => {
     await expect(summary).toContainText('Atendente de balcão')
     await expect(summary).toContainText('Atendimento ao cliente, Organização')
     await expect(summary).toContainText('Presencial · São Paulo - SP · R$ 2.200 a R$ 2.600 · CLT')
-    await expect(byId(page, 'job-status')).toContainText('Aberta')
+    const statusPanel = page.getByTestId('job-status-panel')
+    await expect(statusPanel).toContainText('Aberta: aparece para os candidatos')
+    await expect(byId(page, 'job-status')).toHaveCount(0)
     await expect(page.getByText('3 candidaturas')).toBeVisible()
     await expect(page.getByTestId('job-preview')).toContainText('R$ 2.200 a R$ 2.600')
     expect(api.calls).toContain(`GET /jobs/${JOB_IDS.atendente}`)
-    await shot(page, info, '76-editar-vaga-revisao', 'Editar vaga: abre na revisão, com “Alterar” em cada parte')
+    await shot(page, info, '76-editar-vaga-revisao', 'Editar vaga: abre na revisão, com “Alterar” em cada parte', {
+      change: 'Mudou: a situação da vaga saiu do formulário e ganhou um quadro no topo com os botões Pausar e Encerrar, que valem na hora, com confirmação.'
+    })
 
     // "Alterar" opens only that step; its main button goes back to the review.
     await button(page, 'Alterar: A vaga').click()
@@ -415,10 +509,21 @@ test.describe('Editar vaga (/vagas/editar/:id)', () => {
     await button(page, 'Voltar à revisão').click()
     await expectStep(page, 4, 4, 'Revisão', 'Revisão')
     await expect(summary).toContainText('Atendente de balcão (manhã)')
-    await choose(page, 'job-status', 'Congelada')
-    await expect(byId(page, 'job-status-hint')).toHaveText('Pausada: sai da busca, candidaturas mantidas')
-    await expect(page.getByText('Com o status “Congelada”, a vaga não aparece para os candidatos.')).toBeVisible()
-    await shot(page, info, '78-editar-vaga-congelar', 'Editar vaga: na revisão, status “Congelada” avisa que sai da busca')
+    await statusPanel.getByRole('button', { name: /^Pausar/ }).click()
+    const pauseDialog = page.getByRole('alertdialog', { name: 'Pausar esta vaga?' })
+    await expect(pauseDialog).toContainText('sai das buscas dos candidatos')
+    await shot(page, info, 'b03-editar-vaga-pausar-confirmar', 'Editar vaga: confirmação para pausar a vaga', {
+      fullPage: false,
+      change: 'Tela nova: antes de pausar, a empresa confirma e lê o que acontece (sai das buscas, candidaturas mantidas).'
+    })
+    await pauseDialog.getByRole('button', { name: 'Sim, pausar' }).click()
+    await expect(statusPanel.getByRole('status')).toHaveText('Vaga pausada. Ela não aparece mais para os candidatos.')
+    await expect(statusPanel).toContainText('Pausada: não aparece nas buscas')
+    await expect(statusPanel.getByRole('button', { name: /^Retomar/ })).toBeVisible()
+    expect(api.lastBody('PATCH /jobs/:id/status')).toEqual({ status: 'paused' })
+    await shot(page, info, '78-editar-vaga-congelar', 'Editar vaga: vaga pausada na hora, com Retomar e Encerrar', {
+      change: 'Mudou: pausar agora vale na hora (sem precisar salvar o formulário) e o quadro mostra a nova situação com os botões Retomar e Encerrar.'
+    })
 
     await page.getByRole('link', { name: '← Minhas vagas' }).click()
     const dialog = page.getByRole('alertdialog', { name: 'Sair sem salvar?' })
@@ -429,7 +534,7 @@ test.describe('Editar vaga (/vagas/editar/:id)', () => {
     await dialog.getByRole('button', { name: 'Continuar editando' }).click()
     await expect(dialog).toBeHidden()
     await expect(page).toHaveURL(new RegExp(`${editUrl(JOB_IDS.atendente)}\\?etapa=4$`))
-    await expect(byId(page, 'job-status')).toContainText('Congelada')
+    await expect(statusPanel).toContainText('Pausada')
 
     await button(page, 'Salvar alterações').click()
     await expect(page).toHaveURL(/\/minhas-vagas$/)
@@ -444,12 +549,14 @@ test.describe('Editar vaga (/vagas/editar/:id)', () => {
       salary_min: 2200,
       salary_max: 2600,
       salary_negotiable: false,
-      status: 'freeze'
+      status: 'paused'
     })
     expect(api.calls).toContain(`PUT /jobs/${JOB_IDS.atendente}`)
     const jobs = await expectJobsView(page, info, 4)
-    await expect(jobs.item('Atendente de balcão (manhã)')).toContainText('Congelada')
-    await shot(page, info, '80-editar-vaga-salva', 'Editar vaga: alterações salvas, vaga agora congelada')
+    await expect(jobs.item('Atendente de balcão (manhã)')).toContainText('Pausada')
+    await shot(page, info, '80-editar-vaga-salva', 'Editar vaga: alterações salvas, vaga agora pausada', {
+      change: 'Mudou: a vaga aparece como “Pausada” (antes “Congelada”), com os botões Retomar e Encerrar na lista.'
+    })
   })
 
   test('voltar do navegador entre etapas e sair sem salvar descarta as alterações', async ({ page, api }) => {
@@ -471,7 +578,7 @@ test.describe('Editar vaga (/vagas/editar/:id)', () => {
     expect(await page.evaluate(id => sessionStorage.getItem(`conecta.vaga.rascunho.${id}`), JOB_IDS.caixa)).toBeNull()
   })
 
-  test('vaga congelada a combinar: encerrar', async ({ page, api }, info) => {
+  test('vaga pausada a combinar: encerrar e reabrir', async ({ page, api }, info) => {
     await page.goto(editUrl(JOB_IDS.confeiteira))
     await expect(heading(page, 'Editar: Confeiteira(o)')).toBeVisible()
     await expect(page.getByTestId('job-summary')).toContainText('Salário a combinar')
@@ -481,14 +588,29 @@ test.describe('Editar vaga (/vagas/editar/:id)', () => {
     await expect(byId(page, 'job-salary-min')).toBeDisabled()
     await button(page, 'Voltar à revisão').click()
     await expectStep(page, 4, 4, 'Revisão', 'Revisão')
-    await choose(page, 'job-status', 'Fechada')
-    await expect(byId(page, 'job-status-hint')).toHaveText('Encerrada: não recebe mais candidaturas')
-    await expect(page.getByText('Com o status “Fechada”, a vaga não aparece para os candidatos.')).toBeVisible()
+    const statusPanel = page.getByTestId('job-status-panel')
+    await statusPanel.getByRole('button', { name: /^Encerrar/ }).click()
+    const dialog = page.getByRole('alertdialog', { name: 'Encerrar esta vaga?' })
+    await expect(dialog.getByRole('button', { name: 'Agora não' })).toBeFocused()
+    await dialog.getByRole('button', { name: 'Sim, encerrar' }).click()
+    await expect(statusPanel).toContainText('Encerrada: não recebe mais candidaturas')
+    await expect(statusPanel.getByRole('button', { name: /^Pausar/ })).toHaveCount(0)
+    expect(api.lastBody('PATCH /jobs/:id/status')).toEqual({ status: 'closed' })
+    await shot(page, info, 'b04-editar-vaga-encerrada', 'Editar vaga: vaga encerrada, só pode ser reaberta', {
+      change: 'Tela nova: depois de encerrar, a vaga mostra só o botão Reabrir; encerrada não volta para pausada.'
+    })
 
     await button(page, 'Salvar alterações').click()
     await expect(page).toHaveURL(/\/minhas-vagas$/)
-    expect(api.lastBody('PUT /jobs/:id')).toMatchObject({ status: 'close', salary_min: null, salary_max: null, salary_negotiable: true })
-    await expect(jobsView(page, info).item('Confeiteira(o)')).toContainText('Fechada')
+    expect(api.lastBody('PUT /jobs/:id')).toMatchObject({ status: 'closed', salary_min: null, salary_max: null, salary_negotiable: true })
+    const item = jobsView(page, info).item('Confeiteira(o)')
+    await expect(item).toContainText('Encerrada')
+
+    await item.getByRole('button', { name: /^Reabrir/ }).click()
+    await page.getByRole('alertdialog', { name: 'Reabrir esta vaga?' }).getByRole('button', { name: 'Sim, reabrir' }).click()
+    await expect(item).toContainText('Aberta')
+    await expect(page.getByRole('status').filter({ hasText: 'Vaga aberta de novo' })).toBeVisible()
+    expect(api.lastBody('PATCH /jobs/:id/status')).toEqual({ status: 'open' })
   })
 
   test('vaga de outra empresa e vaga inexistente', async ({ page }, info) => {
@@ -589,6 +711,7 @@ test.describe('Candidatos da vaga (/vagas/:id/candidatos)', () => {
 test.describe('Restrições de papel e sair', () => {
   test('empresa percorre todas as telas sem chamar endpoints de candidato', async ({ page, api }) => {
     for (const [path, title] of [
+      ['/empresa/painel', 'Olá, Padaria Bom Dia'],
       ['/minhas-vagas', 'Padaria Bom Dia'],
       ['/minha-empresa', 'Dados da empresa'],
       ['/vagas/nova', 'Nova vaga'],
@@ -601,8 +724,8 @@ test.describe('Restrições de papel e sair', () => {
     // Candidate screens send the company back to its home.
     for (const path of ['/vagas', '/meu-perfil', '/comecar/metodo']) {
       await page.goto(path)
-      await expect(page).toHaveURL(/\/minhas-vagas$/)
-      await expect(page.getByTestId('company-title')).toHaveText('Padaria Bom Dia')
+      await expect(page).toHaveURL(/\/empresa\/painel$/)
+      await expect(page.getByTestId('panel-title')).toHaveText('Olá, Padaria Bom Dia')
     }
     expect(api.calls.filter(c => CANDIDATE_ONLY.test(c))).toEqual([])
     expect(api.calls.every(c => /^(GET|PUT) \/companies\/me|^GET \/jobs\/[^/]+(\/candidates)?$/.test(c))).toBe(true)
