@@ -16,8 +16,8 @@ const JOB_TYPE_LABELS: Record<Exclude<JobType, ''>, string> = {
 
 const STATUS_LABELS: Record<JobStatus, string> = {
   open: 'Aberta',
-  freeze: 'Congelada',
-  close: 'Fechada'
+  paused: 'Pausada',
+  closed: 'Encerrada'
 }
 
 /** Lowercase without accents, so "Híbrido", "HIBRIDO" and "hibrido" all match. */
@@ -56,9 +56,21 @@ export function jobTypeLabel(value: string | null | undefined): string {
   return t ? JOB_TYPE_LABELS[t as Exclude<JobType, ''>] : value.trim()
 }
 
+/** Legacy values ("freeze", "close") still sent by older rows/APIs. */
+const LEGACY_STATUS: Record<string, JobStatus> = { freeze: 'paused', close: 'closed' }
+
+/** Maps API values (legacy included) to the enum; empty means open; unknown stays null. */
+export function toJobStatus(value: string | null | undefined): JobStatus | null {
+  const v = (value ?? '').trim().toLowerCase()
+  if (!v) return 'open'
+  if (isJobStatus(v)) return v
+  return LEGACY_STATUS[v] ?? null
+}
+
 export function statusLabel(value: string | null | undefined): string {
   if (!value) return ''
-  return isJobStatus(value) ? STATUS_LABELS[value] : value
+  const s = toJobStatus(value)
+  return s ? STATUS_LABELS[s] : value
 }
 
 export function isJobStatus(value: string): value is JobStatus {
@@ -81,8 +93,8 @@ export const JOB_TYPE_OPTIONS: DropdownOption[] = [
 
 export const STATUS_OPTIONS: DropdownOption[] = [
   { value: 'open', label: 'Aberta', hint: 'Visível para candidatos e recebendo candidaturas' },
-  { value: 'freeze', label: 'Congelada', hint: 'Pausada: sai da busca, candidaturas mantidas' },
-  { value: 'close', label: 'Fechada', hint: 'Encerrada: não recebe mais candidaturas' }
+  { value: 'paused', label: 'Pausada', hint: 'Sai das buscas dos candidatos; as candidaturas recebidas ficam guardadas' },
+  { value: 'closed', label: 'Encerrada', hint: 'Não recebe mais candidaturas; pode ser reaberta depois' }
 ]
 
 const shortDate = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'America/Sao_Paulo' })

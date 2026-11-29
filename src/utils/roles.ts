@@ -13,7 +13,7 @@ export function roleFromToken(token: string | null | undefined): string | null {
 /** Default landing page after login for each role (unknown roles are candidates). */
 export function homePathFor(role: string | null | undefined): string {
   if (role === 'admin') return '/admin'
-  return role === 'company' ? '/minhas-vagas' : '/vagas'
+  return role === 'company' ? '/empresa/painel' : '/vagas'
 }
 
 /** Admin panel screens (CS-1053): only the admin role. */
@@ -25,6 +25,7 @@ export function isAdminPath(path: string): boolean {
 export function isCompanyOnlyPath(path: string): boolean {
   return (
     path === '/minhas-vagas' ||
+    path.startsWith('/empresa/') ||
     path === '/minha-empresa' ||
     path === '/vagas/nova' ||
     path.startsWith('/vagas/editar/') ||

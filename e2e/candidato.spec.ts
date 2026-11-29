@@ -699,6 +699,27 @@ test.describe('Candidatura', () => {
     expect(api.state.matchedJobs.find(j => j.id === JOB_IDS.contador)?.applied).toBe(false)
   })
 
+  test('vaga pausada e encerrada em que já se candidatou', async ({ page, api }, info) => {
+    await loginAs(page, 'candidate')
+    // GET /match/me keeps paused/closed jobs only when the candidate applied, at the end of the list
+    const [contador, auxiliar, ...rest] = api.state.matchedJobs
+    api.state.matchedJobs = [...rest, { ...contador, status: 'closed', percent: 92 }, { ...auxiliar, status: 'paused', applied: true }]
+    await page.goto('/vagas')
+    const closed = jobCard(page, 'Contador(a) consultor(a)')
+    await expect(closed.getByTestId('job-inactive')).toContainText('Vaga encerrada')
+    await expect(closed).toContainText('não recebe mais candidaturas')
+    await expect(closed.getByText('compatível com você')).toHaveCount(0)
+    await expect(closed.getByRole('button', { name: 'Desistir da candidatura' })).toHaveCount(0)
+    await expect(closed.getByText('Você se candidatou a esta vaga')).toBeVisible()
+    const paused = jobCard(page, 'Auxiliar administrativo')
+    await expect(paused.getByTestId('job-inactive')).toContainText('Vaga pausada')
+    await expect(paused.getByRole('button', { name: 'Desistir da candidatura' })).toBeVisible()
+    await expect(paused.getByRole('button', { name: 'Candidatar-me' })).toHaveCount(0)
+    await shot(page, info, 'b07-vagas-candidatura-encerrada', 'Vagas: candidatura em vaga encerrada e em vaga pausada', {
+      change: 'Tela nova: quem já se candidatou continua vendo a vaga, no fim da lista, com o aviso “Vaga encerrada” ou “Vaga pausada” em vez do botão de candidatura.'
+    })
+  })
+
   test('perfil incompleto não consegue se candidatar (422)', async ({ page, api }, info) => {
     await loginAs(page, 'candidate')
     api.state.profiles[CANDIDATE_ID] = { ...completeProfile, phone: '' }

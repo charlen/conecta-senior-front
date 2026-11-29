@@ -31,6 +31,7 @@ import CandidatosVagaPage from './pages/CandidatosVagaPage'
 import PrivacidadePage from './pages/PrivacidadePage'
 import TermosPage from './pages/TermosPage'
 import MinhaEmpresaPage from './pages/MinhaEmpresaPage'
+import EmpresaPainelPage from './pages/EmpresaPainelPage'
 import MelhorarCurriculoPage from './pages/MelhorarCurriculoPage'
 import AdminApp from './pages/admin/AdminApp'
 import { useFlow } from './hooks/useFlow'
@@ -128,6 +129,9 @@ function AppRoutes() {
   }
   if (path === '/melhorar-curriculo') {
     return <MelhorarCurriculoPage />
+  }
+  if (path === '/empresa/painel') {
+    return <EmpresaPainelPage />
   }
   if (path === '/minhas-vagas') {
     return <MinhasVagasPage />
