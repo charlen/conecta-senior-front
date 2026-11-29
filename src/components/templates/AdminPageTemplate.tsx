@@ -8,7 +8,7 @@ export const ADMIN_NAV: NavItem[] = [
   { href: '/admin/roteiros', label: 'Roteiros' },
   { href: '/admin/ia', label: 'IA e voz' },
   { href: '/admin/entrevistas', label: 'Entrevistas', soon: true },
-  { href: '/admin/metricas', label: 'Métricas', soon: true }
+  { href: '/admin/metricas', label: 'Métricas' }
 ]
 
 type AdminPageTemplateProps = {

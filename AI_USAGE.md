@@ -557,3 +557,9 @@ Comentários do usuário nos prints, repassados como tarefas com critérios: cam
 - `services/voiceApi.ts` (+ vitest), `VozPage` usando o serviço, aviso de login com volta para a voz (`afterLoginPath`), `keepPageOnSessionExpiry` em `utils/session.ts`
 - O nome do arquivo segue o formato (`fala.webm`, ou `fala.mp4` no Safari) para o backend reconhecer o áudio pela extensão também
 - E2E: mock `/voice/transcribe` e `/voice/talk` em `fixtures/mockApi.ts`; casos de voz reescritos e novos; prints novos 39b (sem sessão) e 39c (transcrição); nenhum print existente mudou
+
+## 2026-11-29 Métricas do painel admin (Claude Code, agente em paralelo)
+
+**O que foi pedido:** página `/admin/metricas` com a força do perfil antes e depois da entrevista (CS-1057), o funil da entrevista por pergunta (CS-1058) e a aceitação das sugestões por tipo (CS-985), com gráficos simples e acessíveis e linguagem simples.
+**O que foi entregue:** `AdminMetricasPage`, `MetricsCharts` (barras + tabela para leitor de tela), `adminMetricsApi` com mapeadores tolerantes; menu sem "em breve" em Métricas; vitest e e2e com prints a60–a62. Backend na branch `feat/metricas-admin` do conecta-senior-backend.
+
