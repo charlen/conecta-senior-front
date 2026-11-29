@@ -104,7 +104,18 @@ export function CandidateMatchCard({ candidate: c, jobTitle, position, jobId }: 
 
       <section className="space-y-2 border-t border-slate-100 pt-4">
         <h3 className="text-sm font-bold uppercase tracking-wide text-slate-600">Entrar em contato</h3>
-        {mail || tel || whats ? (
+        {!c.contact_released ? (
+          <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3" data-testid="contact-protected">
+            <p className="text-base font-semibold text-slate-900">Contato liberado após candidatura ou aceite</p>
+            <p className="text-sm text-slate-700">
+              {c.interest_status === 'pending'
+                ? 'Você já demonstrou interesse. O contato aparece quando a pessoa aceitar.'
+                : c.interest_status === 'declined'
+                  ? 'A pessoa preferiu não seguir agora.'
+                  : 'Abra o perfil completo e use “Demonstrar interesse”: se a pessoa aceitar, e-mail, telefone e foto aparecem aqui.'}
+            </p>
+          </div>
+        ) : mail || tel || whats ? (
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             {whats && (
               <a href={whats} target="_blank" rel="noopener noreferrer" className={`${linkBase} bg-[#15803d] text-white hover:brightness-95`}

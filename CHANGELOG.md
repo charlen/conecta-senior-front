@@ -17,6 +17,7 @@
 - Entrevista: o áudio de cada pergunta vem de `GET /interview/sessions/:id/turn/audio` (cache persistente no backend); backend sem a rota → `POST /voice/synthesize` como antes
 - Limites de `GET /interview/limits` (público): tempo máximo da gravação (para sozinha; aviso quando faltam 30 e 10 segundos), `audio_seconds` enviado com a resposta por voz, 429 `daily_limit` com caminho para preencher digitando, fim antecipado (`ended_by`) explicado na tela de preparar sugestões; gravação sem som pede para gravar de novo
 - Termo de voz `2026-11-v2`: diz que a gravação não é guardada, o tempo por resposta, por quanto tempo o texto fica e onde apagar. `/privacidade` mostra o prazo configurado e o direito de apagar as respostas
+- Candidatos da vaga (CS-1077): quem só foi sugerido (sem candidatura nem aceite do interesse) aparece com "Contato liberado após candidatura ou aceite", sem e-mail, telefone ou foto (`contact_released`/`interest_status` da API); no celular o menu da empresa cabe em uma linha (5 itens, "Nova")
 
 ### Added (CS-1075, CS-1070, CS-1076: ajuda, minhas candidaturas e vagas sugeridas após salvar o perfil)
 - `/ajuda` pública (com ou sem login): perguntas frequentes em linguagem simples para candidatos e empresas (cadastro, como a IA ajuda e que não inventa nada, entrevista por voz, candidatura, privacidade, como apagar dados) e contato por e-mail. O e-mail vem de `VITE_CONTACT_EMAIL` (build arg no Dockerfile); sem ele, usa o da Política de Privacidade. Sem telefone

@@ -327,6 +327,8 @@ export const jobCandidates: Record<string, JobCandidate[]> = {
       photo_url: '',
       percent: 41,
       score: 0.41,
+      contact_released: true,
+      interest_status: '',
       applied: true,
       applied_at: day(-1)
     },
@@ -346,6 +348,8 @@ export const jobCandidates: Record<string, JobCandidate[]> = {
       photo_url: '',
       percent: 88,
       score: 0.88,
+      contact_released: true,
+      interest_status: '',
       applied: true,
       applied_at: day(-2)
     },
@@ -360,11 +364,14 @@ export const jobCandidates: Record<string, JobCandidate[]> = {
       experiences: [
         { role: 'Cozinheira', company: 'Restaurante Sabor Caseiro', start: '2001', end: '2020', current: false, period: '2001 – 2020' }
       ],
-      email: 'helena.rocha@example.com',
-      phone: '(11) 99876-1234',
+      // Sugerida, sem candidatura nem aceite: o backend não manda contato (CS-1077)
+      email: '',
+      phone: '',
       photo_url: '',
       percent: 73,
       score: 0.73,
+      contact_released: false,
+      interest_status: '',
       applied: false
     }
   ]
