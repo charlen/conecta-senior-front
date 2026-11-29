@@ -8,7 +8,7 @@
  *   POST    /interview/sessions/:id/answer { text, source } -> SessionState
  *   POST    /interview/sessions/:id/skip   -> SessionState | 409 required
  *   POST    /interview/sessions/:id/finish -> { session, suggestions_created, review_path, suggestions }
- *   POST    /voice/synthesize { text }     -> audio bytes
+ *   POST    /voice/synthesize { text, voice_profile_id?, speech_rate? } -> audio bytes (CS-1069)
  *
  * The script has 3 questions in 3 blocks. The first answer to the first question is judged
  * "insufficient" once, so the next turn is a follow-up (aprofundamento).
@@ -41,6 +41,8 @@ export type InterviewMockState = {
   skipped: string[]
   /** Texts sent to /voice/synthesize */
   spoken: string[]
+  /** Full bodies sent to /voice/synthesize (voice profile and speed of the persona, CS-1069) */
+  synthesized: Record<string, unknown>[]
   starts: number
 }
 
@@ -48,13 +50,14 @@ const err = (status: number, error: string, message?: string): MockReply => ({ s
 const candidateOnly = (req: MockRequest): MockReply | undefined =>
   !req.user ? err(401, 'missing token') : req.role !== 'candidate' ? err(403, 'Disponível apenas para candidatos.') : undefined
 
-export function useInterview(api: MockApi, opts: { consent?: boolean } = {}): InterviewMockState {
+export function useInterview(api: MockApi, opts: { consent?: boolean; voice?: string; speechRate?: number } = {}): InterviewMockState {
   const iv: InterviewMockState = {
     consent: opts.consent ? { accepted: true, term_version: '2026-11-v1', accepted_at: FIXED_NOW.toISOString() } : { accepted: false, term_version: '2026-11-v1', accepted_at: null },
     session: null,
     answers: [],
     skipped: [],
     spoken: [],
+    synthesized: [],
     starts: 0
   }
 
@@ -66,7 +69,7 @@ export function useInterview(api: MockApi, opts: { consent?: boolean } = {}): In
       id: s.id,
       status: s.status,
       script_version: 1,
-      persona: { agent_name: 'Lia', greeting: 'Olá! Eu sou a Lia.', closing: 'Obrigada!', tone: 'acolhedor', voice: '', speech_rate: 1 },
+      persona: { agent_name: 'Lia', greeting: 'Olá! Eu sou a Lia.', closing: 'Obrigada!', tone: 'acolhedor', voice: opts.voice ?? '', speech_rate: opts.speechRate ?? 1 },
       turn: done
         ? null
         : {
@@ -155,6 +158,7 @@ export function useInterview(api: MockApi, opts: { consent?: boolean } = {}): In
     const denied = candidateOnly(req)
     if (denied) return denied
     iv.spoken.push(String((req.body as { text?: string } | null)?.text ?? ''))
+    iv.synthesized.push((req.body ?? {}) as Record<string, unknown>)
     return { body: 'RIFF-e2e', headers: { 'content-type': 'audio/wav' } }
   })
   return iv

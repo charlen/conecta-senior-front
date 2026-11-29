@@ -6,6 +6,8 @@ import { useState, type ReactNode } from 'react'
 import type { Persona, ScriptBlock, ScriptQuestion } from '../../types/interviewScript'
 import { PROFILE_SECTIONS } from '../../types/interviewScript'
 import { MAX_FOLLOWUPS, linesToList, listToLines } from '../../utils/scriptEditor'
+import { SpeechRateInput } from '../molecules/SpeechRateInput'
+import type { VoiceProfile } from '../../services/adminApi'
 
 /** DOM id of the input for an error path (the summary focuses it). */
 export const fieldId = (path: string) => `campo-${path.replace(/[^a-zA-Z0-9]+/g, '-').replace(/-+$/, '')}`
@@ -137,7 +139,37 @@ function MoveRemove({ what, index, count, onMove, onRemove, readOnly }: MoveProp
   )
 }
 
-export function PersonaFields({ persona, onChange, errors }: { persona: Persona; onChange: (p: Persona) => void; errors: Errors }) {
+/**
+ * `persona.voice` is the id of a voice profile ("" = the voice active in IA e voz).
+ * `profiles` null = still loading or failed (`profilesError`): the current value stays selectable.
+ */
+function VoiceSelect({ value, onChange, errors, profiles, profilesError }: { value: string; onChange: (v: string) => void; errors: Errors; profiles: VoiceProfile[] | null; profilesError?: string }) {
+  const active = profiles?.find(p => p.active)
+  const known = !value || profiles?.some(p => p.id === value)
+  const hint = profilesError
+    ? `Não foi possível carregar as vozes (${profilesError}).`
+    : 'Cadastre e ouça as vozes em IA e voz. "Voz ativa do sistema" acompanha a voz marcada como em uso lá.'
+  return (
+    <Field path="persona.voice" label="Voz da entrevistadora" hint={hint} errors={errors}>
+      {p => (
+        <select {...p} value={value} onChange={e => onChange(e.target.value)}>
+          <option value="">{active ? `Voz ativa do sistema (hoje: ${active.name})` : 'Voz ativa do sistema'}</option>
+          {profiles?.map(v => (
+            <option key={v.id} value={v.id}>
+              {v.name}
+              {v.active ? ' (em uso no sistema)' : ''}
+            </option>
+          ))}
+          {!known && <option value={value}>{profiles ? `Voz removida ou desconhecida (${value})` : `Voz ${value}`}</option>}
+        </select>
+      )}
+    </Field>
+  )
+}
+
+type PersonaFieldsProps = { persona: Persona; onChange: (p: Persona) => void; errors: Errors; voiceProfiles?: VoiceProfile[] | null; voiceProfilesError?: string; readOnly?: boolean }
+
+export function PersonaFields({ persona, onChange, errors, voiceProfiles = null, voiceProfilesError, readOnly }: PersonaFieldsProps) {
   const set = <K extends keyof Persona>(key: K) => (v: Persona[K]) => onChange({ ...persona, [key]: v })
   return (
     <div className="grid gap-4 md:grid-cols-2">
@@ -149,8 +181,10 @@ export function PersonaFields({ persona, onChange, errors }: { persona: Persona;
       <div className="md:col-span-2">
         <TextField path="persona.closing" label="Despedida (última fala)" rows={2} errors={errors} value={persona.closing} onChange={set('closing')} />
       </div>
-      <TextField path="persona.voice" label="Voz" hint="Nome da voz no serviço de fala. Vazio usa a voz padrão." errors={errors} value={persona.voice} onChange={set('voice')} />
-      <NumberField path="persona.speech_rate" label="Velocidade da fala" hint="1 é normal; 0,9 é um pouco mais devagar; 0 usa a padrão." errors={errors} value={persona.speech_rate} onChange={set('speech_rate')} min={0} max={2} step={0.1} />
+      <VoiceSelect value={persona.voice} onChange={set('voice')} errors={errors} profiles={voiceProfiles} profilesError={voiceProfilesError} />
+      <Field path="persona.speech_rate" label="Velocidade da fala" hint="Para pessoas 60+, um pouco mais devagar (0,9×) costuma ajudar." errors={errors}>
+        {p => <SpeechRateInput id={p.id} aria-invalid={p['aria-invalid']} aria-describedby={p['aria-describedby']} value={persona.speech_rate} onChange={set('speech_rate')} disabled={readOnly} />}
+      </Field>
     </div>
   )
 }

@@ -18,7 +18,7 @@ import { OnboardingTemplate } from '../components/templates/OnboardingTemplate'
 import { useAuth } from '../contexts/AuthContext'
 import { MENSAGENS_MICROFONE, useGravador } from '../hooks/useGravador'
 import { INTERVIEW_SUGGESTIONS_KEY, InterviewError, VOICE_TERM_VERSION, interviewApi } from '../services/interviewApi'
-import { VoiceError, voiceApi } from '../services/voiceApi'
+import { VoiceError, voiceApi, type SynthesizeVoice } from '../services/voiceApi'
 import type { AnswerSource, InterviewSession } from '../types/interview'
 import { loginPathFor } from '../utils/session'
 
@@ -54,6 +54,8 @@ export default function EntrevistaPage() {
   const [audioFalhou, setAudioFalhou] = useState(false)
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const audioCache = useRef(new Map<string, string>())
+  /** Voice profile and speed of the script's persona, sent with every /voice/synthesize (CS-1069). */
+  const vozRef = useRef<SynthesizeVoice>({})
 
   const gravador = useGravador()
   const tituloRef = useRef<HTMLHeadingElement>(null)
@@ -77,7 +79,7 @@ export default function EntrevistaPage() {
       let url = audioCache.current.get(texto)
       try {
         if (!url) {
-          url = URL.createObjectURL(await voiceApi.synthesize(texto))
+          url = URL.createObjectURL(await voiceApi.synthesize(texto, vozRef.current))
           audioCache.current.set(texto, url)
         }
       } catch (e) {
@@ -190,6 +192,11 @@ export default function EntrevistaPage() {
       .catch(e => tratarErro(e, true))
     // Runs once on open.
   }, [])
+
+  // Declared before the effect that speaks, so the first turn already uses the persona's voice.
+  useEffect(() => {
+    vozRef.current = { voice: sessao?.persona.voice, speech_rate: sessao?.persona.speech_rate }
+  }, [sessao?.persona.voice, sessao?.persona.speech_rate])
 
   // Speak each new turn once (the "Ouvir de novo" button replays it).
   const turno = fase === 'entrevista' ? sessao?.turn ?? null : null

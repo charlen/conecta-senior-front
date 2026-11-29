@@ -9,6 +9,17 @@
  *   DELETE /admin/interview/scripts/:id          -> only drafts
  *   GET    /admin/ai/status                      -> llm.StatusView (JWT of an admin)
  *
+ * Interviewer voice (CS-1069; contract CS-1067, backend CS-1068):
+ *   GET    /admin/voice/profiles                 -> { items: VoiceProfile[], active_source: 'db' | 'env_ref' | 'instruct' }
+ *   POST   /admin/voice/profiles                 multipart name, ref_text, audio, activate -> VoiceProfile
+ *   PUT    /admin/voice/profiles/:id             { name?, ref_text? } -> VoiceProfile
+ *   POST   /admin/voice/profiles/:id/activate    -> VoiceProfile
+ *   POST   /admin/voice/profiles/deactivate      -> 204 (back to the server default voice)
+ *   DELETE /admin/voice/profiles/:id             -> 204
+ *   GET    /admin/voice/profiles/:id/audio       -> reference WAV
+ *   POST   /admin/voice/preview                  { text, profile_id?, speech_rate? } -> audio
+ *   POST   /admin/voice/transcribe               multipart audio -> { text }
+ *
  * Errors follow `{ error, message, details? }`. The `to*` mappers fill defaults so the
  * screens never branch on undefined (the backend is built in parallel).
  */
@@ -33,7 +44,12 @@ const FALLBACK: Record<string, string> = {
   not_draft: 'Este roteiro já foi publicado e não pode mais ser alterado. Crie um rascunho a partir dele.',
   invalid_script: 'O roteiro tem campos para corrigir. Veja os avisos abaixo.',
   forbidden: 'Sua conta não tem acesso ao painel administrativo.',
-  ai_unavailable: 'A IA não está configurada nesta instância da API.'
+  ai_unavailable: 'A IA não está configurada nesta instância da API.',
+  invalid_audio_duration: 'O áudio precisa ter entre 3 e 30 segundos. O ideal é de 5 a 20 segundos.',
+  invalid_audio: 'Não conseguimos ler este áudio. Use um arquivo WAV, MP3, M4A, OGG ou WebM, ou grave de novo.',
+  audio_too_large: 'O arquivo passa de 10 MB. Use um trecho menor, de 5 a 20 segundos.',
+  voice_unavailable: 'O serviço de voz não respondeu. Tente de novo em alguns instantes.',
+  not_found: 'Esta voz não existe mais. Atualize a página.'
 }
 
 /** `blocks.0.questions.1.text` and `blocks[0].questions[1].text` -> the bracket form. */
@@ -63,19 +79,33 @@ function headers(json = false): Record<string, string> {
   return json ? { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } : { Authorization: `Bearer ${token}` }
 }
 
-async function request<T>(method: string, path: string, map: (raw: unknown) => T, fallback: string, body?: unknown): Promise<T> {
+/** Sends the call; JSON bodies get the JSON header, FormData lets the browser set the boundary. */
+async function send(method: string, path: string, fallback: string, body?: unknown): Promise<Response> {
+  const form = body instanceof FormData
   let res: Response
   try {
     res = await fetch(`${API_URL}${path}`, {
       method,
-      headers: headers(body !== undefined),
-      ...(body !== undefined ? { body: JSON.stringify(body) } : {})
+      headers: headers(body !== undefined && !form),
+      ...(body !== undefined ? { body: form ? body : JSON.stringify(body) } : {})
     })
   } catch (e) {
     if (e instanceof AdminApiError) throw e
     throw new AdminApiError('Não foi possível falar com o servidor. Verifique a conexão e tente de novo.', 0, 'network')
   }
-  if (!res.ok) throw await errorFrom(res, fallback)
+  if (!res.ok) {
+    if (res.status === 413) throw new AdminApiError(FALLBACK.audio_too_large, 413, 'audio_too_large')
+    if (res.status >= 502 && res.status <= 504) {
+      const e = await errorFrom(res, FALLBACK.voice_unavailable)
+      throw e.code ? e : new AdminApiError(FALLBACK.voice_unavailable, res.status, 'voice_unavailable')
+    }
+    throw await errorFrom(res, fallback)
+  }
+  return res
+}
+
+async function request<T>(method: string, path: string, map: (raw: unknown) => T, fallback: string, body?: unknown): Promise<T> {
+  const res = await send(method, path, fallback, body)
   if (res.status === 204) return map(null)
   return map(await res.json().catch(() => null))
 }
@@ -235,4 +265,97 @@ export function toAiStatus(raw: unknown): AiStatus {
 
 export function getAiStatus(): Promise<AiStatus> {
   return request('GET', '/admin/ai/status', toAiStatus, 'Não foi possível ler o estado da IA.')
+}
+
+/** Interviewer voice profile (never carries the audio bytes). `id` keeps the JSON type the API sent. */
+export type VoiceProfile = {
+  id: string
+  /** The id exactly as the API sent it (number or string), echoed back in `profile_id`. */
+  rawId: string | number
+  name: string
+  ref_text: string
+  audio_mime: string
+  duration_ms: number
+  active: boolean
+  created_by: string
+  created_at: string
+  updated_at: string
+}
+export type VoiceSource = 'db' | 'env_ref' | 'instruct'
+export type VoiceProfiles = { items: VoiceProfile[]; active_source: VoiceSource }
+
+export function toVoiceProfile(raw: unknown): VoiceProfile {
+  const r = (raw ?? {}) as Record<string, unknown>
+  const rawId = typeof r.id === 'number' ? r.id : str(r.id)
+  return {
+    id: String(rawId),
+    rawId,
+    name: str(r.name),
+    ref_text: str(r.ref_text),
+    audio_mime: str(r.audio_mime),
+    duration_ms: num(r.duration_ms, 0),
+    active: r.active === true,
+    created_by: str(r.created_by),
+    created_at: str(r.created_at),
+    updated_at: str(r.updated_at)
+  }
+}
+
+export function toVoiceProfiles(raw: unknown): VoiceProfiles {
+  const r = (raw ?? {}) as Record<string, unknown>
+  const items = (Array.isArray(r.items) ? r.items : []).map(toVoiceProfile)
+  const source = str(r.active_source) as VoiceSource
+  return {
+    items,
+    active_source: source === 'db' || source === 'env_ref' || source === 'instruct' ? source : items.some(p => p.active) ? 'db' : 'instruct'
+  }
+}
+
+export function listVoiceProfiles(): Promise<VoiceProfiles> {
+  return request('GET', '/admin/voice/profiles', toVoiceProfiles, 'Não foi possível carregar as vozes.')
+}
+
+export function createVoiceProfile(data: { name: string; ref_text: string; audio: Blob; fileName: string; activate: boolean }): Promise<VoiceProfile> {
+  const form = new FormData()
+  form.append('name', data.name)
+  form.append('ref_text', data.ref_text)
+  form.append('audio', data.audio, data.fileName)
+  form.append('activate', data.activate ? 'true' : 'false')
+  return request('POST', '/admin/voice/profiles', toVoiceProfile, 'Não foi possível salvar a voz.', form)
+}
+
+export function updateVoiceProfile(id: string, data: { name?: string; ref_text?: string }): Promise<VoiceProfile> {
+  return request('PUT', `/admin/voice/profiles/${encodeURIComponent(id)}`, toVoiceProfile, 'Não foi possível salvar a voz.', data)
+}
+
+export function activateVoiceProfile(id: string): Promise<VoiceProfile> {
+  return request('POST', `/admin/voice/profiles/${encodeURIComponent(id)}/activate`, toVoiceProfile, 'Não foi possível ativar a voz.')
+}
+
+export function deactivateVoiceProfiles(): Promise<void> {
+  return request('POST', '/admin/voice/profiles/deactivate', () => undefined, 'Não foi possível voltar para a voz padrão.')
+}
+
+export function deleteVoiceProfile(id: string): Promise<void> {
+  return request('DELETE', `/admin/voice/profiles/${encodeURIComponent(id)}`, () => undefined, 'Não foi possível excluir a voz.')
+}
+
+/** The reference recording, to listen to in the panel. */
+export async function getVoiceProfileAudio(id: string): Promise<Blob> {
+  return (await send('GET', `/admin/voice/profiles/${encodeURIComponent(id)}/audio`, 'Não foi possível tocar o áudio de referência.')).blob()
+}
+
+/** Speaks `text` with a profile (even if inactive) or, without one, with the voice in use. */
+export async function previewVoice(data: { text: string; profile?: VoiceProfile; speech_rate?: number }): Promise<Blob> {
+  const body: Record<string, unknown> = { text: data.text }
+  if (data.profile) body.profile_id = data.profile.rawId
+  if (data.speech_rate && data.speech_rate !== 1) body.speech_rate = data.speech_rate
+  return (await send('POST', '/admin/voice/preview', 'Não foi possível gerar o teste de voz.', body)).blob()
+}
+
+/** Whisper transcription of the reference audio, to pre-fill `ref_text` (the admin must check it). */
+export function transcribeVoiceReference(audio: Blob, fileName: string): Promise<{ text: string }> {
+  const form = new FormData()
+  form.append('audio', audio, fileName)
+  return request('POST', '/admin/voice/transcribe', raw => ({ text: str((raw as { text?: unknown } | null)?.text).trim() }), 'Não foi possível transcrever o áudio.', form)
 }

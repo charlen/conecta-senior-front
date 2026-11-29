@@ -4,6 +4,7 @@ import { Alerta } from '../../components/molecules/Alerta'
 import { Button } from '../../components/atoms/Button'
 import { Spinner } from '../../components/atoms/Spinner'
 import { getAiStatus, type AiStatus } from '../../services/adminApi'
+import { VoiceProfilesPanel } from '../../components/organisms/VoiceProfilesPanel'
 import { formatDateTime } from '../../utils/adminFormat'
 
 const STATE: Record<string, { label: string; text: string; className: string }> = {
@@ -12,7 +13,7 @@ const STATE: Record<string, { label: string; text: string; className: string }> 
   DUAL: { label: 'Em teste', text: 'O principal voltou e está sendo comparado com o reserva antes de assumir sozinho.', className: 'bg-amber-100 text-amber-900 border-amber-300' }
 }
 
-/** /admin/ia: GET /admin/ai/status with the admin JWT (CS-1053). */
+/** /admin/ia: GET /admin/ai/status with the admin JWT (CS-1053) and the interviewer voice (CS-1069). */
 export default function AdminIaVozPage() {
   const [status, setStatus] = useState<AiStatus | null>(null)
   const [error, setError] = useState('')
@@ -37,7 +38,7 @@ export default function AdminIaVozPage() {
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
           <h1 className="text-3xl font-bold text-slate-900">IA e voz</h1>
-          <p className="mt-2 text-lg text-slate-600">Estado do modelo de IA usado nas sugestões de currículo e na entrevista.</p>
+          <p className="mt-2 text-lg text-slate-600">Estado do modelo de IA usado nas sugestões de currículo e na entrevista, e a voz da entrevistadora.</p>
         </div>
         <Button size="md" variant="secondary" disabled={loading} onClick={load}>
           Atualizar
@@ -118,6 +119,8 @@ export default function AdminIaVozPage() {
           </section>
         </>
       )}
+
+      <VoiceProfilesPanel />
     </AdminPageTemplate>
   )
 }

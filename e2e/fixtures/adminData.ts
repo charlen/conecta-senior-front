@@ -10,6 +10,7 @@
  *   POST   /admin/interview/scripts/:id/publish  -> Script (previous published becomes archived)
  *   DELETE /admin/interview/scripts/:id          -> 204 (drafts only)
  *   GET    /admin/ai/status                      -> llm.StatusView
+ *   /admin/voice/* (interviewer voice, CS-1069; contract CS-1067): see `useVoiceProfiles` below.
  * Every route answers 403 { error: 'forbidden' } to non-admin tokens (RequireAdmin).
  *
  * HOW TO EXTEND
@@ -257,5 +258,142 @@ export function useAdminPanel(api: MockApi, opts: { scripts?: InterviewScript[];
     return { status: 204 }
   })
   api.on('GET /admin/ai/status', req => needAdmin(req) ?? { body: admin.aiStatus })
-  return admin
+  const voice = useVoiceProfiles(api)
+  return Object.assign(admin, { voice })
+}
+
+/** Reference voices of the "Voz da entrevistadora" area (the backend is CS-1068). */
+export type MockVoiceProfile = {
+  id: number
+  name: string
+  ref_text: string
+  audio_mime: string
+  duration_ms: number
+  active: boolean
+  created_by: string
+  created_at: string
+  updated_at: string
+}
+
+export function seedVoiceProfiles(): MockVoiceProfile[] {
+  return [
+    {
+      id: 1,
+      name: 'Lia calma',
+      ref_text: 'Olá! Eu sou a Lia. Hoje vamos conversar com calma sobre a sua experiência de trabalho.',
+      audio_mime: 'audio/wav',
+      duration_ms: 8400,
+      active: true,
+      created_by: 'admin@conectasenior.example.com',
+      created_at: at(3, 10),
+      updated_at: at(3, 10)
+    },
+    {
+      id: 2,
+      name: 'Lia animada',
+      ref_text: 'Que bom ter você aqui! Vamos montar juntos um currículo que mostre tudo o que você sabe fazer.',
+      audio_mime: 'audio/wav',
+      duration_ms: 6200,
+      active: false,
+      created_by: 'admin@conectasenior.example.com',
+      created_at: at(2, 15),
+      updated_at: at(2, 15)
+    }
+  ]
+}
+
+/** Fields and files of a multipart body (text decoded as UTF-8). */
+export function multipart(req: MockRequest): { fields: Record<string, string>; files: Record<string, { filename: string; type: string; size: number }> } {
+  const raw = req.request.postDataBuffer()?.toString('latin1') ?? ''
+  const fields: Record<string, string> = {}
+  const files: Record<string, { filename: string; type: string; size: number }> = {}
+  const re = /name="([^"]+)"(?:; filename="([^"]*)")?\r\n(?:Content-Type: ([^\r]*)\r\n)?\r\n([\s\S]*?)\r\n--/g
+  for (const m of raw.matchAll(re)) {
+    if (m[2] !== undefined) files[m[1]] = { filename: m[2], type: m[3] ?? '', size: m[4].length }
+    else fields[m[1]] = Buffer.from(m[4], 'latin1').toString('utf8')
+  }
+  return { fields, files }
+}
+
+export const TRANSCRIBED_REFERENCE = 'Bom dia! Eu sou a Lia e vou te ajudar a contar a sua história de trabalho.'
+
+/**
+ * Handlers of /admin/voice/*. State: `voice.profiles`, `voice.source` (what the server falls
+ * back to when no profile is active: 'env_ref' or 'instruct'), `voice.created` (multipart of
+ * each POST /admin/voice/profiles) and `voice.previews` (JSON bodies of /admin/voice/preview).
+ * The audio routes answer a tiny fake WAV.
+ */
+export function useVoiceProfiles(api: MockApi, opts: { profiles?: MockVoiceProfile[]; fallback?: 'env_ref' | 'instruct' } = {}) {
+  const voice = {
+    profiles: opts.profiles ?? seedVoiceProfiles(),
+    fallback: opts.fallback ?? ('instruct' as 'env_ref' | 'instruct'),
+    created: [] as ReturnType<typeof multipart>[],
+    previews: [] as Record<string, unknown>[]
+  }
+  let nextId = Math.max(0, ...voice.profiles.map(p => p.id)) + 1
+  const find = (id: string) => voice.profiles.find(p => String(p.id) === id)
+  const wav: MockReply = { body: 'RIFF-e2e', headers: { 'content-type': 'audio/wav' } }
+  const activate = (p: MockVoiceProfile) => voice.profiles.forEach(o => (o.active = o === p))
+
+  api.on('GET /admin/voice/profiles', req => needAdmin(req) ?? { body: { items: voice.profiles, active_source: voice.profiles.some(p => p.active) ? 'db' : voice.fallback } })
+  api.on('POST /admin/voice/profiles', req => {
+    const denied = needAdmin(req)
+    if (denied) return denied
+    const form = multipart(req)
+    voice.created.push(form)
+    if (!form.files.audio) return err(400, 'invalid_audio', { message: 'Envie o arquivo de áudio.' })
+    const p: MockVoiceProfile = {
+      id: nextId++,
+      name: form.fields.name ?? '',
+      ref_text: form.fields.ref_text ?? '',
+      audio_mime: 'audio/wav',
+      duration_ms: 9100,
+      active: false,
+      created_by: adminUser.email,
+      created_at: FIXED_NOW.toISOString(),
+      updated_at: FIXED_NOW.toISOString()
+    }
+    voice.profiles.push(p)
+    if (form.fields.activate === 'true') activate(p)
+    return { status: 201, body: p }
+  })
+  api.on('PUT /admin/voice/profiles/:id', req => {
+    const denied = needAdmin(req)
+    if (denied) return denied
+    const p = find(req.params.id)
+    if (!p) return err(404, 'not_found')
+    const body = (req.body ?? {}) as { name?: string; ref_text?: string }
+    Object.assign(p, body.name !== undefined ? { name: body.name } : {}, body.ref_text !== undefined ? { ref_text: body.ref_text } : {}, { updated_at: new Date(FIXED_NOW.getTime() + 60_000).toISOString() })
+    return { body: p }
+  })
+  api.on('POST /admin/voice/profiles/deactivate', req => {
+    const denied = needAdmin(req)
+    if (denied) return denied
+    voice.profiles.forEach(p => (p.active = false))
+    return { status: 204 }
+  })
+  api.on('POST /admin/voice/profiles/:id/activate', req => {
+    const denied = needAdmin(req)
+    if (denied) return denied
+    const p = find(req.params.id)
+    if (!p) return err(404, 'not_found')
+    activate(p)
+    return { body: p }
+  })
+  api.on('DELETE /admin/voice/profiles/:id', req => {
+    const denied = needAdmin(req)
+    if (denied) return denied
+    if (!find(req.params.id)) return err(404, 'not_found')
+    voice.profiles = voice.profiles.filter(p => String(p.id) !== req.params.id)
+    return { status: 204 }
+  })
+  api.on('GET /admin/voice/profiles/:id/audio', req => needAdmin(req) ?? (find(req.params.id) ? wav : err(404, 'not_found')))
+  api.on('POST /admin/voice/preview', req => {
+    const denied = needAdmin(req)
+    if (denied) return denied
+    voice.previews.push((req.body ?? {}) as Record<string, unknown>)
+    return wav
+  })
+  api.on('POST /admin/voice/transcribe', req => needAdmin(req) ?? (multipart(req).files.audio ? { body: { text: TRANSCRIBED_REFERENCE } } : err(400, 'invalid_audio')))
+  return voice
 }

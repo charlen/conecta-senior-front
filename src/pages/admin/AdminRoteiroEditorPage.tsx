@@ -7,7 +7,7 @@ import { Spinner } from '../../components/atoms/Spinner'
 import { ScriptStatusBadge } from '../../components/molecules/ScriptStatusBadge'
 import { BlockCard, PersonaFields, TextField, fieldId } from '../../components/organisms/ScriptEditorFields'
 import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard'
-import { AdminApiError, createDraft, deleteDraft, getScript, publishScript, saveDraft } from '../../services/adminApi'
+import { AdminApiError, createDraft, deleteDraft, getScript, listVoiceProfiles, publishScript, saveDraft, type VoiceProfile } from '../../services/adminApi'
 import type { InterviewScript, Persona, ScriptBlock, ScriptIssue, ScriptQuestion } from '../../types/interviewScript'
 import { countQuestions, issuesByPath, move, newBlock, newQuestion, pathLabel, spokenPreview, validateScript } from '../../utils/scriptEditor'
 import { formatDateTime, formatTime } from '../../utils/adminFormat'
@@ -50,6 +50,8 @@ export default function AdminRoteiroEditorPage({ id }: { id: number }) {
   const [confirmPublish, setConfirmPublish] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [removal, setRemoval] = useState<Removal | null>(null)
+  const [voices, setVoices] = useState<VoiceProfile[] | null>(null)
+  const [voicesError, setVoicesError] = useState('')
   const summaryRef = useRef<HTMLDivElement>(null)
   /** Field to focus once the next render is on screen (new block/question). */
   const focusNext = useRef<string | null>(null)
@@ -77,6 +79,12 @@ export default function AdminRoteiroEditorPage({ id }: { id: number }) {
       })
       .catch(e => setLoadError(e instanceof AdminApiError && e.status === 404 ? 'Este roteiro não existe ou foi excluído.' : e.message))
   }, [id])
+  // Voice profiles for the "Voz da entrevistadora" select (CS-1069); the editor works without them.
+  useEffect(() => {
+    listVoiceProfiles()
+      .then(v => setVoices(v.items))
+      .catch(e => setVoicesError((e as Error).message))
+  }, [])
 
   const issues = useMemo(() => {
     const client = draft && checking ? validateScript(plain(draft), checking === 'publish') : []
@@ -317,7 +325,7 @@ export default function AdminRoteiroEditorPage({ id }: { id: number }) {
             <fieldset disabled={readOnly} className="mt-4 flex min-w-0 flex-col gap-4">
               <legend className="sr-only">Nome do roteiro e entrevistadora</legend>
               <TextField path="name" label="Nome do roteiro" hint="Só aparece no painel." errors={errors} value={draft.name} onChange={v => update(d => ({ ...d, name: v }))} />
-              <PersonaFields persona={draft.persona} errors={errors} onChange={p => update(d => ({ ...d, persona: p }))} />
+              <PersonaFields persona={draft.persona} errors={errors} voiceProfiles={voices} voiceProfilesError={voicesError} readOnly={readOnly} onChange={p => update(d => ({ ...d, persona: p }))} />
             </fieldset>
           </section>
 

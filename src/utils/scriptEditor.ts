@@ -66,7 +66,7 @@ export function validateScript(script: Pick<InterviewScript, 'name' | 'persona' 
   if (!script.name.trim()) out.push({ path: 'name', message: 'Dê um nome ao roteiro.' })
   if (forPublish && !script.persona.agent_name.trim()) out.push({ path: 'persona.agent_name', message: 'Para publicar, informe o nome da entrevistadora.' })
   const rate = script.persona.speech_rate
-  if (!(rate === 0 || (rate >= 0.5 && rate <= 2))) out.push({ path: 'persona.speech_rate', message: 'Use uma velocidade entre 0,5 e 2 (ou 0 para a padrão).' })
+  if (!(rate === 0 || (rate >= 0.5 && rate <= 2))) out.push({ path: 'persona.speech_rate', message: 'Use uma velocidade entre 0,5× e 2×.' })
 
   const blockIds = new Set<string>()
   const questionIds = new Set<string>()
@@ -109,7 +109,7 @@ const FIELD_LABELS: Record<string, string> = {
   greeting: 'Saudação',
   closing: 'Despedida',
   tone: 'Tom',
-  voice: 'Voz',
+  voice: 'Voz da entrevistadora',
   speech_rate: 'Velocidade da fala',
   id: 'Identificador',
   title: 'Título',
