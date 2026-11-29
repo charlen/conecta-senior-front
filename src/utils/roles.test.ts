@@ -46,7 +46,7 @@ describe('roles', () => {
   it('minhas candidaturas é tela protegida só do candidato (CS-1070)', () => {
     expect(isProtectedPath('/minhas-candidaturas')).toBe(true)
     expect(redirectFor('/minhas-candidaturas', 'candidate')).toBeNull()
-    expect(redirectFor('/minhas-candidaturas', 'company')).toBe('/minhas-vagas')
+    expect(redirectFor('/minhas-candidaturas', 'company')).toBe('/empresa/painel')
     expect(afterLoginPath('candidate', '/minhas-candidaturas')).toBe('/minhas-candidaturas')
   })
   it('ajuda é pública (CS-1075)', () => {
