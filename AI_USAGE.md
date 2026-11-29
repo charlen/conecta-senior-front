@@ -502,3 +502,13 @@ Todas as solicitações foram interpretadas por linguagem natural, traduzidas pa
 - `MetodoPage` e `VozPage` refeitas (comportamento da API de voz igual; só estados de tela e tratamento de erro novos)
 - E2E: 2 casos novos (estados da voz e microfone bloqueado) e asserções de nome acessível; prints 30 e 39 conferidos em celular e desktop
 
+---
+
+## 2026-11-29 CS-1026 e CS-1028: índice no Meu perfil; Sumário e "Voltar ao topo" nas páginas legais (Claude Code)
+
+**O que foi pedido:** Meu perfil muito longo no celular (prints 40 e 42, ~6,7 telas): índice "Neste perfil" com situação de cada parte e link, partes que abrem e fecham (incompletas abertas, completas fechadas no celular, estado guardado na aba), sem refazer a edição; mesmo padrão nas revisões 35 e 38 se o componente for o mesmo. Termos e Política de Privacidade: "Sumário" com links para cada título (com `id`) e botão flutuante "Voltar ao topo" acessível pelo teclado.
+**Como foi pedido:** linguagem natural pelo agente orquestrador, na branch `fix/ux-perfil-docs`, sem push/merge/publicação; E2E e prints refeitos e conferidos, com notas `.png.change` nos prints alterados.
+**O que foi entregue:**
+- `ProfileIndex`, `SummaryCard` com título que abre/fecha e `SectionStatusChip`, `utils/profileSections.ts`; aplicado em `ProfileReviewFlow` (mesmo componente do perfil e das revisões; na revisão tudo começa aberto)
+- `LegalPageTemplate` com Sumário, `id` por título (`utils/slug.ts`) e `BackToTop`
+- Testes: vitest de `profileSections` e `slug`; E2E com um caso novo (perfil incompleto) e asserções novas; sem prints novos (faixas 01–99 cheias), prints 02, 03, 35, 38, 40, 42, 45 e 49 refeitos
