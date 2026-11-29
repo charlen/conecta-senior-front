@@ -31,6 +31,7 @@ import PrivacidadePage from './pages/PrivacidadePage'
 import TermosPage from './pages/TermosPage'
 import MinhaEmpresaPage from './pages/MinhaEmpresaPage'
 import MelhorarCurriculoPage from './pages/MelhorarCurriculoPage'
+import AdminApp from './pages/admin/AdminApp'
 import { useFlow } from './hooks/useFlow'
 import { afterLoginPath, isProtectedPath, redirectFor } from './utils/roles'
 import { loginPathFor, returnPathFromUrl } from './utils/session'
@@ -82,6 +83,9 @@ function AppRoutes() {
     return null
   }
 
+  if (path === '/admin' || path.startsWith('/admin/')) {
+    return <AdminApp />
+  }
   if (path.startsWith('/dev/componentes')) {
     return <DevComponentes />
   }

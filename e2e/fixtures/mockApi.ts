@@ -341,7 +341,7 @@ export async function mockApi(page: Page): Promise<MockApi> {
     return route.fulfill({
       status: reply.status ?? 200,
       headers: { ...CORS, 'content-type': 'application/json', ...reply.headers },
-      body: JSON.stringify(reply.body ?? {})
+      body: reply.status === 204 ? '' : JSON.stringify(reply.body ?? {})
     })
   })
   return api

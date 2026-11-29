@@ -2,7 +2,7 @@
 
 import { decodeJwtPayload } from './jwt'
 
-export type Role = 'company' | 'candidate'
+export type Role = 'company' | 'candidate' | 'admin'
 
 /** Reads `role` from a JWT payload without verifying it (the API verifies). */
 export function roleFromToken(token: string | null | undefined): string | null {
@@ -12,7 +12,13 @@ export function roleFromToken(token: string | null | undefined): string | null {
 
 /** Default landing page after login for each role (unknown roles are candidates). */
 export function homePathFor(role: string | null | undefined): string {
+  if (role === 'admin') return '/admin'
   return role === 'company' ? '/minhas-vagas' : '/vagas'
+}
+
+/** Admin panel screens (CS-1053): only the admin role. */
+export function isAdminPath(path: string): boolean {
+  return path === '/admin' || path.startsWith('/admin/')
 }
 
 /** Screens only companies use */
@@ -33,7 +39,7 @@ export function isCandidateOnlyPath(path: string): boolean {
 
 /** Screens that need a session (either role). */
 export function isProtectedPath(path: string): boolean {
-  return isCompanyOnlyPath(path) || path === '/vagas' || path === '/meu-perfil' || path === '/melhorar-curriculo'
+  return isAdminPath(path) || isCompanyOnlyPath(path) || path === '/vagas' || path === '/meu-perfil' || path === '/melhorar-curriculo'
 }
 
 /** Where to go after login: the requested screen if the role may see it, else the role's home. */
@@ -53,6 +59,8 @@ export function afterLoginPath(role: string | null | undefined, requested: strin
  */
 export function redirectFor(path: string, role: string | null | undefined): string | null {
   const home = homePathFor(role)
+  if (role === 'admin') return isAdminPath(path) ? null : home
+  if (isAdminPath(path)) return home
   if (role === 'company') return isCompanyOnlyPath(path) ? null : home
   return isCandidateOnlyPath(path) ? null : home
 }
