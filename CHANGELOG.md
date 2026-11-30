@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Added (CS-1081/1082: lacunas das jornadas da empresa e do sênior)
+- `/empresas`: página pública para recrutadores (como funciona, por que contratar, chamada para o cadastro); link "Sou empresa e quero contratar" na página inicial
+- `/empresas/cadastro`: cadastro que já começa como empresa (pula a escolha do tipo; "Voltar" mostra a escolha com "Quero contratar" marcado)
+- Dados da empresa: CNPJ conferido pelos dígitos verificadores e bloco "Contato do recrutador" (nome e telefone com DDD, opcionais) em `/minha-empresa` e no passo 1 da nova vaga
+- Candidatos da vaga separados em "Quem se candidatou" e "Sugeridos pelo sistema", cada grupo do mais compatível para o menos (a posição "Nº mais compatível" continua geral)
+- Caminhos `/empresa/vagas` (Minhas vagas) e `/empresa/vagas/:id/candidatos` (candidatos da vaga), além dos atuais
+
 ### Added (#971 #972 #974: preparar candidatura)
 - `/vagas/:id/preparar`: o que a vaga pede × perfil, currículo adaptado à vaga (diff, aceitar/editar/manter, bloqueadas, `[?]`, ordem das habilidades), carta de apresentação no tom escolhido e PDF acessível; nada altera o perfil base; "enviar junto com a candidatura" opcional
 - Link "Adaptar currículo e carta para esta vaga" no `JobCard` (prop `prepareHref`) e bloco "Baixar meu currículo" em `/meu-perfil`

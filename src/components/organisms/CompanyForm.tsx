@@ -8,6 +8,7 @@ import {
   COMPANY_FIELD_ORDER,
   firstErrorField,
   maskCNPJ,
+  maskPhone,
   normalizeWebsite,
   serverFieldErrors,
   validateCompany,
@@ -24,12 +25,14 @@ type CompanyFormProps = {
 
 const fieldId = (f: keyof CompanyInput) => `company-${f}`
 
-/** Company name, CNPJ and website, saved with `PUT /companies/me`. */
+/** Company name, CNPJ, website and recruiter contact, saved with `PUT /companies/me`. */
 export function CompanyForm({ initial, onSaved, submitLabel = 'Salvar dados da empresa', secondaryAction }: CompanyFormProps) {
   const [values, setValues] = useState<CompanyInput>({
     company_name: initial?.company_name ?? '',
     cnpj: maskCNPJ(initial?.cnpj ?? ''),
-    website: initial?.website ?? ''
+    website: initial?.website ?? '',
+    recruiter_name: initial?.recruiter_name ?? '',
+    recruiter_phone: maskPhone(initial?.recruiter_phone ?? '')
   })
   const [errors, setErrors] = useState<CompanyErrors>({})
   const [formError, setFormError] = useState('')
@@ -59,7 +62,9 @@ export function CompanyForm({ initial, onSaved, submitLabel = 'Salvar dados da e
       const saved = await companyJobsApi.saveCompany({
         company_name: values.company_name.trim(),
         cnpj: cnpjDigits(values.cnpj),
-        website
+        website,
+        recruiter_name: (values.recruiter_name ?? '').trim(),
+        recruiter_phone: (values.recruiter_phone ?? '').replace(/\D/g, '')
       })
       onSaved(saved)
     } catch (err) {
@@ -84,7 +89,7 @@ export function CompanyForm({ initial, onSaved, submitLabel = 'Salvar dados da e
         )}
       </ProfileField>
       <div className="grid gap-5 sm:grid-cols-2">
-        <ProfileField id={fieldId('cnpj')} label="CNPJ" size="md" error={errors.cnpj}>
+        <ProfileField id={fieldId('cnpj')} label="CNPJ" size="md" hint="Conferimos se os números existem." error={errors.cnpj}>
           {a => (
             <input {...a} type="text" inputMode="numeric" placeholder="00.000.000/0000-00" value={values.cnpj}
               onChange={e => set('cnpj', maskCNPJ(e.target.value))} className={inputClass(errors.cnpj, 'md')} />
@@ -97,6 +102,24 @@ export function CompanyForm({ initial, onSaved, submitLabel = 'Salvar dados da e
           )}
         </ProfileField>
       </div>
+      <fieldset className="space-y-5">
+        <legend className="text-base font-bold text-slate-900">Contato do recrutador</legend>
+        <p className="-mt-3 text-sm text-slate-600">Quem cuida das vagas na empresa. Usamos só para falar com você sobre a conta.</p>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <ProfileField id={fieldId('recruiter_name')} label="Seu nome" size="md" error={errors.recruiter_name}>
+            {a => (
+              <input {...a} type="text" autoComplete="name" maxLength={120} value={values.recruiter_name ?? ''}
+                onChange={e => set('recruiter_name', e.target.value)} className={inputClass(errors.recruiter_name, 'md')} />
+            )}
+          </ProfileField>
+          <ProfileField id={fieldId('recruiter_phone')} label="Telefone com DDD" size="md" hint="Exemplo: (11) 98765-4321" error={errors.recruiter_phone}>
+            {a => (
+              <input {...a} type="tel" inputMode="tel" autoComplete="tel" placeholder="(11) 98765-4321" value={values.recruiter_phone ?? ''}
+                onChange={e => set('recruiter_phone', maskPhone(e.target.value))} className={inputClass(errors.recruiter_phone, 'md')} />
+            )}
+          </ProfileField>
+        </div>
+      </fieldset>
       {formError && (
         <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800">{formError}</p>
       )}
