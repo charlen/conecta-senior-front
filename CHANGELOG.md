@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added (CS-1054: voz sem deploy)
+- `/admin/ia`, seção "Voz: transcrição e fala": endereços do Whisper e do OmniVoice, idioma (pt/en/es) e modo da voz em lista fechada, voz descrita, velocidade padrão, tempo máximo e cache, com origem, validação, histórico e "voltar ao valor do ambiente"; trocar um endereço pede confirmação
+- "Teste rápido da voz" (`VoiceQuickTest`): transcrever um arquivo curto (texto e tempo), ouvir uma frase (toca e mostra o tempo) e testar os dois serviços de uma vez (`GET /admin/voice/health`, com latência e erro de cada um)
+- `AiConfigItem` ganha `grupo: 'voz'`, `tipo: 'opcao' | 'frase'`, `opcoes` e `confirmar`; `getVoiceHealth` (+ vitest); E2E `e2e/admin-voz-config.spec.ts` (prints a90–a92) e `seedVoiceConfig` em `fixtures/adminIaData.ts`
 ### Added (CS-984 / CS-986 / CS-1059: impacto das melhorias)
 - Seção "Impacto" em `/admin/metricas` (`ImpactSection`, busca `GET /admin/metrics/impact` com o período da página): compatibilidade com as vagas antes da primeira melhoria e hoje (top 10, mesmas vagas e posição média) e comparação de quem aceitou melhorias ou terminou a entrevista com quem não (candidaturas, interesses recebidos e aceitos, perfil aberto por empresas, aparições em busca), com o n de cada grupo, aviso "correlação, não causa", grupos com menos de 5 pessoas escondidos, tabela alternativa aos gráficos e estados de carregando, vazio e erro
 - `getImpactMetrics`/`toImpactMetrics` em `services/adminMetricsApi.ts` (+ vitest); E2E em `admin-metricas.spec.ts`, prints a63 e a63b

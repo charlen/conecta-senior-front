@@ -639,6 +639,14 @@ Comentários do usuário nos prints, repassados como tarefas com critérios: cam
 **O que foi entregue:** `AdminIaVozPage` (polling de 10 s, estados explicados, latência, ações), `AiConfigPanel`, `AdminEntrevistasPage` e `AdminEntrevistaDetalhePage`; funções novas em `services/adminApi.ts`; "Voz da entrevistadora" intacta.
 **Validação:** `npm run lint`, `npm run build`, vitest e E2E (Playwright no Docker) desktop e mobile.
 
+
+## 2026-11-30 CS-1054: voz (STT e TTS) configurável sem deploy (Claude Code)
+
+**O que foi pedido:** trocar no painel os endereços do Whisper e do OmniVoice, idioma, voz, velocidade, tempo máximo e cache da voz (ambiente como base, banco prevalece, cache de 5 min), com confirmação ao trocar endereço, histórico e um teste rápido de transcrição e fala na tela.
+**Como foi pedido:** agente Claude Code (Opus) em paralelo com outros; worktree próprio na branch `feat/voz-config`, backend na branch de mesmo nome; sem merge.
+**O que foi entregue:** grupo "Voz: transcrição e fala" no `AiConfigPanel` (lista fechada para idioma e modo, confirmação para endereços), componente `VoiceQuickTest` (transcrever um arquivo, ouvir uma frase, testar os dois serviços via `GET /admin/voice/health`) e `getVoiceHealth` em `services/adminApi.ts`. `AdminIaVozPage` não foi alterada.
+**Validação:** `npm run lint`, `npm run build`, vitest e E2E (`e2e/admin-voz-config.spec.ts`, prints a90–a92) desktop e mobile.
+
 ## 2026-11-30 CS-984/986/1059: impacto das melhorias no painel (Claude Code, agente impacto)
 
 **O que foi pedido:** mostrar no painel se quem aceita melhorias da IA ou termina a entrevista tem matching melhor e mais retorno das empresas, deixando claro que é correlação e escondendo grupos pequenos.
