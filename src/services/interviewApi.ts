@@ -207,13 +207,15 @@ export const interviewApi = {
   /**
    * Audio of the current turn (CS-1043). Resolves to null when the route does not exist
    * (older backend) so the screen can fall back to /voice/synthesize.
+   * `cache: 'no-store'` (CS-1128): the URL is the same on every turn, so the browser must never
+   * reuse a stored answer (it replayed the first question on a follow-up).
    */
   async turnAudio(id: number): Promise<Blob | null> {
     const token = localStorage.getItem('token')
     if (!token) throw new InterviewError('no_session')
     let res: Response
     try {
-      res = await fetch(`${API_URL}/interview/sessions/${id}/turn/audio`, { headers: { Authorization: `Bearer ${token}` } })
+      res = await fetch(`${API_URL}/interview/sessions/${id}/turn/audio`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
     } catch {
       throw new InterviewError('network')
     }
