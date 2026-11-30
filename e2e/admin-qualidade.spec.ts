@@ -30,17 +30,16 @@ test.describe('Painel administrativo: qualidade da IA', () => {
     const entrevista = page.getByRole('region', { name: 'Entrevista (roteiro)' })
     await expect(entrevista).toContainText('Mais recente: llama3.1:latest (IA da casa)')
     await expect(entrevista).toContainText('84%')
-    await expect(entrevista.getByRole('row', { name: /comparação/ })).toContainText('84% × 93%')
+    const dual = entrevista.getByRole('listitem').filter({ hasText: 'comparação' })
+    await expect(dual).toContainText('84% × 93%')
 
     const vaga = page.getByRole('region', { name: 'Currículo por vaga e carta' })
     await expect(vaga).toContainText('1 resposta(s) passaram de 20 s e iriam para o reserva.')
 
-    const row = entrevista.getByRole('row', { name: /comparação/ })
-    await row.getByRole('button', { name: 'Ver critérios' }).click()
-    await expect(entrevista.getByText('Os dois concordaram 44% das vezes')).toBeVisible()
-    const crit = entrevista.getByRole('row').filter({ has: page.getByRole('button', { name: 'Fechar' }) })
-    await expect(crit.getByRole('button', { name: 'Fechar' })).toHaveAttribute('aria-expanded', 'true')
-    await expect(entrevista.getByRole('list').first()).toContainText('Acerta se a resposta basta')
+    await dual.getByRole('button', { name: 'Ver critérios' }).click()
+    await expect(dual.getByText('Os dois concordaram 44% das vezes')).toBeVisible()
+    await expect(dual.getByRole('button', { name: 'Fechar' })).toHaveAttribute('aria-expanded', 'true')
+    await expect(dual.getByRole('list', { name: /Critérios do relatório/ })).toContainText('Acerta se a resposta basta')
     await shot(page, info, 'q01-admin-qualidade-ia', 'Painel admin: qualidade da IA', {
       change: 'Tela nova: mostra as notas dos testes automáticos da IA por suíte (sugestões, entrevista, currículo por vaga), com tempo de resposta, critérios e a comparação entre a IA da casa e o provedor externo.'
     })

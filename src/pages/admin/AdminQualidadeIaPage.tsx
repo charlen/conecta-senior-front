@@ -123,84 +123,65 @@ function SuiteSection({ suite, reports }: { suite: string; reports: EvalReport[]
         </div>
       </div>
 
-      <div className="mt-5 overflow-x-auto">
-        <table className="w-full min-w-[40rem] border-collapse bg-white text-left text-base">
-          <caption className="sr-only">Relatórios de {SUITE_LABEL[suite] ?? suite}, mais recentes primeiro</caption>
-          <thead>
-            <tr className="border-b border-slate-300 text-slate-700">
-              <th scope="col" className="p-3">Quando</th>
-              <th scope="col" className="p-3">Modelo</th>
-              <th scope="col" className="p-3">Nota geral</th>
-              <th scope="col" className="p-3">Casos</th>
-              <th scope="col" className="p-3">
-                <span className="sr-only">Detalhes</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {reports.map(r => (
-              <Row key={r.arquivo} r={r} open={open === r.arquivo} toggle={() => setOpen(open === r.arquivo ? null : r.arquivo)} />
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ul className="mt-5 grid gap-3" aria-label={`Relatórios de ${SUITE_LABEL[suite] ?? suite}, mais recentes primeiro`}>
+        {reports.map(r => (
+          <Item key={r.arquivo} r={r} open={open === r.arquivo} toggle={() => setOpen(open === r.arquivo ? null : r.arquivo)} />
+        ))}
+      </ul>
     </section>
   )
 }
 
-function Row({ r, open, toggle }: { r: EvalReport; open: boolean; toggle: () => void }) {
+function Item({ r, open, toggle }: { r: EvalReport; open: boolean; toggle: () => void }) {
   const detailId = `d-${r.arquivo}`
   return (
-    <>
-      <tr className="border-b border-slate-200 align-top">
-        <td className="p-3 whitespace-nowrap">{formatDateTime(r.gerado_em)}</td>
-        <td className="p-3">
-          {who(r)}
-          {r.tipo === 'dual' && <span className="ml-2 rounded-full bg-purple-100 px-2 py-0.5 text-sm font-bold text-purple-900">comparação</span>}
-          {r.seco && <span className="ml-2 rounded-full bg-slate-200 px-2 py-0.5 text-sm font-bold text-slate-700">simulado</span>}
-        </td>
-        <td className="p-3 font-bold">
-          {r.tipo === 'dual' ? `${formatPct(r.nota_geral)} × ${formatPct(r.nota_geral_b)}` : formatPct(r.nota_geral)}
-        </td>
-        <td className="p-3">{r.casos}</td>
-        <td className="p-3">
-          <button
-            type="button"
-            onClick={toggle}
-            aria-expanded={open}
-            aria-controls={detailId}
-            className="min-h-[44px] rounded-lg border border-slate-300 px-3 font-semibold text-slate-800 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-primary/30 cursor-pointer"
-          >
-            {open ? 'Fechar' : 'Ver critérios'}
-          </button>
-        </td>
-      </tr>
+    <li className="rounded-2xl border border-slate-200 bg-white p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-base text-slate-600">{formatDateTime(r.gerado_em)}</p>
+          <p className="text-lg font-semibold text-slate-900 break-words">
+            {who(r)}
+            {r.tipo === 'dual' && <span className="ml-2 rounded-full bg-purple-100 px-2 py-0.5 text-sm font-bold text-purple-900">comparação</span>}
+            {r.seco && <span className="ml-2 rounded-full bg-slate-200 px-2 py-0.5 text-sm font-bold text-slate-700">simulado</span>}
+          </p>
+          <p className="text-base text-slate-800">
+            Nota geral <strong>{r.tipo === 'dual' ? `${formatPct(r.nota_geral)} × ${formatPct(r.nota_geral_b)}` : formatPct(r.nota_geral)}</strong> · {r.casos} casos
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={toggle}
+          aria-expanded={open}
+          aria-controls={detailId}
+          className="min-h-[48px] shrink-0 rounded-lg border border-slate-300 px-4 text-base font-semibold text-slate-800 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-primary/30 cursor-pointer"
+        >
+          {open ? 'Fechar' : 'Ver critérios'}
+        </button>
+      </div>
       {open && (
-        <tr id={detailId}>
-          <td colSpan={5} className="bg-slate-50 p-4">
-            {r.tipo === 'dual' && (
-              <p className="mb-3 text-base text-slate-800">
-                Os dois concordaram {r.concordancia_veredito == null ? '—' : formatPct(r.concordancia_veredito)} das vezes sobre a resposta da entrevista bastar ou não ·{' '}
-                {r.casos_divergentes} caso(s) com nota diferente.
-              </p>
-            )}
-            <ul className="grid gap-2 md:grid-cols-2" aria-label={`Critérios do relatório de ${formatDateTime(r.gerado_em)}`}>
-              {r.criterios.map(c => (
-                <li key={c.criterio} className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3">
-                  <span>
-                    <span className="font-semibold">{CRITERIO_LABEL[c.criterio] ?? c.criterio}</span>
-                    {c.descricao && <span className="block text-sm text-slate-600">{c.descricao}</span>}
-                  </span>
-                  <span className={`shrink-0 rounded-lg border px-2 py-0.5 font-bold ${tone(c.media)}`}>
-                    {formatPct(c.media)}
-                    <span className="sr-only">, {c.falhas} de {c.casos} casos com falha</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </td>
-        </tr>
+        <div id={detailId} className="mt-4 border-t border-slate-200 pt-4">
+          {r.tipo === 'dual' && (
+            <p className="mb-3 text-base text-slate-800">
+              Os dois concordaram {r.concordancia_veredito == null ? '—' : formatPct(r.concordancia_veredito)} das vezes sobre a resposta da entrevista bastar ou não ·{' '}
+              {r.casos_divergentes} caso(s) com nota diferente.
+            </p>
+          )}
+          <ul className="grid gap-2 md:grid-cols-2" aria-label={`Critérios do relatório de ${formatDateTime(r.gerado_em)}`}>
+            {r.criterios.map(c => (
+              <li key={c.criterio} className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <span>
+                  <span className="font-semibold">{CRITERIO_LABEL[c.criterio] ?? c.criterio}</span>
+                  {c.descricao && <span className="block text-sm text-slate-600">{c.descricao}</span>}
+                </span>
+                <span className={`shrink-0 rounded-lg border px-2 py-0.5 font-bold ${tone(c.media)}`}>
+                  {formatPct(c.media)}
+                  <span className="sr-only">, {c.falhas} de {c.casos} casos com falha</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
-    </>
+    </li>
   )
 }
