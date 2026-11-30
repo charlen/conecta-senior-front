@@ -215,7 +215,7 @@ test.describe('Painel administrativo', () => {
     expect(api.lastBody('POST /admin/interview/scripts')).toEqual({ name: 'Roteiro inicial (rascunho)', from_id: 1 })
   })
 
-  test('IA e voz mostra o estado da IA; Métricas em breve', async ({ page, api }, info) => {
+  test('IA e voz mostra o estado da IA', async ({ page, api }, info) => {
     useAdminPanel(api)
     await loginAs(page, adminUser)
     await page.goto('/admin/roteiros')
@@ -233,17 +233,6 @@ test.describe('Painel administrativo', () => {
     await shot(page, info, 'a09-admin-ia-voz', 'Painel admin: IA e voz (situação, tempo de resposta, ações, configurações e voz)', {
       change:
         'Mudou: a situação se atualiza sozinha e explica cada estado em linguagem simples; entraram o tempo de resposta, as ações manuais, as configurações editáveis com histórico e um aviso discreto sobre o estado guardado na memória da API.'
-    })
-
-    await openMenu(page, 'Métricas')
-    await expect(h1(page, 'Métricas')).toBeVisible()
-    await expect(page.getByText('Em breve', { exact: true })).toBeVisible()
-    if (!isMobile(info.project.name)) {
-      await expect(page.getByRole('link', { name: 'Métricas em breve' })).toHaveAttribute('aria-current', 'page')
-      await expect(page.getByRole('link', { name: 'Entrevistas', exact: true }).filter({ visible: true })).toBeVisible()
-    }
-    await shot(page, info, 'a10-admin-em-breve', 'Painel admin: item do menu ainda em construção (Métricas)', {
-      change: 'Mudou: Entrevistas saiu do "em breve" e virou tela de verdade; só Métricas continua com o aviso.'
     })
   })
 
