@@ -86,6 +86,7 @@ test.describe('Painel administrativo: métricas', () => {
     await sugestoes(page).getByRole('button', { name: /Ver em tabela/ }).click()
     await shot(page, info, 'a61-admin-metricas-detalhes', 'Painel admin: métricas com outra versão do roteiro e sugestões da entrevista', {
       element: isMobile(info.project.name) ? sugestoes(page) : undefined,
+      fullWidth: true,
       change: 'Tela nova: o funil mostra a versão escolhida do roteiro com a tabela aberta, e as sugestões aparecem filtradas pelas que vieram da entrevista por voz.'
     })
   })
@@ -140,6 +141,7 @@ test.describe('Painel administrativo: métricas', () => {
     await expect(sec).toContainText('contados desde 30/11/2026')
     await shot(page, info, 'a63-admin-metricas-impacto', 'Painel admin: impacto das melhorias no matching e no retorno das empresas', {
       element: sec,
+      fullWidth: true,
       change:
         'Seção nova: compara a compatibilidade com as vagas antes e depois da primeira melhoria e o retorno das empresas de quem usou as melhorias ou terminou a entrevista com o de quem não usou, com o tamanho de cada grupo e o aviso de que é correlação, não causa.'
     })
@@ -157,6 +159,7 @@ test.describe('Painel administrativo: métricas', () => {
     await expect(sec).toContainText('começaram a ser contados agora')
     await shot(page, info, 'a63b-admin-metricas-impacto-grupos-pequenos', 'Painel admin: impacto com grupos pequenos demais para mostrar', {
       element: sec,
+      fullWidth: true,
       change: 'Seção nova: quando um grupo tem menos de 5 pessoas, os números ficam escondidos para proteger a privacidade e a tela diz quantas pessoas há em cada grupo.'
     })
 

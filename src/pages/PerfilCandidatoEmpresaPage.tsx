@@ -268,9 +268,9 @@ export default function PerfilCandidatoEmpresaPage() {
               </div>
               {p.match && <p className="mt-3 text-sm text-slate-600">Compatibilidade com a vaga “{p.match.job_title}”.</p>}
               {p.applied_jobs.length > 0 && (
-                <p className="mt-3 inline-flex flex-wrap items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-0.5 text-sm font-semibold text-emerald-900">
+                <p className="mt-3 flex items-start gap-2 rounded-xl bg-emerald-100 px-4 py-2.5 text-base font-semibold text-emerald-900">
                   <span aria-hidden="true">✓</span>
-                  Candidatou-se a {p.applied_jobs.map(j => `“${j.title}” em ${shortDate(j.applied_at)}`).join(', ')}
+                  <span>Candidatou-se a {p.applied_jobs.map(j => `“${j.title}” em ${shortDate(j.applied_at)}`).join(', ')}</span>
                 </p>
               )}
             </header>

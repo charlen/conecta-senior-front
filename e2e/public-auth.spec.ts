@@ -364,6 +364,8 @@ test.describe('Guarda de sessão', () => {
   test('sem sessão vai para /entrar e volta para a tela pedida depois do login', async ({ page }, info) => {
     await page.goto('/meu-perfil')
     await expect(page).toHaveURL(/\/entrar\?voltar=%2Fmeu-perfil$/)
+    // The print right after the redirect sometimes caught the page before it finished: wait for its footer.
+    await expect(page.getByRole('link', { name: 'Criar conta' })).toBeVisible()
     await shot(page, info, '28-sem-sessao-redireciona', 'Sem sessão: tela protegida leva para Entrar')
 
     await page.getByRole('button', { name: 'Prefiro entrar com minha senha' }).click()

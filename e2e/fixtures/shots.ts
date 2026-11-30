@@ -32,7 +32,7 @@ import path from 'node:path'
 
 const NAME = /^[a-z]?\d{2}[a-z]?-[a-z0-9]+(-[a-z0-9]+)*$/
 
-export async function shot(page: Page, testInfo: TestInfo, name: string, title: string, opts: { fullPage?: boolean; element?: Locator; keepScroll?: boolean; change?: string } = {}) {
+export async function shot(page: Page, testInfo: TestInfo, name: string, title: string, opts: { fullPage?: boolean; element?: Locator; fullWidth?: boolean; keepScroll?: boolean; change?: string } = {}) {
   if (!NAME.test(name)) throw new Error(`shot name "${name}" must look like "03-cadastro-email"`)
   const dir = path.join('e2e', 'shots', testInfo.project.name)
   const file = path.join(dir, `${name}.png`)
@@ -62,7 +62,15 @@ export async function shot(page: Page, testInfo: TestInfo, name: string, title: 
   if (opts.element) {
     // A tall element is captured while scrolling: sticky headers would be painted over it.
     await page.addStyleTag({ content: '.sticky { position: static !important; }' })
-    await opts.element.screenshot({ path: file, animations: 'disabled', caret: 'hide' })
+    if (opts.fullWidth) {
+      // A section without its own frame, cut at its edges, looks cropped: keep the page gutters.
+      const box = await opts.element.boundingBox()
+      if (!box) throw new Error(`shot "${name}": element not visible`)
+      const { y, width } = await page.evaluate(top => ({ y: top + window.scrollY, width: document.documentElement.clientWidth }), box.y)
+      const pad = 16
+      await page.screenshot({ path: file, fullPage: true, clip: { x: 0, y: Math.max(0, y - pad), width, height: box.height + 2 * pad }, animations: 'disabled', caret: 'hide' })
+    }
+    else await opts.element.screenshot({ path: file, animations: 'disabled', caret: 'hide' })
     await page.evaluate(() => document.querySelectorAll('style').forEach(s => s.textContent?.includes('.sticky { position: static') && s.remove()))
   }
   else await page.screenshot({ path: file, fullPage: opts.fullPage ?? true, animations: 'disabled', caret: 'hide' })

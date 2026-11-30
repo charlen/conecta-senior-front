@@ -798,6 +798,8 @@ test.describe('Restrições de papel e sair', () => {
     await page.goto('/minhas-vagas')
     await expect(page).toHaveURL(/\/entrar\?voltar=%2Fminhas-vagas$/)
     expect(api.calls.length).toBe(before)
+    // The print right after the redirect sometimes caught the page before it finished: wait for its footer.
+    await expect(page.getByRole('link', { name: 'Criar conta' })).toBeVisible()
     await shot(page, info, '89-sair-sem-sessao', 'Depois de sair: Minhas vagas sem sessão leva para Entrar')
   })
 })

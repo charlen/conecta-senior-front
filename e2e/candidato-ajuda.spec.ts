@@ -40,6 +40,10 @@ test.describe('Ajuda (/ajuda)', () => {
     await expect(page.getByText(`E-mail: ${DEFAULT_CONTACT}`)).toBeVisible()
     await expect(page.getByRole('link', { name: 'Escrever um e-mail' })).toHaveAttribute('href', `mailto:${DEFAULT_CONTACT}?subject=Ajuda%20Conecta%20S%C3%AAnior`)
     await expect(page.getByText(/telefone:/i)).toHaveCount(0)
+    // Opening the answers scrolled the page: the print starts at the top, so wait for the
+    // floating "Voltar ao topo" to go away (it showed up over the title in some runs).
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await expect(page.getByRole('button', { name: 'Voltar ao topo' })).toBeHidden()
     await shot(page, info, 'd01-ajuda', 'Ajuda: perguntas frequentes (duas abertas) e contato por e-mail', {
       change: 'Página nova /ajuda, pública: perguntas frequentes em linguagem simples para candidatos e empresas e contato por e-mail. Link "Ajuda" no rodapé e no menu do candidato.'
     })
