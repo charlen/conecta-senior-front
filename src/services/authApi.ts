@@ -44,6 +44,8 @@ export const authApi = {
   login: (data: LoginInput) => post<TokenResponse>('/users/login', data, 'Não foi possível entrar agora. Tente de novo em instantes.'),
   /** Sends a 6-digit code by e-mail (new pending accounts and passwordless login). */
   requestCode: (email: string) => post<MessageResponse>('/users/request-code', { email }, 'Não conseguimos enviar o código agora. Tente de novo em instantes.'),
+  /** Sends a new confirmation code to a registered e-mail (POST /users/resend-confirmation). */
+  resendConfirmation: (email: string) => post<MessageResponse>('/users/resend-confirmation', { email }, 'Não conseguimos reenviar o e-mail agora. Tente de novo em instantes.'),
   verifyCode: (email: string, code: string) => post<TokenResponse>('/users/verify-code', { email, code }, 'Não conseguimos conferir o código agora. Tente de novo em instantes.'),
   confirm: async (token: string) => {
     const res = await fetch(`${API_URL}/users/confirm?token=${encodeURIComponent(token)}`)

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed (CS-1083: reenviar e-mail de confirmação)
+- `/confira-seu-email`: "Reenviar e-mail" chama `POST /users/resend-confirmation` (`authApi.resendConfirmation`), com espera de 60 s entre reenvios (botão desabilitado com a contagem), aviso de sucesso (`role=status`) ou erro (`role=alert`) que recebe o foco, e-mail lido de `?email=` (sem ele, campo de e-mail validado) e link "Já tenho o código: entrar"; o texto fala em código (o backend envia um código de 6 números)
+- vitest de `authApi.resendConfirmation` e `utils/confirmEmail`; E2E em `public-auth.spec.ts` (prints 16b–16d) e axe dos novos estados em `a11y-candidato.spec.ts`
+
 ### Added (CS-1078: acessibilidade das telas públicas e do candidato)
 - `e2e/a11y-candidato.spec.ts`: axe-core (WCAG 2.0/2.1/2.2 A e AA + boas práticas) em landing, entrar, cadastro, verificar, confira seu e-mail, ajuda, privacidade, termos, guia de linguagem, /empresas, começar (método, 7 passos, revisão, PDF, voz, confirmado), entrevista, vagas (lista, diálogo, vazia, erro), preparar, meu perfil, melhorar currículo, minhas candidaturas, interesses e aprender, em desktop e celular; alvos menores que 48px e textos menores que 16px reprovam; reflow em 320px sem rolagem lateral
 - Fluxos só com teclado (desktop): entrar com código, candidatar-se (diálogo prende o foco, Esc volta ao botão), desistir em Minhas candidaturas, entrevista digitando, aceitar sugestão da IA

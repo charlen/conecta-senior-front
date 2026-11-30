@@ -198,6 +198,57 @@ test.describe('Cadastro (/cadastro)', () => {
   })
 })
 
+test.describe('Confira seu e-mail (/confira-seu-email)', () => {
+  const resendButton = (page: Page) => page.getByRole('button', { name: /^Reenviar e-mail/ })
+
+  test('reenviar com espera de 60 s, aviso anunciado e foco no aviso', async ({ page, api }, info) => {
+    await page.goto(`/confira-seu-email?email=${encodeURIComponent(candidate.email)}`)
+    await expect(heading(page, 'Confira seu e-mail')).toBeVisible()
+    await expect(page.getByText(candidate.email)).toBeVisible()
+    // A message was just sent: wait before asking again, with the countdown on the button
+    await expect(resendButton(page)).toHaveText('Reenviar e-mail em 1:00')
+    await expect(resendButton(page)).toBeDisabled()
+    await shot(page, info, '16b-confira-email', 'Confira seu e-mail: código enviado, com espera visível para reenviar', {
+      change: 'Tela nova: mostra para qual e-mail foi o código, onde procurar e o botão “Reenviar e-mail” com contagem de 60 segundos; link “Já tenho o código: entrar”.'
+    })
+
+    await page.clock.runFor(60_000)
+    await expect(resendButton(page)).toHaveText('Reenviar e-mail')
+    await resendButton(page).click()
+    const notice = page.getByRole('status').filter({ hasText: 'Pronto! Enviamos de novo' })
+    await expect(notice).toHaveText(`Pronto! Enviamos de novo para ${candidate.email}. Use sempre o código do e-mail mais recente.`)
+    await expect(notice).toBeFocused()
+    expect(api.lastBody('POST /users/resend-confirmation')).toEqual({ email: candidate.email })
+    // Waits again before the next resend
+    await expect(resendButton(page)).toHaveText('Reenviar e-mail em 1:00')
+    await expect(resendButton(page)).toBeDisabled()
+    await shot(page, info, '16c-confira-email-reenviado', 'Confira seu e-mail: reenviado, aviso de sucesso e nova espera', {
+      change: 'Tela nova: o aviso de sucesso é lido pelo leitor de tela e recebe o foco; o botão volta a esperar 60 segundos.'
+    })
+  })
+
+  test('sem o e-mail no endereço: pede o e-mail, valida e mostra o erro do servidor', async ({ page, api }, info) => {
+    api.on('POST /users/resend-confirmation', () => ({ status: 404, body: { error: 'user not found' } }))
+    await page.goto('/confira-seu-email')
+    await expect(resendButton(page)).toBeEnabled()
+    await resendButton(page).click()
+    await expect(fieldError(page, 'email')).toHaveText('Digite seu e-mail para receber a mensagem de novo.')
+    await expect(page.getByLabel('E-mail')).toBeFocused()
+    expect(api.calls).not.toContain('POST /users/resend-confirmation')
+
+    await page.getByLabel('E-mail').fill('ninguem@example.com')
+    await resendButton(page).click()
+    const alert = page.getByRole('alert')
+    await expect(alert).toHaveText('Não encontramos uma conta com este e-mail. Confira se digitou certo.')
+    await expect(alert).toBeFocused()
+    // On error there is no wait: the person can fix the e-mail and try again
+    await expect(resendButton(page)).toBeEnabled()
+    await shot(page, info, '16d-confira-email-erro', 'Confira seu e-mail: sem cadastro para o e-mail digitado', {
+      change: 'Tela nova: sem o e-mail no endereço, a pessoa digita o e-mail; o erro do servidor aparece em linguagem simples e recebe o foco.'
+    })
+  })
+})
+
 test.describe('Entrar (/entrar)', () => {
   test('com código por e-mail: vazio, e-mail não encontrado, código e área do candidato', async ({ page, api }, info) => {
     await page.goto('/')
