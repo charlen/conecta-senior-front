@@ -8,6 +8,13 @@
 - Responsividade no tablet (768 px): menu do topo da empresa e tabela de `/minhas-vagas` só a partir de 1024 px; seletor de versão em `/admin/metricas` não estoura a largura
 - Projeto Playwright `tablet` e `e2e/responsivo.spec.ts` (todas as telas, sem rolagem horizontal, desktop/mobile/tablet); `e2e/estados.spec.ts` (prints j01–j06)
 - `docs/estados-das-telas.md` (página × carregando × vazio × erro × responsivo) e README com como rodar, e2e, capturas, galeria, `VITE_*`, papéis e pastas
+### Added (CS-1081/1082: lacunas das jornadas da empresa e do sênior)
+- `/empresas`: página pública para recrutadores (como funciona, por que contratar, chamada para o cadastro); link "Sou empresa e quero contratar" na página inicial
+- `/empresas/cadastro`: cadastro que já começa como empresa (pula a escolha do tipo; "Voltar" mostra a escolha com "Quero contratar" marcado)
+- Dados da empresa: CNPJ conferido pelos dígitos verificadores e bloco "Contato do recrutador" (nome e telefone com DDD, opcionais) em `/minha-empresa` e no passo 1 da nova vaga
+- Candidatos da vaga separados em "Quem se candidatou" e "Sugeridos pelo sistema", cada grupo do mais compatível para o menos (a posição "Nº mais compatível" continua geral)
+- Caminhos `/empresa/vagas` (Minhas vagas) e `/empresa/vagas/:id/candidatos` (candidatos da vaga), além dos atuais
+
 ### Added (#971 #972 #974: preparar candidatura)
 - `/vagas/:id/preparar`: o que a vaga pede × perfil, currículo adaptado à vaga (diff, aceitar/editar/manter, bloqueadas, `[?]`, ordem das habilidades), carta de apresentação no tom escolhido e PDF acessível; nada altera o perfil base; "enviar junto com a candidatura" opcional
 - Link "Adaptar currículo e carta para esta vaga" no `JobCard` (prop `prepareHref`) e bloco "Baixar meu currículo" em `/meu-perfil`

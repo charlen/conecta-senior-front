@@ -645,3 +645,13 @@ Comentários do usuário nos prints, repassados como tarefas com critérios: cam
 **Como foi pedido:** agente Claude Code (Opus) em paralelo com os agentes de acessibilidade; worktree próprio na branch `feat/estados-readme` (backend: mesma branch, só README); sem merge.
 **O que foi entregue:** `docs/estados-das-telas.md`; correções pequenas e locais com os padrões existentes (Spinner, caixa `role="alert"` com "Tentar de novo"), sem componente novo; projeto `tablet` e fumaça de rolagem horizontal; README do front e passo a passo de primeiro uso no backend.
 **Validação:** `npm run lint`, `npm run build`, vitest e e2e via Docker (specs próprios e suíte completa).
+
+
+---
+
+## 2026-11-30 - Lacunas das jornadas da empresa e do sênior, CS-1081/1082 (Claude Code, agente lacunas-jornadas)
+
+**O que foi pedido:** conferir os critérios das Tarefas 9 a 12 (764–767) contra o que existe e fechar o que faltar.
+**Como foi pedido:** agente Claude Code (Opus) em paralelo com outros; worktree próprio na branch `feat/lacunas-jornadas` (front e backend); sem merge.
+**O que foi entregue:** `EmpresasPage` (/empresas), `CadastroPage` com `tipoInicial` (/empresas/cadastro), `isValidCNPJ`/`maskPhone` e contato do recrutador no `CompanyForm`, grupos na tela de candidatos da vaga, aliases `/empresa/vagas*`. Nenhum dado novo vai para modelos de IA.
+**Validação:** `npm run lint`, `npm run build`, vitest e E2E (Playwright no Docker) desktop e mobile dos grupos empresa, recrutador e público.
