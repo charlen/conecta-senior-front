@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added (CS-984 / CS-986 / CS-1059: impacto das melhorias)
+- Seção "Impacto" em `/admin/metricas` (`ImpactSection`, busca `GET /admin/metrics/impact` com o período da página): compatibilidade com as vagas antes da primeira melhoria e hoje (top 10, mesmas vagas e posição média) e comparação de quem aceitou melhorias ou terminou a entrevista com quem não (candidaturas, interesses recebidos e aceitos, perfil aberto por empresas, aparições em busca), com o n de cada grupo, aviso "correlação, não causa", grupos com menos de 5 pessoas escondidos, tabela alternativa aos gráficos e estados de carregando, vazio e erro
+- `getImpactMetrics`/`toImpactMetrics` em `services/adminMetricsApi.ts` (+ vitest); E2E em `admin-metricas.spec.ts`, prints a63 e a63b
+
 ### Added (#971 #972 #974: preparar candidatura)
 - `/vagas/:id/preparar`: o que a vaga pede × perfil, currículo adaptado à vaga (diff, aceitar/editar/manter, bloqueadas, `[?]`, ordem das habilidades), carta de apresentação no tom escolhido e PDF acessível; nada altera o perfil base; "enviar junto com a candidatura" opcional
 - Link "Adaptar currículo e carta para esta vaga" no `JobCard` (prop `prepareHref`) e bloco "Baixar meu currículo" em `/meu-perfil`

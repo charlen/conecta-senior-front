@@ -4,6 +4,7 @@ import { Alerta } from '../../components/molecules/Alerta'
 import { Button } from '../../components/atoms/Button'
 import { Spinner } from '../../components/atoms/Spinner'
 import { ChartWithTable, DataTable, HorizontalBars, SERIES_COLORS, StatCard, type Series } from '../../components/organisms/MetricsCharts'
+import { ImpactSection } from '../../components/organisms/ImpactSection'
 import {
   formatNumber,
   formatSeconds,
@@ -124,6 +125,7 @@ export default function AdminMetricasPage() {
       <StrengthSection state={strength} />
       <FunnelSection state={funnel} />
       <SuggestionsSection state={sugs} />
+      <ImpactSection period={period} />
     </AdminPageTemplate>
   )
 }
