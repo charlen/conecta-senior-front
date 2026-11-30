@@ -648,3 +648,12 @@ Comentários do usuário nos prints, repassados como tarefas com critérios: cam
 **Como foi pedido:** agente Claude Code (Opus) em paralelo com outros; worktree próprio na branch `feat/lacunas-jornadas` (front e backend); sem merge.
 **O que foi entregue:** `EmpresasPage` (/empresas), `CadastroPage` com `tipoInicial` (/empresas/cadastro), `isValidCNPJ`/`maskPhone` e contato do recrutador no `CompanyForm`, grupos na tela de candidatos da vaga, aliases `/empresa/vagas*`. Nenhum dado novo vai para modelos de IA.
 **Validação:** `npm run lint`, `npm run build`, vitest e E2E (Playwright no Docker) desktop e mobile dos grupos empresa, recrutador e público.
+
+---
+
+## 2026-11-30 - Acessibilidade das telas da empresa e do admin, CS-1079 (Claude Code, agente a11y-empresa)
+
+**O que foi pedido:** auditoria com axe-core nas telas da empresa e do admin, teclado nos fluxos-chave, foco preso nos diálogos, tabela alternativa dos gráficos e correção do que aparecer (checklist da seção 8 do PLANO.md).
+**Como foi pedido:** agente Claude Code (Opus) em paralelo com o agente do candidato; worktree próprio na branch `feat/a11y-empresa-admin`; sem merge. O `qwen3-vl:8b` local olhou as capturas; os achados foram conferidos (medição no navegador e axe) antes de mudar.
+**O que foi entregue:** `e2e/a11y-empresa-admin.spec.ts` (axe + alvos + teclado), correções de nome acessível, lista de definição, rolagem com foco nas tabelas, contraste do avatar e alvos de 48px.
+**Validação:** `npm run lint`, `npm run build`, vitest e E2E (Playwright no Docker) desktop e mobile.

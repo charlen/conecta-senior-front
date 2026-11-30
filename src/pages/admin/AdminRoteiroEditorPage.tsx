@@ -423,7 +423,7 @@ export default function AdminRoteiroEditorPage({ id }: { id: number }) {
                         type="button"
                         onClick={() => listenLine(l.kind, l.text)}
                         disabled={player.loading === lineKey(l.kind, l.text)}
-                        className="mt-2 inline-flex min-h-[40px] items-center rounded-lg border border-amber-300 bg-white px-3 text-sm font-semibold text-slate-800 hover:bg-amber-100 focus:outline-none focus:ring-4 focus:ring-primary/30 cursor-pointer disabled:opacity-60"
+                        className="mt-2 inline-flex min-h-[48px] items-center rounded-lg border border-amber-300 bg-white px-3 text-base font-semibold text-slate-800 hover:bg-amber-100 focus:outline-none focus:ring-4 focus:ring-primary/30 cursor-pointer disabled:opacity-60"
                       >
                         {player.loading === lineKey(l.kind, l.text)
                           ? 'Gerando a fala…'
@@ -492,7 +492,7 @@ function BackLink({ onNavigate }: { onNavigate: (href: string) => void }) {
         e.preventDefault()
         onNavigate('/admin/roteiros')
       }}
-      className="inline-flex items-center gap-1 rounded-lg text-base font-semibold text-primary-dark hover:underline focus:outline-none focus:ring-4 focus:ring-primary/30"
+      className="inline-flex min-h-[48px] items-center gap-1 rounded-lg text-base font-semibold text-primary-dark hover:underline focus:outline-none focus:ring-4 focus:ring-primary/30"
     >
       ← Voltar para os roteiros
     </a>

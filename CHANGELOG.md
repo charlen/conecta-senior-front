@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Added (CS-1079: acessibilidade das telas da empresa e do admin)
+- `e2e/a11y-empresa-admin.spec.ts` com `@axe-core/playwright` (WCAG 2.0/2.1/2.2 A e AA) em todas as telas da empresa (`/empresa/painel`, `/empresa/buscar`, `/empresa/candidatos/:id`, `/minhas-vagas` e `/empresa/vagas`, `/vagas/nova`, `/vagas/editar/:id`, `/vagas/:id/candidatos` e `/empresa/vagas/:id/candidatos`, `/minha-empresa`, `/empresas`, `/empresas/cadastro`) e do admin (roteiros, comparar, editor, testar, publicar, arquivada, IA e voz, voz da entrevistadora, entrevistas, métricas com as tabelas alternativas), em desktop e celular, com estados de carregando, vazio e erro; alvos menores que 44px também reprovam
+- Fluxos só com teclado: criar vaga, mudar status, buscar e demonstrar interesse, editar e publicar roteiro, ações manuais da IA; diálogos prendem o foco, Esc cancela e o foco volta ao botão
+
+### Fixed (CS-1079)
+- Revisão da vaga: `<dl>` com `dt`/`dd` direto no grupo (o botão "Alterar" fica num `dd`)
+- Nome acessível começa pelo texto visível (WCAG 2.5.3): "Ligar (11) … para Nome", "Ver na vaga: candidatos de …", "Comparar com outra versão: a versão N", "Usar como base a versão N (cria um rascunho)", "Ouvir referência de …"
+- Tabelas das métricas: a área com rolagem lateral recebe foco (setas) e tem nome
+- Avatar com iniciais: texto azul mais escuro (contraste 4,48 → acima de 7)
+- Alvos de 48px nos menus da empresa e do admin (inclusive no celular, agora com fonte de 16px), "Sair", filtros e ações de Minhas vagas, links do painel, "Ver perfil completo", campos e botões do editor de roteiro, "Voltar ao normal" da velocidade da fala
+
 ### Added (CS-1081/1082: lacunas das jornadas da empresa e do sênior)
 - `/empresas`: página pública para recrutadores (como funciona, por que contratar, chamada para o cadastro); link "Sou empresa e quero contratar" na página inicial
 - `/empresas/cadastro`: cadastro que já começa como empresa (pula a escolha do tipo; "Voltar" mostra a escolha com "Quero contratar" marcado)
