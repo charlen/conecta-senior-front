@@ -42,7 +42,7 @@ export default function AdminEntrevistaDetalhePage({ id }: { id: number }) {
           e.preventDefault()
           back()
         }}
-        className="inline-flex min-h-[44px] items-center rounded-lg text-base font-semibold text-primary-dark hover:underline focus:outline-none focus:ring-4 focus:ring-primary/30"
+        className="inline-flex min-h-[48px] items-center rounded-lg text-base font-semibold text-primary-dark hover:underline focus:outline-none focus:ring-4 focus:ring-primary/30"
       >
         ← Voltar para as entrevistas
       </a>

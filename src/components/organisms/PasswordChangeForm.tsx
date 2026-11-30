@@ -73,7 +73,7 @@ export function PasswordChangeForm({ email, onDone, onCancel, size = 'lg', hideC
               {a => <input {...a} type={type} autoComplete="current-password" className={inputClass(errorFor('current_password'), size)} value={current} onChange={e => setCurrent(e.target.value)} />}
             </ProfileField>
             <button type="button" onClick={sendCode} disabled={busy}
-              className={`text-primary underline underline-offset-4 cursor-pointer ${md ? 'text-sm font-semibold min-h-[36px]' : 'text-xl min-h-[48px]'}`}>
+              className={`text-primary underline underline-offset-4 cursor-pointer ${md ? 'text-base font-semibold min-h-[48px]' : 'text-xl min-h-[48px]'}`}>
               Não lembro minha senha atual
             </button>
           </>
@@ -88,7 +88,7 @@ export function PasswordChangeForm({ email, onDone, onCancel, size = 'lg', hideC
         <ProfileField size={size} id="repeat" label="Digite a nova senha de novo" required error={errorFor('repeat')}>
           {a => <input {...a} type={type} autoComplete="new-password" className={inputClass(errorFor('repeat'), size)} value={repeat} onChange={e => setRepeat(e.target.value)} />}
         </ProfileField>
-        <label className={`flex items-center cursor-pointer ${md ? 'gap-3 text-base min-h-[44px]' : 'gap-4 text-xl min-h-[48px]'}`}>
+        <label className={`flex items-center cursor-pointer ${md ? 'gap-3 text-base min-h-[48px]' : 'gap-4 text-xl min-h-[48px]'}`}>
           <input type="checkbox" className={`${md ? 'h-5 w-5' : 'h-7 w-7'} accent-primary`} checked={show} onChange={e => setShow(e.target.checked)} />
           Mostrar as senhas
         </label>

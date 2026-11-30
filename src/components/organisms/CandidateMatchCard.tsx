@@ -20,7 +20,7 @@ function matchTone(percent: number) {
 }
 
 const linkBase =
-  'inline-flex items-center justify-center gap-2 px-4 py-2 text-base font-semibold rounded-xl min-h-[44px] shadow-sm transition-all focus:outline-none focus:ring-4 focus:ring-[#2563eb]/30'
+  'inline-flex items-center justify-center gap-2 px-4 py-2 text-base font-semibold rounded-xl min-h-[48px] shadow-sm transition-all focus:outline-none focus:ring-4 focus:ring-[#2563eb]/30'
 
 /** Candidate card on the company side: who they are, how compatible, and how to reach them. */
 export function CandidateMatchCard({ candidate: c, jobTitle, position, jobId }: CandidateMatchCardProps) {
@@ -97,7 +97,7 @@ export function CandidateMatchCard({ candidate: c, jobTitle, position, jobId }: 
 
       <a
         href={`/empresa/candidatos/${encodeURIComponent(c.profile_id)}${jobId ? `?vaga=${encodeURIComponent(jobId)}` : ''}`}
-        className="inline-flex text-base font-semibold text-primary underline hover:no-underline focus:outline-none focus:ring-4 focus:ring-primary/30 rounded"
+        className="inline-flex min-h-[48px] items-center text-base font-semibold text-primary underline hover:no-underline focus:outline-none focus:ring-4 focus:ring-primary/30 rounded"
         aria-label={`Ver perfil completo de ${name}`}
       >
         Ver perfil completo
@@ -128,7 +128,7 @@ export function CandidateMatchCard({ candidate: c, jobTitle, position, jobId }: 
             )}
             {tel && (
               <a href={tel} className={`${linkBase} bg-white border border-slate-300 text-slate-800 hover:bg-slate-50`}
-                aria-label={`Ligar para ${name}: ${c.phone}`}>
+                aria-label={`Ligar ${c.phone} para ${name}`}>
                 Ligar {c.phone}
               </a>
             )}

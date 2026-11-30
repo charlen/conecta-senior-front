@@ -15,7 +15,7 @@ export const fieldId = (path: string) => `campo-${path.replace(/[^a-zA-Z0-9]+/g,
 export type Errors = Record<string, string>
 
 const inputClass = (error?: string) =>
-  `w-full rounded-xl border bg-white px-3 py-2.5 text-base text-slate-900 focus:outline-none focus:ring-4 focus:ring-primary/30 disabled:bg-slate-50 disabled:text-slate-700 ${
+  `min-h-[48px] w-full rounded-xl border bg-white px-3 py-2.5 text-base text-slate-900 focus:outline-none focus:ring-4 focus:ring-primary/30 disabled:bg-slate-50 disabled:text-slate-700 ${
     error ? 'border-red-600' : 'border-slate-300'
   }`
 
@@ -110,7 +110,7 @@ function NumberField({ value, onChange, min, max, step, ...field }: Omit<TextPro
 
 export function Toggle({ label, checked, onChange, id }: { label: string; checked: boolean; onChange: (v: boolean) => void; id?: string }) {
   return (
-    <label className="inline-flex min-h-[44px] items-center gap-2 text-base font-semibold text-slate-800 cursor-pointer">
+    <label className="inline-flex min-h-[48px] items-center gap-2 text-base font-semibold text-slate-800 cursor-pointer">
       <input id={id} type="checkbox" className="h-5 w-5 accent-primary" checked={checked} onChange={e => onChange(e.target.checked)} />
       {label}
     </label>
@@ -118,7 +118,7 @@ export function Toggle({ label, checked, onChange, id }: { label: string; checke
 }
 
 const iconButton =
-  'inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-slate-300 bg-white px-2 text-base font-semibold text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-primary/30 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40'
+  'inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-lg border border-slate-300 bg-white px-2 text-base font-semibold text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-primary/30 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40'
 
 type MoveProps = { what: string; index: number; count: number; onMove: (delta: number) => void; onRemove: () => void; readOnly: boolean }
 
@@ -338,7 +338,7 @@ export function BlockCard(props: BlockCardProps) {
         <button
           type="button"
           onClick={props.onAddQuestion}
-          className="mt-3 inline-flex min-h-[44px] items-center rounded-xl border border-dashed border-primary px-4 text-base font-semibold text-primary-dark hover:bg-primary/5 focus:outline-none focus:ring-4 focus:ring-primary/30 cursor-pointer"
+          className="mt-3 inline-flex min-h-[48px] items-center rounded-xl border border-dashed border-primary px-4 text-base font-semibold text-primary-dark hover:bg-primary/5 focus:outline-none focus:ring-4 focus:ring-primary/30 cursor-pointer"
         >
           + Adicionar pergunta neste bloco
         </button>

@@ -107,7 +107,7 @@ test.describe('Minhas vagas (/minhas-vagas)', () => {
     await expect(stats).toContainText('Candidaturas9')
     expect(api.calls).toEqual(expect.arrayContaining(['GET /companies/me', 'GET /companies/me/jobs']))
     await shot(page, info, '60-minhas-vagas-lista', 'Minhas vagas: lista com vagas abertas, pausada e encerrada', {
-      change: 'Mudou: os status agora são Aberta, Pausada e Encerrada, e cada vaga tem botões para pausar, encerrar, retomar ou reabrir (com confirmação).'
+      change: 'Mudou: os status agora são Aberta, Pausada e Encerrada, e cada vaga tem botões para pausar, encerrar, retomar ou reabrir (com confirmação). Acessibilidade: filtros, “Ver candidatos” e “Editar” com 48px e letra maior; menu com 48px.'
     })
 
     const frozen = page.getByRole('group', { name: 'Filtrar por status' }).getByRole('button', { name: /^Pausadas/ })
@@ -116,7 +116,7 @@ test.describe('Minhas vagas (/minhas-vagas)', () => {
     await expectJobsView(page, info, 1)
     await expect(jobs.item('Confeiteira(o)')).toBeVisible()
     await shot(page, info, '61-minhas-vagas-filtro-congeladas', 'Minhas vagas: filtro “Pausadas”', {
-      change: 'Mudou: o filtro “Congeladas” virou “Pausadas” e a vaga pausada mostra os botões Retomar e Encerrar.'
+      change: 'Mudou: o filtro “Congeladas” virou “Pausadas” e a vaga pausada mostra os botões Retomar e Encerrar. Acessibilidade: filtros e botões com 48px e letra maior.'
     })
   })
 
@@ -203,7 +203,7 @@ test.describe('Painel da empresa (/empresa/painel)', () => {
     await expect(page.getByText('helena.rocha@example.com')).toHaveCount(0)
     expect(api.calls).toContain('GET /companies/me/dashboard')
     await shot(page, info, 'b01-painel-empresa', 'Painel da empresa: vagas abertas, candidaturas novas e candidatos sugeridos', {
-      change: 'Tela nova: página inicial da empresa com resumo das vagas e candidaturas, atalhos para publicar vaga e buscar candidatos, candidaturas recentes e candidatos sugeridos com a compatibilidade.'
+      change: 'Tela nova: página inicial da empresa com resumo das vagas e candidaturas, atalhos para publicar vaga e buscar candidatos, candidaturas recentes e candidatos sugeridos com a compatibilidade. Acessibilidade: “Ver todas” e “Buscar mais candidatos” com área de toque de 48px e iniciais com mais contraste.'
     })
   })
 
@@ -440,7 +440,9 @@ test.describe('Nova vaga (/vagas/nova)', () => {
     // Draft kept in sessionStorage while moving between steps (nothing sent yet).
     expect(await page.evaluate(() => sessionStorage.getItem('conecta.vaga.rascunho.nova'))).toContain(newJob.title)
     expect(api.calls).not.toContain('POST /jobs')
-    await shot(page, info, '73-nova-vaga-revisao', 'Nova vaga, passo 4 de 4: revisão com a prévia como o candidato verá')
+    await shot(page, info, '73-nova-vaga-revisao', 'Nova vaga, passo 4 de 4: revisão com a prévia como o candidato verá', {
+      change: 'Acessibilidade: a revisão virou uma lista de definição correta para o leitor de tela; menu com 48px de altura.'
+    })
 
     await button(page, 'Publicar vaga').click()
     await expect(page).toHaveURL(/\/minhas-vagas$/)
@@ -524,7 +526,7 @@ test.describe('Editar vaga (/vagas/editar/:id)', () => {
     await expect(page.getByTestId('job-preview')).toContainText('R$ 2.200 a R$ 2.600')
     expect(api.calls).toContain(`GET /jobs/${JOB_IDS.atendente}`)
     await shot(page, info, '76-editar-vaga-revisao', 'Editar vaga: abre na revisão, com “Alterar” em cada parte', {
-      change: 'Mudou: a situação da vaga saiu do formulário e ganhou um quadro no topo com os botões Pausar e Encerrar, que valem na hora, com confirmação.'
+      change: 'Mudou: a situação da vaga saiu do formulário e ganhou um quadro no topo com os botões Pausar e Encerrar, que valem na hora, com confirmação. Acessibilidade: a revisão virou uma lista de definição correta para o leitor de tela; menu com 48px.'
     })
 
     // "Alterar" opens only that step; its main button goes back to the review.
@@ -700,7 +702,7 @@ test.describe('Candidatos da vaga (/vagas/:id/candidatos)', () => {
     await expect(cards.nth(2).getByRole('link', { name: 'Ver perfil completo de Helena Rocha' }))
       .toHaveAttribute('href', `/empresa/candidatos/p0000000-0000-4000-8000-000000000003?vaga=${JOB_IDS.atendente}`)
     expect(api.calls).toContain(`GET /jobs/${JOB_IDS.atendente}/candidates`)
-    await shot(page, info, '82-candidatos-lista', 'Candidatos da vaga: quem se candidatou e sugeridos pelo sistema', { change: 'A lista foi separada em “Quem se candidatou” e “Sugeridos pelo sistema”, cada grupo do mais compatível para o menos; o número “Nº mais compatível” continua sendo a posição geral.' })
+    await shot(page, info, '82-candidatos-lista', 'Candidatos da vaga: quem se candidatou e sugeridos pelo sistema', { change: 'A lista foi separada em “Quem se candidatou” e “Sugeridos pelo sistema”, cada grupo do mais compatível para o menos; o número “Nº mais compatível” continua sendo a posição geral. Acessibilidade: “Ver perfil completo” com área de toque de 48px e o telefone lido como “Ligar (11) … para Nome”.' })
 
     const filters = page.getByRole('group', { name: 'Filtrar por compatibilidade' })
     await filters.getByRole('button', { name: '80% ou mais' }).click()

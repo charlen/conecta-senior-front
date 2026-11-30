@@ -1,3 +1,4 @@
+import { Spinner } from '../components/atoms/Spinner'
 import { HeroPageTemplate } from '../components/templates/HeroPageTemplate'
 import { homePathFor, roleFromToken } from '../utils/roles'
 import { useEffect, useState } from 'react'
@@ -54,9 +55,19 @@ export function ConfirmPage() {
   return (
     <HeroPageTemplate step={1} total={8} title="Confirmando sua conta" subtitle="Aguarde um instante">
       <div className="max-w-xl text-center space-y-6">
-        {status === 'loading' && <p className="text-xl">Confirmando seu e-mail...</p>}
+        {status === 'loading' && (
+          <p className="flex items-center justify-center gap-4 text-xl">
+            <Spinner /> Confirmando seu e-mail…
+          </p>
+        )}
         {status === 'success' && (<><p className="text-xl text-green-600">{msg}</p><Button variant="primary" onClick={nextStep} className="w-full text-xl py-5">Continuar cadastro</Button></>)}
-        {status === 'error' && <p className="text-xl text-red-600">{msg}</p>}
+        {status === 'error' && (
+          <div role="alert" className="space-y-4">
+            <p className="text-xl text-red-800">{msg}</p>
+            <Button variant="primary" className="w-full" onClick={() => window.location.reload()}>Tentar de novo</Button>
+            <Button variant="secondary" className="w-full" onClick={() => (window.location.href = '/entrar')}>Ir para Entrar</Button>
+          </div>
+        )}
       </div>
     </HeroPageTemplate>
   )

@@ -90,7 +90,7 @@ function ResultCard({ c, position }: { c: SearchCandidate; position: number }) {
       <div className="border-t border-slate-100 pt-4">
         <a
           href={`/empresa/candidatos/${encodeURIComponent(c.profile_id)}`}
-          className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#2563eb] px-5 py-2.5 text-base font-semibold text-white shadow-sm hover:brightness-95 focus:outline-none focus:ring-4 focus:ring-[#2563eb]/30"
+          className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-[#2563eb] px-5 py-2.5 text-base font-semibold text-white shadow-sm hover:brightness-95 focus:outline-none focus:ring-4 focus:ring-[#2563eb]/30"
           aria-label={`Ver perfil de ${name}`}
         >
           Ver perfil

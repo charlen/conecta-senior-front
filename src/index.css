@@ -5,6 +5,7 @@
 :root {
   color-scheme: light;
 }
+
 /*
  * Foco visível forte para quem navega pelo teclado (WCAG 2.4.7 e 1.4.11): os anéis
  * `ring-primary/30` dos componentes ficam claros demais no fundo branco (cerca de 1,6:1).

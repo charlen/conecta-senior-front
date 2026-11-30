@@ -47,7 +47,7 @@ export function SpeechRateInput({ id, value, onChange, disabled, ...aria }: Prop
           {text}
         </output>
         {shown !== 1 && !disabled && (
-          <button type="button" onClick={() => onChange(1)} className="rounded text-sm font-semibold text-primary-dark underline underline-offset-4 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/30 cursor-pointer">
+          <button type="button" onClick={() => onChange(1)} className="inline-flex min-h-[48px] items-center rounded px-1 text-base font-semibold text-primary-dark underline underline-offset-4 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/30 cursor-pointer">
             Voltar ao normal
           </button>
         )}

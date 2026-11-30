@@ -13,7 +13,7 @@ const profileHref = (p: DashboardPerson) =>
   `/empresa/candidatos/${encodeURIComponent(p.profile_id)}${p.job_id ? `?vaga=${encodeURIComponent(p.job_id)}` : ''}`
 
 const linkBtn =
-  'inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-xl px-4 text-base font-semibold focus:outline-none focus:ring-4 focus:ring-primary/30'
+  'inline-flex min-h-[48px] items-center justify-center whitespace-nowrap rounded-xl px-4 text-base font-semibold focus:outline-none focus:ring-4 focus:ring-primary/30'
 const primaryLink = `${linkBtn} bg-primary text-white hover:brightness-95`
 const secondaryLink = `${linkBtn} border border-slate-300 bg-white text-slate-800 hover:bg-slate-50`
 
@@ -132,7 +132,7 @@ export default function EmpresaPainelPage() {
 
           <div className="mt-6 grid gap-6 lg:grid-cols-2 lg:items-start">
             <Section id="open-jobs-title" title="Vagas abertas"
-              action={data.jobs.total > 0 ? <a href="/minhas-vagas" className="text-base font-semibold text-primary hover:underline focus:outline-none focus:ring-4 focus:ring-primary/30 rounded">Ver todas</a> : undefined}>
+              action={data.jobs.total > 0 ? <a href="/minhas-vagas" className="inline-flex min-h-[48px] items-center text-base font-semibold text-primary hover:underline focus:outline-none focus:ring-4 focus:ring-primary/30 rounded">Ver todas</a> : undefined}>
               {data.open_jobs.length === 0 ? (
                 <div className="px-5 py-8 text-center" data-testid="panel-no-open-jobs">
                   <p className="text-base text-slate-700">
@@ -173,7 +173,7 @@ export default function EmpresaPainelPage() {
                       <PersonLine p={a}>
                         <>para <strong className="font-semibold text-slate-800">{a.job_title}</strong> em {formatJobDate(a.applied_at)}</>
                       </PersonLine>
-                      <a href={candidatesHref(a.job_id)} className={`${secondaryLink} shrink-0`} aria-label={`Ver candidatos de ${a.job_title}`}>Ver na vaga</a>
+                      <a href={candidatesHref(a.job_id)} className={`${secondaryLink} shrink-0`} aria-label={`Ver na vaga: candidatos de ${a.job_title}`}>Ver na vaga</a>
                     </li>
                   ))}
                 </ul>
@@ -183,7 +183,7 @@ export default function EmpresaPainelPage() {
 
           <div className="mt-6">
             <Section id="suggested-title" title="Candidatos sugeridos para suas vagas"
-              action={<a href="/empresa/buscar" className="text-base font-semibold text-primary hover:underline focus:outline-none focus:ring-4 focus:ring-primary/30 rounded">Buscar mais candidatos</a>}>
+              action={<a href="/empresa/buscar" className="inline-flex min-h-[48px] items-center text-base font-semibold text-primary hover:underline focus:outline-none focus:ring-4 focus:ring-primary/30 rounded">Buscar mais candidatos</a>}>
               <p className="px-4 pt-3 text-base text-slate-700 md:px-5">
                 Pessoas que ainda não se candidataram, com a vaga aberta mais compatível com o perfil de cada uma.
               </p>

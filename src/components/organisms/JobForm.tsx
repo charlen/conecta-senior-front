@@ -442,7 +442,7 @@ export function JobForm({
             Faixa salarial <span className="ml-1 text-sm font-normal text-slate-600">(opcional)</span>
           </legend>
           <p className="text-sm text-slate-600">Vagas com faixa salarial recebem candidaturas mais alinhadas.</p>
-          <label htmlFor={jobFieldId('salary_negotiable')} className="flex min-h-[44px] w-fit items-center gap-3 cursor-pointer">
+          <label htmlFor={jobFieldId('salary_negotiable')} className="flex min-h-[48px] w-fit items-center gap-3 cursor-pointer">
             <input id={jobFieldId('salary_negotiable')} type="checkbox" checked={values.salaryNegotiable}
               onChange={e => set('salaryNegotiable', e.target.checked)}
               className="h-5 w-5 rounded border-slate-400 accent-primary focus:outline-none focus:ring-4 focus:ring-primary/30" />
@@ -515,15 +515,16 @@ export function JobForm({
           {stepHeading}
           <dl className="mt-4 divide-y divide-slate-200" data-testid="job-summary">
             {summaryRows.map(row => (
-              <div key={row.key} className="flex items-start gap-3 py-3">
-                <div className="min-w-0 flex-1">
-                  <dt className="text-sm font-semibold text-slate-600">{row.label}</dt>
-                  <dd className="mt-0.5 text-base text-slate-900 break-words">{row.value}</dd>
-                </div>
-                <Button type="button" size="md" variant="secondary" onClick={() => change(row.key)}
-                  aria-label={`Alterar: ${row.label}`} className="shrink-0">
-                  Alterar
-                </Button>
+              // dt/dd direto no grupo (o leitor de tela anuncia "termo/definição"); o botão fica num dd à direita.
+              <div key={row.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 py-3">
+                <dt className="col-start-1 text-sm font-semibold text-slate-600">{row.label}</dt>
+                <dd className="col-start-1 mt-0.5 text-base text-slate-900 break-words">{row.value}</dd>
+                <dd className="col-start-2 row-span-2 row-start-1">
+                  <Button type="button" size="md" variant="secondary" onClick={() => change(row.key)}
+                    aria-label={`Alterar: ${row.label}`} className="shrink-0">
+                    Alterar
+                  </Button>
+                </dd>
               </div>
             ))}
           </dl>

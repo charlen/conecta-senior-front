@@ -651,8 +651,9 @@ test.describe('Vagas (/vagas)', () => {
     await loginAs(page, 'candidate')
     api.on('GET /match/me', () => ({ status: 500, body: { error: 'db error' } }))
     await page.goto('/vagas')
-    await expect(page.getByRole('alert')).toHaveText('Não conseguimos carregar as vagas agora. Tente novamente em instantes.')
-    await shot(page, info, '52-vagas-erro', 'Vagas: erro ao carregar (API fora do ar)', { change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda).' })
+    await expect(page.getByRole('alert')).toContainText('Não conseguimos carregar as vagas agora. Tente novamente em instantes.')
+    await expect(page.getByRole('alert').getByRole('button', { name: 'Tentar de novo' })).toBeVisible()
+    await shot(page, info, '52-vagas-erro', 'Vagas: erro ao carregar (API fora do ar)', { change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda). O erro ganhou o botão "Tentar de novo", que carrega as vagas outra vez sem recarregar a página.' })
   })
 
   test('perfil sem experiência: compatibilidade indisponível', async ({ page, api }, info) => {

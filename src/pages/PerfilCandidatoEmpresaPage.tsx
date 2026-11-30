@@ -33,7 +33,7 @@ function backLink(jobId: string): { href: string; label: string } {
 }
 
 const linkBase =
-  'inline-flex items-center justify-center gap-2 px-4 py-2 text-base font-semibold rounded-xl min-h-[44px] shadow-sm transition-all focus:outline-none focus:ring-4 focus:ring-[#2563eb]/30'
+  'inline-flex items-center justify-center gap-2 px-4 py-2 text-base font-semibold rounded-xl min-h-[48px] shadow-sm transition-all focus:outline-none focus:ring-4 focus:ring-[#2563eb]/30'
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -61,7 +61,7 @@ function ContactBlock({ p }: { p: CompanyCandidateProfile }) {
         )}
         {tel && (
           <a href={tel} className={`${linkBase} bg-white border border-slate-300 text-slate-800 hover:bg-slate-50`}
-            aria-label={`Ligar para ${name}: ${c.phone}`}>Ligar {c.phone}</a>
+            aria-label={`Ligar ${c.phone} para ${name}`}>Ligar {c.phone}</a>
         )}
         {mail && (
           <a href={mail} className={`${linkBase} bg-[#2563eb] text-white hover:brightness-95`}

@@ -14,7 +14,7 @@ export function Avatar({ src, name, size = 'lg' }: AvatarProps) {
     <img src={src} alt={`Foto de ${name || 'perfil'}`} className={`${sizes[size]} rounded-full object-cover border-4 border-primary/20`} />
   ) : (
     <div role="img" aria-label={`Sem foto. Iniciais ${initials}`}
-      className={`${sizes[size]} flex items-center justify-center rounded-full bg-primary/10 font-bold text-primary border-4 border-primary/20`}>
+      className={`${sizes[size]} flex items-center justify-center rounded-full bg-primary/10 font-bold text-blue-800 border-4 border-primary/20`}>
       {initials}
     </div>
   )

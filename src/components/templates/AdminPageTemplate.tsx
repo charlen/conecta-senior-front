@@ -36,8 +36,8 @@ export function AdminPageTemplate({ children, current, onNavigate }: AdminPageTe
           e.preventDefault()
           go(item.href)
         }}
-        className={`flex items-center justify-between gap-2 rounded-lg font-semibold focus:outline-none focus:ring-4 focus:ring-primary/30 ${
-          compact ? 'px-2 py-2 text-sm justify-center text-center' : 'px-3 py-2.5 text-base'
+        className={`flex min-h-[48px] items-center justify-between gap-2 rounded-lg font-semibold focus:outline-none focus:ring-4 focus:ring-primary/30 ${
+          compact ? 'px-1 py-2 text-base justify-center text-center' : 'px-3 py-2.5 text-base'
         } ${active ? 'bg-primary/10 text-primary-dark' : 'text-slate-700 hover:bg-slate-100'}`}
       >
         <span>{item.label}</span>{' '}
@@ -59,7 +59,7 @@ export function AdminPageTemplate({ children, current, onNavigate }: AdminPageTe
               e.preventDefault()
               go('/admin/roteiros')
             }}
-            className="flex items-center gap-2 rounded-lg focus:outline-none focus:ring-4 focus:ring-primary/30"
+            className="flex min-h-[48px] items-center gap-2 rounded-lg focus:outline-none focus:ring-4 focus:ring-primary/30"
           >
             <span className="text-lg font-extrabold tracking-tight text-slate-900">Conecta Sênior</span>
             <span className="rounded-md bg-amber-500 px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide text-slate-950">Admin</span>
@@ -69,7 +69,7 @@ export function AdminPageTemplate({ children, current, onNavigate }: AdminPageTe
             <button
               type="button"
               onClick={() => setLogoutOpen(true)}
-              className="min-h-[40px] rounded-lg border border-slate-300 px-3 text-base font-semibold text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-primary/30 cursor-pointer"
+              className="min-h-[48px] rounded-lg border border-slate-300 px-3 text-base font-semibold text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-primary/30 cursor-pointer"
             >
               Sair
             </button>

@@ -54,7 +54,7 @@ const isSmallScreen = () => typeof window.matchMedia === 'function' && window.ma
 const join = (...parts: string[]) => parts.map(p => p.trim()).filter(Boolean).join(' · ')
 
 export function ProfileReviewFlow({ mode, seed, onFinish, header, footer }: ProfileReviewFlowProps) {
-  const { profile, errors, status, message, save, clearFeedback, photoUrl, setPhotoUrl, matchingUpdated } = useCandidateProfile(seed)
+  const { profile, errors, status, message, save, clearFeedback, photoUrl, setPhotoUrl, matchingUpdated, reload } = useCandidateProfile(seed)
   const [flash, setFlash] = useState<string | null>(null)
   const [view, setView] = useState<View>({ type: 'summary' })
   const [working, setWorking] = useState<CandidateProfile | null>(null)
@@ -71,10 +71,21 @@ export function ProfileReviewFlow({ mode, seed, onFinish, header, footer }: Prof
     headingRef.current?.focus()
   }, [view])
 
+  if (status === 'error' && !profile) {
+    return (
+      <div className="space-y-6">
+        {header}
+        <div role="alert" className="rounded-3xl border-2 border-red-700 bg-red-50 p-6 space-y-4">
+          <p className="text-xl text-red-900">{message || 'Não conseguimos carregar seu perfil.'}</p>
+          <Button variant="primary" className="w-full md:w-auto" onClick={reload}>Tentar de novo</Button>
+        </div>
+      </div>
+    )
+  }
   if (status === 'loading' || !profile) {
     return (
       <div className="flex items-center gap-4 text-xl" role="status">
-        {status === 'error' ? <Alerta tipo="erro">{message}</Alerta> : <><Spinner /> Carregando seu perfil...</>}
+        <Spinner /> Carregando seu perfil…
       </div>
     )
   }

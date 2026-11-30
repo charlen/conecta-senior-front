@@ -181,7 +181,7 @@ export default function AdminEntrevistasPage() {
                         e.preventDefault()
                         go(`/admin/entrevistas/${s.id}`)
                       }}
-                      className="mt-3 inline-flex min-h-[44px] items-center rounded-xl border border-slate-300 px-4 text-base font-semibold text-primary-dark hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-primary/30"
+                      className="mt-3 inline-flex min-h-[48px] items-center rounded-xl border border-slate-300 px-4 text-base font-semibold text-primary-dark hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-primary/30"
                     >
                       Ver a entrevista de {s.candidato.nome}
                     </a>
