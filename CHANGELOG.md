@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+### Added (CS-1078: acessibilidade das telas públicas e do candidato)
+- `e2e/a11y-candidato.spec.ts`: axe-core (WCAG 2.0/2.1/2.2 A e AA + boas práticas) em landing, entrar, cadastro, verificar, confira seu e-mail, ajuda, privacidade, termos, guia de linguagem, /empresas, começar (método, 7 passos, revisão, PDF, voz, confirmado), entrevista, vagas (lista, diálogo, vazia, erro), preparar, meu perfil, melhorar currículo, minhas candidaturas, interesses e aprender, em desktop e celular; alvos menores que 48px e textos menores que 16px reprovam; reflow em 320px sem rolagem lateral
+- Fluxos só com teclado (desktop): entrar com código, candidatar-se (diálogo prende o foco, Esc volta ao botão), desistir em Minhas candidaturas, entrevista digitando, aceitar sugestão da IA
+
+### Fixed (CS-1078)
+- Foco visível forte para teclado em botões e links (contorno azul-escuro de 3px em `src/index.css`; os anéis `ring-primary/30` tinham ~1,6:1); `--focus-color: #fff` em fundo escuro
+- Um `h1` e um `<main>` por tela: formulário passo a passo, /vagas, enviar currículo, confira seu e-mail, verificar e perfil confirmado; o "Conecta Sênior" do topo do candidato deixou de ser título; `Heading` ganhou `level`
+- Barra de progresso do formulário com nome; ScoreGauge sem `figure role=img`; ordem dos títulos em /aprender; rodapé do entrar/cadastro dentro de `<footer>`
+- Nome acessível de "Destacar minha experiência para esta vaga: <vaga>" começa pelo texto visível (WCAG 2.5.3); busca de vagas com nome
+- "Não informado" com contraste suficiente (2,6:1 → acima de 4,5:1); selo do landing legível sobre a foto; "Olá", e-mail e resumo de /vagas e títulos das telas de confirmação em 18px ou mais
+- `Alerta live` anuncia erros e sucessos ao leitor de tela (entrar, cadastro, perfil, foto, senha, verificar, PDF, voz, vagas); depois de confirmar candidatura, desistência ou interesse o foco vai para o aviso (`useFocusOnShow`), em vez de se perder no topo
+- `PasswordChangeForm` no tamanho médio: "Não lembro minha senha atual" e "Mostrar a senha" com 48px e letra de 16px
+
 ### Added (CS-1012/1013: observabilidade da IA)
 - "IA e voz": "Uso da IA" com chamadas, erros, tempo típico (p50) e nos piores casos (p95), tokens e custo estimado do externo, por provedor, tipo de uso ou dia (`GET /admin/ai/usage`); "Linha do tempo da IA" com cada troca de provedor, motivo e aviso enviado (`GET /admin/ai/breaker/events`); seção "Custo e alertas" (preço do externo por milhão de tokens, aviso por e-mail)
 ### Added (CS-1079: acessibilidade das telas da empresa e do admin)

@@ -10,8 +10,8 @@ export default function ConfirmadoPage() {
   return (
     <main className="min-h-screen bg-surface p-6 flex items-center justify-center">
       <div className="max-w-md text-center bg-white rounded-xl p-8">
-        <Heading level={1}>Perfil confirmado!</Heading>
-        <Text className="mt-4">Seu perfil foi criado com sucesso. Agora você pode explorar vagas compatíveis.</Text>
+        <Heading level={1} className="text-3xl font-bold text-slate-900">Perfil confirmado!</Heading>
+        <Text className="mt-4 text-xl leading-relaxed text-slate-700">Seu perfil foi criado com sucesso. Agora você pode explorar vagas compatíveis.</Text>
         <Button className="mt-6" variant="primary" onClick={handleContinue}>Continuar</Button>
       </div>
     </main>

@@ -78,6 +78,7 @@ Playwright 1.65.1 com API simulada no próprio Playwright (`page.route` em `http
 - `e2e/fixtures/candidatoData.ts`: dados e handlers só do grupo candidato, registrados por teste (`useProfileValidation` = 422 `fields` do `PUT /profiles/me`, `useResumeUpload`, `usePhotoStorage` = presign → PUT na URL assinada → confirm/DELETE, `usePasswordChange` = 401 de senha atual/código), PDF e PNG gerados em código (`resumePdf()`, `photoPng()`).
 
 - `e2e/a11y-empresa-admin.spec.ts`: acessibilidade das telas da empresa e do admin (CS-1079): `audit(page, info, rótulo)` roda o axe (`@axe-core/playwright`, WCAG 2.0/2.1/2.2 A e AA) e reprova alvos menores que 44px; fluxos só com teclado (`tabTo`, `expectFocusTrapped`) rodam só no desktop. Não grava prints.
+- `e2e/a11y-candidato.spec.ts`: acessibilidade das telas públicas e do candidato (CS-1078): `axe(page, info, rótulo)` roda o axe (WCAG 2.0/2.1/2.2 A e AA + boas práticas) e reprova alvos menores que 48px e textos menores que 16px; fluxos só com teclado (`tabTo`, `focused`) e reflow em 320px rodam só no desktop. Não grava prints. O relógio congelado é liberado (`page.clock.resume()`) antes do axe, que usa timers.
 
 **Adicionar um caso**: crie/edite `e2e/<grupo>.spec.ts`, importe `test`/`expect` de `./fixtures/test`, ajuste dados por `api.state`/`api.on` antes do `page.goto`, espere o estado final com `expect` (nunca `waitForTimeout`) e chame `shot`. Um print por estado relevante.
 

@@ -679,6 +679,15 @@ Comentários do usuário nos prints, repassados como tarefas com critérios: cam
 
 ---
 
+## 2026-11-30 - Acessibilidade das telas públicas e do candidato, CS-1078 (Claude Code, agente a11y-candidato)
+
+**O que foi pedido:** auditoria com axe-core nas telas públicas e do candidato (desktop e celular), teclado nos fluxos-chave (entrar, candidatar-se, entrevista digitando, aceitar sugestão), diálogos com foco preso e correção do que aparecer (checklist da seção 8 do PLANO.md).
+**Como foi pedido:** agente Claude Code (Opus) em paralelo com o agente da empresa; worktree próprio na branch `feat/a11y-candidato`; sem merge. O `qwen3-vl:8b` local olhou capturas; cada achado foi conferido (medição de contraste nos pixels, axe, recorte da captura) antes de mudar: só o selo do landing sobre a foto se confirmou (2,7:1); os demais (texto "cortado", chips pequenos) eram efeito do recorte ou já tinham 16px.
+**O que foi entregue:** `e2e/a11y-candidato.spec.ts` (axe + alvos 48px + texto 16px + teclado + reflow 320px), foco visível global, h1/main por tela, `Alerta live`, `useFocusOnShow`, contraste e tamanhos.
+**Validação:** `npm run lint`, `npm run build`, vitest e E2E completo (Playwright no Docker) desktop e mobile; capturas comparadas pixel a pixel com `origin/feat/rodada-3`, cada alteração com nota `change`.
+
+---
+
 ## 2026-11-30 - Acessibilidade das telas da empresa e do admin, CS-1079 (Claude Code, agente a11y-empresa)
 
 **O que foi pedido:** auditoria com axe-core nas telas da empresa e do admin, teclado nos fluxos-chave, foco preso nos diálogos, tabela alternativa dos gráficos e correção do que aparecer (checklist da seção 8 do PLANO.md).

@@ -31,7 +31,7 @@ test.use({ actionTimeout: 15_000 })
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']
 
 /**
- * Público 60+ (RNF-02): alvos de toque com pelo menos 44x44 px (links dentro de um texto
+ * Público 60+ (RNF-02): alvos de toque com pelo menos 48x48 px (seção 4 e 8 do PLANO.md) (links dentro de um texto
  * ficam de fora, como no WCAG 2.5.8) e nenhum texto menor que 16 px.
  */
 async function sizes(page: Page) {
@@ -68,7 +68,7 @@ async function sizes(page: Page) {
       if (size < minFont) tiny.push(`${describe(el)} ${size}px`)
     }
     return { small, tiny }
-  }, { minTarget: 44, minFont: 16 })
+  }, { minTarget: 48, minFont: 16 })
 }
 
 /** Regras desligadas de propósito (motivo ao lado). Vazio = nenhuma exceção. */
@@ -96,7 +96,7 @@ async function axe(page: Page, info: TestInfo, label: string) {
   expect.soft(found, `violações do axe em "${label}"`).toEqual([])
   const { small, tiny } = await sizes(page)
   if (small.length || tiny.length) writeFileSync(info.outputPath(`sizes-${label}.json`), JSON.stringify({ small, tiny }, null, 2))
-  expect.soft(small, `alvos de toque menores que 44 px em "${label}"`).toEqual([])
+  expect.soft(small, `alvos de toque menores que 48 px em "${label}"`).toEqual([])
   expect.soft(tiny, `textos menores que 16 px em "${label}"`).toEqual([])
 }
 

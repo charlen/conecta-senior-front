@@ -161,7 +161,7 @@ test.describe('Candidato: interesses recebidos (/interesses)', () => {
     const notice = page.getByTestId('interests-notice')
     await expect(notice).toContainText('1 empresa quer conversar com você')
     await shot(page, info, 'c11-inicio-aviso-interesses', 'Vagas sugeridas: aviso de empresa interessada',
-      'Aviso no início quando há interesse aguardando resposta, com “Ver interesses”; o menu ganhou “Interesses recebidos”.')
+      'Aviso no início quando há interesse aguardando resposta, com “Ver interesses”; o menu ganhou “Interesses recebidos”. Acessibilidade: no cartão do perfil, “Olá”, o e-mail e o resumo passaram a 18 px, mais escuros, para ler sem esforço.')
 
     await notice.getByRole('link', { name: 'Ver interesses' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Empresas interessadas em você' })).toBeVisible()

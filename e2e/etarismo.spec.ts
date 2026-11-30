@@ -68,7 +68,7 @@ test.describe('Destacar experiência recente e relevante (CS-0968)', () => {
     await expect(link).toHaveAttribute('href', `/melhorar-curriculo?vaga=${job.id}`)
     await shot(page, info, 'h01-vaga-destacar-experiencia', 'Vagas: link “Destacar minha experiência para esta vaga” no cartão da vaga', {
       element: card,
-      change: 'Novo link no cartão da vaga leva à ajuda da IA focada nesta vaga, para destacar as experiências mais recentes e as que combinam com ela.'
+      change: 'Novo link no cartão da vaga leva à ajuda da IA focada nesta vaga, para destacar as experiências mais recentes e as que combinam com ela. Acessibilidade: só desloca alguns pixels porque o resumo no cartão do perfil ficou maior; esta área não mudou.'
     })
 
     await link.click()

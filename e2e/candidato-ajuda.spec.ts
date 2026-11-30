@@ -185,7 +185,7 @@ test.describe('Salvar o perfil atualiza as vagas sugeridas', () => {
     await expect(page.getByText('Suas vagas sugeridas serão atualizadas em alguns minutos.')).toBeVisible()
     await expect(page.getByRole('link', { name: 'Ver vagas sugeridas' })).toHaveAttribute('href', '/vagas')
     await shot(page, info, 'd07-perfil-salvo-vagas-pendentes', 'Meu perfil salvo: vagas sugeridas serão atualizadas em alguns minutos', {
-      change: 'Quando o recálculo da compatibilidade não termina na hora, o aviso diz que as vagas sugeridas serão atualizadas em alguns minutos, com link para as vagas. Novo bloco “Baixar meu currículo” no fim do perfil, com o PDF acessível.'
+      change: 'Quando o recálculo da compatibilidade não termina na hora, o aviso diz que as vagas sugeridas serão atualizadas em alguns minutos, com link para as vagas. Novo bloco “Baixar meu currículo” no fim do perfil, com o PDF acessível. Acessibilidade: “Não informado” passou a um cinza mais escuro, com contraste suficiente (antes 2,6:1).'
     })
   })
 })

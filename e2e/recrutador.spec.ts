@@ -248,7 +248,7 @@ test.describe('Dados da empresa (/minha-empresa)', () => {
     await expect(byId(page, 'company-recruiter_phone')).toHaveValue('(11) 98765-0000')
     await expect(page.getByTestId('password-section')).toContainText('rh@padariabomdia.example.com')
     await shot(page, info, '65-minha-empresa-dados', 'Dados da empresa: nome, CNPJ, site, contato do recrutador e acesso à conta', {
-      change: 'Ganhou o bloco “Contato do recrutador” (nome e telefone com DDD) e a dica de que o CNPJ é conferido.'
+      change: 'Ganhou o bloco “Contato do recrutador” (nome e telefone com DDD) e a dica de que o CNPJ é conferido. Acessibilidade: “Não lembro minha senha atual” e “Mostrar a senha” passaram a ter área de toque de 48 px e letra de 16 px.'
     })
 
     // Client validation (utils/jobValidation validateCompany): nothing is sent.
@@ -265,7 +265,7 @@ test.describe('Dados da empresa (/minha-empresa)', () => {
     await expect(byId(page, 'company-company_name')).toBeFocused()
     expect(api.calls).not.toContain('PUT /companies/me')
     await shot(page, info, '66-minha-empresa-erros', 'Dados da empresa: erros de validação nos campos', {
-      change: 'O telefone do recrutador também é conferido (DDD + número).'
+      change: 'O telefone do recrutador também é conferido (DDD + número). Acessibilidade: “Não lembro minha senha atual” e “Mostrar a senha” passaram a ter área de toque de 48 px e letra de 16 px.'
     })
 
     // CS-1081: 14 números, mas dígitos verificadores errados
@@ -278,7 +278,7 @@ test.describe('Dados da empresa (/minha-empresa)', () => {
     await expect(byId(page, 'company-cnpj')).toBeFocused()
     expect(api.calls).not.toContain('PUT /companies/me')
     await shot(page, info, 'k01-minha-empresa-cnpj-invalido', 'Dados da empresa: CNPJ com dígitos verificadores errados', {
-      change: 'Novo: o CNPJ é conferido pelos dígitos verificadores, no navegador e no servidor, com mensagem simples.'
+      change: 'Novo: o CNPJ é conferido pelos dígitos verificadores, no navegador e no servidor, com mensagem simples. Acessibilidade: “Não lembro minha senha atual” e “Mostrar a senha” passaram a ter área de toque de 48 px e letra de 16 px.'
     })
 
     // "www…" (what people type) is completed with https:// when the field loses focus; the backend requires the scheme.
@@ -293,7 +293,7 @@ test.describe('Dados da empresa (/minha-empresa)', () => {
     await expect(byId(page, 'company-website')).toHaveValue('https://www.padariabomdia.com.br')
     await expect(fieldError(page, 'company-website')).toHaveCount(0)
     await shot(page, info, '67-minha-empresa-site-completado', 'Dados da empresa: site digitado sem https:// é completado automaticamente', {
-      change: 'Mostra também o contato do recrutador preenchido, com o telefone formatado enquanto digita.'
+      change: 'Mostra também o contato do recrutador preenchido, com o telefone formatado enquanto digita. Acessibilidade: “Não lembro minha senha atual” e “Mostrar a senha” passaram a ter área de toque de 48 px e letra de 16 px.'
     })
 
     await section.getByRole('button', { name: 'Salvar alterações' }).click()
@@ -305,7 +305,7 @@ test.describe('Dados da empresa (/minha-empresa)', () => {
       recruiter_name: 'Carla Mendes Souza', recruiter_phone: '11987654321'
     })
     expect(api.state.companies[COMPANY_USER_ID].company_name).toBe('Padaria Bom Dia Ltda')
-    await shot(page, info, '68-minha-empresa-salva', 'Dados da empresa: alterações salvas', { change: 'O formulário ganhou o contato do recrutador.' })
+    await shot(page, info, '68-minha-empresa-salva', 'Dados da empresa: alterações salvas', { change: 'O formulário ganhou o contato do recrutador. Acessibilidade: “Não lembro minha senha atual” e “Mostrar a senha” passaram a ter área de toque de 48 px e letra de 16 px.' })
 
     await page.goto('/minhas-vagas')
     await expect(page.getByTestId('company-title')).toHaveText('Padaria Bom Dia Ltda')

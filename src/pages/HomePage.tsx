@@ -126,9 +126,9 @@ export function HomePage() {
             </div>
             <div className="mt-6 space-y-4">
               <div className="text-center">
-                <p className="text-base text-slate-600 uppercase tracking-wide">Olá</p>
+                <p className="text-lg text-slate-600 uppercase tracking-wide">Olá</p>
                 <h2 className="text-2xl font-bold mt-1">{profile?.name || 'Usuário'}</h2>
-                <p className="text-slate-600 mt-1">{profile?.email || ''}</p>
+                <p className="text-lg text-slate-600 mt-1 break-all">{profile?.email || ''}</p>
                 {profile?.bio && (
                   <p className="text-slate-700 mt-3 text-lg leading-relaxed">{profile.bio}</p>
                 )}

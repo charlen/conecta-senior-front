@@ -29,7 +29,7 @@ test.describe('Estados de carregando, vazio e erro', () => {
     await expect(alert).toBeVisible()
     await expect(alert.getByRole('button', { name: 'Tentar de novo' })).toBeVisible()
     await shot(page, info, 'j01-vagas-erro-tentar-de-novo', 'Vagas sugeridas: erro ao carregar, com "Tentar de novo"', {
-      change: 'Tela nova: quando as vagas não carregam, a mensagem fica em destaque com o botão "Tentar de novo", sem precisar recarregar a página.'
+      change: 'Tela nova: quando as vagas não carregam, a mensagem fica em destaque com o botão "Tentar de novo", sem precisar recarregar a página. Acessibilidade: no cartão do perfil, “Olá”, o e-mail e o resumo passaram a 18 px, mais escuros, para ler sem esforço.'
     })
     await alert.getByRole('button', { name: 'Tentar de novo' }).click()
     await expect(alert).toBeHidden()
@@ -43,7 +43,7 @@ test.describe('Estados de carregando, vazio e erro', () => {
     await page.getByPlaceholder('Cargo, empresa ou palavra-chave').fill('astronauta')
     await expect(page.getByText('Nenhuma vaga encontrada para essa busca.')).toBeVisible()
     await shot(page, info, 'j02-vagas-busca-vazia', 'Vagas sugeridas: busca sem resultado', {
-      change: 'Tela nova: a busca sem resultado aparece num cartão com o botão "Ver todas as vagas", que limpa a busca.'
+      change: 'Tela nova: a busca sem resultado aparece num cartão com o botão "Ver todas as vagas", que limpa a busca. Acessibilidade: no cartão do perfil, “Olá”, o e-mail e o resumo passaram a 18 px, mais escuros, para ler sem esforço.'
     })
     await page.getByRole('button', { name: 'Ver todas as vagas' }).click()
     await expect(page.getByPlaceholder('Cargo, empresa ou palavra-chave')).toHaveValue('')

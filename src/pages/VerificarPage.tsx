@@ -37,7 +37,7 @@ export default function VerificarPage() {
   return (
     <main className="min-h-screen flex items-center justify-center bg-surface p-6">
       <div className="w-full max-w-md bg-white rounded-xl p-8 shadow text-center">
-        <Heading level={1}>Verificando</Heading>
+        <Heading level={1} className="text-3xl font-bold text-slate-900">Verificando</Heading>
         {status === 'loading' && (
           <p className="mt-6 flex items-center justify-center gap-4 text-xl text-slate-700">
             <Spinner /> Confirmando sua conta…

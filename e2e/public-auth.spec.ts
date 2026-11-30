@@ -34,7 +34,7 @@ test.describe('Páginas públicas', () => {
     await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible()
     await expect(page.locator('img[src="/assets/hero.jpg"]')).toHaveJSProperty('complete', true)
     await expect(page.getByText('Feito com carinho para a geração 60+')).toBeVisible()
-    await shot(page, info, '01-landing', 'Página inicial (boas-vindas)', { change: 'Ganhou o link “Sou empresa e quero contratar”, para a nova página /empresas, abaixo do botão principal.' })
+    await shot(page, info, '01-landing', 'Página inicial (boas-vindas)', { change: 'Ganhou o link “Sou empresa e quero contratar”, para a nova página /empresas, abaixo do botão principal. Acessibilidade: o selo “Plataforma Inclusiva” ganhou fundo escuro e letra de 16 px, para ser lido sobre a foto.' })
   })
 
   test('política de privacidade e termos de uso', async ({ page }, info) => {
@@ -236,7 +236,7 @@ test.describe('Entrar (/entrar)', () => {
     await expect(page.getByText('Contador(a) consultor(a)')).toBeVisible()
     await expect(page.getByText('Vagas ordenadas da mais compatível para a menos compatível com o seu perfil.')).toBeVisible()
     expect(api.calls).toEqual(expect.arrayContaining(['GET /profiles/me', 'GET /match/me']))
-    await shot(page, info, '21-entrar-sucesso-candidato', 'Entrar: candidato vai para as vagas compatíveis', { change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda). Cada vaga ganhou o link “Adaptar currículo e carta para esta vaga”, que leva para a preparação da candidatura.' })
+    await shot(page, info, '21-entrar-sucesso-candidato', 'Entrar: candidato vai para as vagas compatíveis', { change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda). Cada vaga ganhou o link “Adaptar currículo e carta para esta vaga”, que leva para a preparação da candidatura. Acessibilidade: no cartão do perfil, “Olá”, o e-mail e o resumo passaram a 18 px, mais escuros, para ler sem esforço.' })
   })
 
   test('com senha: erro de credencial e empresa vai para o painel', async ({ page }, info) => {
