@@ -111,6 +111,8 @@ describe('limites, retenção e apagar respostas (CS-1043/1044/1063/1064)', () =
     reply(200, 'RIFF', 'audio/wav')
     expect((await interviewApi.turnAudio(7))?.type).toBe('audio/wav')
     expect(calls[0].url).toBe(`${API}/interview/sessions/7/turn/audio`)
+    // CS-1128: mesma URL em todos os turnos → nunca reaproveitar o áudio guardado pelo navegador
+    expect(calls[0].init?.cache).toBe('no-store')
     reply(404, { error: 'not found' })
     expect(await interviewApi.turnAudio(7)).toBeNull()
     reply(503, { error: 'tts_unavailable' })

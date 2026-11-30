@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed (CS-1128: áudio do aprofundamento na entrevista)
+- `/comecar/entrevista`: no aprofundamento, a voz repetia a primeira pergunta. O áudio do turno vem sempre da mesma URL e o navegador reaproveitava o que tinha guardado. `interviewApi.turnAudio` agora busca com `cache: 'no-store'`; o backend também passou a responder `no-store`. O e2e confere que cada turno busca o próprio áudio, sem cache.
+
 ### Fixed (CS-1083: reenviar e-mail de confirmação)
 - `/confira-seu-email`: "Reenviar e-mail" chama `POST /users/resend-confirmation` (`authApi.resendConfirmation`), com espera de 60 s entre reenvios (botão desabilitado com a contagem), aviso de sucesso (`role=status`) ou erro (`role=alert`) que recebe o foco, e-mail lido de `?email=` (sem ele, campo de e-mail validado) e link "Já tenho o código: entrar"; o texto fala em código (o backend envia um código de 6 números)
 - vitest de `authApi.resendConfirmation` e `utils/confirmEmail`; E2E em `public-auth.spec.ts` (prints 16b–16d) e axe dos novos estados em `a11y-candidato.spec.ts`
