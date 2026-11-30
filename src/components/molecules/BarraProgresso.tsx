@@ -18,6 +18,8 @@ export function BarraProgresso({ passoAtual, totalPassos }: BarraProgressoProps)
           aria-valuenow={percentual}
           aria-valuemin={0}
           aria-valuemax={100}
+          aria-valuetext={`Passo ${passoAtual} de ${totalPassos}`}
+          aria-label="Andamento do preenchimento"
           role="progressbar"
         />
       </div>

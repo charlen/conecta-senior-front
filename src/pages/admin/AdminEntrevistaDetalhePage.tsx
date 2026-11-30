@@ -42,7 +42,7 @@ export default function AdminEntrevistaDetalhePage({ id }: { id: number }) {
           e.preventDefault()
           back()
         }}
-        className="inline-flex min-h-[44px] items-center rounded-lg text-base font-semibold text-primary-dark hover:underline focus:outline-none focus:ring-4 focus:ring-primary/30"
+        className="inline-flex min-h-[48px] items-center rounded-lg text-base font-semibold text-primary-dark hover:underline focus:outline-none focus:ring-4 focus:ring-primary/30"
       >
         ← Voltar para as entrevistas
       </a>
@@ -73,7 +73,7 @@ export default function AdminEntrevistaDetalhePage({ id }: { id: number }) {
           <dl className="mt-4 grid gap-x-6 gap-y-2 rounded-2xl border border-slate-200 bg-white p-5 text-base sm:grid-cols-2 lg:grid-cols-3">
             <div>
               <dt className="text-slate-600">Perfil</dt>
-              <dd className="break-all font-mono text-sm font-semibold">{data.candidato.perfil_id}</dd>
+              <dd className="break-all font-mono text-lg font-semibold">{data.candidato.perfil_id}</dd>
             </div>
             <div>
               <dt className="text-slate-600">Começou em</dt>
@@ -110,13 +110,13 @@ export default function AdminEntrevistaDetalhePage({ id }: { id: number }) {
                     <article aria-label={`Pergunta ${i + 1}`} className="rounded-2xl border border-slate-200 bg-white p-5">
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="text-sm font-bold uppercase tracking-wide text-slate-500">
+                          <p className="text-lg font-bold uppercase tracking-wide text-slate-500">
                             Pergunta {i + 1} · {q.bloco}
                             {q.obrigatoria && ' · obrigatória'}
                           </p>
                           <h3 className="text-lg font-bold text-slate-900">{q.texto}</h3>
                         </div>
-                        <span className={`rounded-full border px-2.5 py-0.5 text-sm font-bold ${o.className}`}>{o.label}</span>
+                        <span className={`rounded-full border px-2.5 py-0.5 text-lg font-bold ${o.className}`}>{o.label}</span>
                       </div>
                       {q.aprofundamentos > 0 && (
                         <p className="mt-1 text-base font-semibold text-amber-900">
@@ -127,11 +127,11 @@ export default function AdminEntrevistaDetalhePage({ id }: { id: number }) {
                         <ol className="mt-3 flex flex-col gap-3 border-l-4 border-slate-200 pl-4">
                           {q.falas.map((f, j) => (
                             <li key={j}>
-                              <p className="text-sm text-slate-600">
+                              <p className="text-lg text-slate-600">
                                 {f.tipo === 'followup' ? 'Aprofundamento' : 'Pergunta'}: <span className="italic">“{f.pergunta_feita}”</span>
                               </p>
                               <p className="mt-1 text-lg text-slate-900">“{f.transcricao}”</p>
-                              <p className="text-sm text-slate-600">
+                              <p className="text-lg text-slate-600">
                                 {f.origem === 'voice' ? 'Falou' : 'Escreveu'}
                                 {f.em && <> · {formatDateTime(f.em)}</>}
                               </p>
@@ -162,7 +162,7 @@ export default function AdminEntrevistaDetalhePage({ id }: { id: number }) {
               <ul className="mt-3 divide-y divide-slate-100">
                 {data.sugestoes_geradas.map(s => (
                   <li key={s.id} className="py-3">
-                    <p className="text-sm font-bold uppercase tracking-wide text-slate-500">
+                    <p className="text-lg font-bold uppercase tracking-wide text-slate-500">
                       {s.campo} · {s.bloqueada ? 'Bloqueada pela checagem de fatos' : DECISION[s.decisao] ?? s.decisao}
                     </p>
                     <p className="mt-1 text-lg text-slate-900">{s.sugerido}</p>

@@ -180,7 +180,7 @@ export function Dropdown({
         disabled={disabled}
         onClick={() => (open ? setOpen(false) : openList())}
         onKeyDown={onKeyDown}
-        className={`flex w-full items-center justify-between gap-4 border-2 bg-white text-left shadow-sm ${md ? 'min-h-[44px] rounded-xl px-3 py-2 text-base' : 'min-h-[64px] rounded-2xl px-4 py-3 text-xl'} transition-all focus:outline-none focus:ring-4 focus:ring-primary/30 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+        className={`flex w-full items-center justify-between gap-4 border-2 bg-white text-left shadow-sm ${md ? 'min-h-[48px] rounded-xl px-3 py-2 text-base' : 'min-h-[64px] rounded-2xl px-4 py-3 text-xl'} transition-all focus:outline-none focus:ring-4 focus:ring-primary/30 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
           invalid ? 'border-red-600 focus:border-red-600' : open ? 'border-primary' : 'border-slate-300 focus:border-primary'
         }`}
       >
@@ -211,7 +211,7 @@ export function Dropdown({
                 onMouseEnter={() => setActive(i)}
                 onMouseDown={e => e.preventDefault()}
                 onClick={() => choose(i)}
-                className={`flex cursor-pointer items-center justify-between gap-4 rounded-xl ${md ? 'min-h-[44px] px-3 py-2 text-base' : 'min-h-[56px] px-4 py-3 text-xl'} ${
+                className={`flex cursor-pointer items-center justify-between gap-4 rounded-xl ${md ? 'min-h-[48px] px-3 py-2 text-base' : 'min-h-[56px] px-4 py-3 text-xl'} ${
                   isActive ? 'bg-primary/10 text-slate-900' : 'text-slate-800'
                 } ${isSelected ? 'font-semibold' : ''}`}
               >

@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Button } from '../atoms/Button'
-import { Heading } from '../atoms/Heading'
 import { ConfirmModal } from '../molecules/ConfirmModal'
 import { useAuth } from '../../contexts/AuthContext'
 
@@ -20,7 +19,7 @@ export function CandidateHeader({ current }: { current: string }) {
   return (
     <header className="bg-white border-b border-slate-200 md:sticky md:top-0 z-50">
       <div className="max-w-7xl mx-auto px-6 pt-4 pb-2 flex items-center justify-between gap-4">
-        <Heading className="text-2xl">Conecta Sênior</Heading>
+        <p className="text-2xl">Conecta Sênior</p>
         <Button variant="primary" onClick={() => setConfirmOpen(true)}>Sair</Button>
       </div>
       <nav aria-label="Menu" className="max-w-7xl mx-auto px-4 pb-2">

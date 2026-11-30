@@ -106,7 +106,7 @@ export default function EntrarPage() {
   }
 
   const general = errorFor('general') ? (
-    <Alerta tipo="erro" className="mb-6">{errorFor('general')}</Alerta>
+    <Alerta live tipo="erro" className="mb-6">{errorFor('general')}</Alerta>
   ) : sessionExpiredFromUrl() ? (
     <Alerta tipo="info" className="mb-6">Sua sessão terminou. Entre de novo para continuar de onde parou.</Alerta>
   ) : null

@@ -119,7 +119,7 @@ test.describe('Empresa: perfil do candidato e Demonstrar interesse', () => {
     store.interests[0].responded_at = '2026-12-01T12:00:00.000Z'
     await page.reload()
     await expect(page.getByTestId('contact-block')).toBeVisible()
-    await expect(page.getByRole('link', { name: /Ligar para José Carlos Almeida/ })).toBeVisible()
+    await expect(page.getByRole('link', { name: /Ligar .* para José Carlos Almeida/ })).toBeVisible()
     await expect(page.getByText('jose.almeida@example.com')).toBeVisible()
     await shot(page, info, 'c08-perfil-contato-liberado', 'Perfil do candidato: a pessoa aceitou e o contato foi liberado',
       'Com o aceite, aparecem WhatsApp, telefone e e-mail do candidato.')
@@ -161,7 +161,7 @@ test.describe('Candidato: interesses recebidos (/interesses)', () => {
     const notice = page.getByTestId('interests-notice')
     await expect(notice).toContainText('1 empresa quer conversar com você')
     await shot(page, info, 'c11-inicio-aviso-interesses', 'Vagas sugeridas: aviso de empresa interessada',
-      'Aviso no início quando há interesse aguardando resposta, com “Ver interesses”; o menu ganhou “Interesses recebidos”.')
+      'Aviso no início quando há interesse aguardando resposta, com “Ver interesses”; o menu ganhou “Interesses recebidos”. Acessibilidade: no cartão do perfil, “Olá”, o e-mail e o resumo passaram a 18 px, mais escuros, para ler sem esforço.')
 
     await notice.getByRole('link', { name: 'Ver interesses' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Empresas interessadas em você' })).toBeVisible()

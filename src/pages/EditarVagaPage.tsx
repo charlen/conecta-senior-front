@@ -85,14 +85,14 @@ export default function EditarVagaPage() {
       <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="min-w-0">
           <a href="/minhas-vagas" onClick={e => { e.preventDefault(); guard.navigate('/minhas-vagas') }}
-            className="text-sm font-semibold text-primary hover:underline focus:outline-none focus:ring-4 focus:ring-primary/30 rounded">
+            className="text-lg font-semibold text-primary hover:underline focus:outline-none focus:ring-4 focus:ring-primary/30 rounded">
             ← Minhas vagas
           </a>
           <h1 className="mt-2 text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900 break-words">
             {job ? `Editar: ${job.title}` : 'Editar vaga'}
           </h1>
           {job && (
-            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
+            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-lg text-slate-600">
               <JobStatusBadge status={status} />
               {job.created_at && <span>Publicada em {formatJobDate(job.created_at)}</span>}
               <span>{applicantsLabel(job.applicants_count)}</span>

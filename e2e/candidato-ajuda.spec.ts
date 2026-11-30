@@ -40,6 +40,10 @@ test.describe('Ajuda (/ajuda)', () => {
     await expect(page.getByText(`E-mail: ${DEFAULT_CONTACT}`)).toBeVisible()
     await expect(page.getByRole('link', { name: 'Escrever um e-mail' })).toHaveAttribute('href', `mailto:${DEFAULT_CONTACT}?subject=Ajuda%20Conecta%20S%C3%AAnior`)
     await expect(page.getByText(/telefone:/i)).toHaveCount(0)
+    // Opening the answers scrolled the page: the print starts at the top, so wait for the
+    // floating "Voltar ao topo" to go away (it showed up over the title in some runs).
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await expect(page.getByRole('button', { name: 'Voltar ao topo' })).toBeHidden()
     await shot(page, info, 'd01-ajuda', 'Ajuda: perguntas frequentes (duas abertas) e contato por e-mail', {
       change: 'Página nova /ajuda, pública: perguntas frequentes em linguagem simples para candidatos e empresas e contato por e-mail. Link "Ajuda" no rodapé e no menu do candidato.'
     })
@@ -185,7 +189,7 @@ test.describe('Salvar o perfil atualiza as vagas sugeridas', () => {
     await expect(page.getByText('Suas vagas sugeridas serão atualizadas em alguns minutos.')).toBeVisible()
     await expect(page.getByRole('link', { name: 'Ver vagas sugeridas' })).toHaveAttribute('href', '/vagas')
     await shot(page, info, 'd07-perfil-salvo-vagas-pendentes', 'Meu perfil salvo: vagas sugeridas serão atualizadas em alguns minutos', {
-      change: 'Quando o recálculo da compatibilidade não termina na hora, o aviso diz que as vagas sugeridas serão atualizadas em alguns minutos, com link para as vagas. Novo bloco “Baixar meu currículo” no fim do perfil, com o PDF acessível.'
+      change: 'Quando o recálculo da compatibilidade não termina na hora, o aviso diz que as vagas sugeridas serão atualizadas em alguns minutos, com link para as vagas. Novo bloco “Baixar meu currículo” no fim do perfil, com o PDF acessível. Acessibilidade: “Não informado” passou a um cinza mais escuro, com contraste suficiente (antes 2,6:1).'
     })
   })
 })

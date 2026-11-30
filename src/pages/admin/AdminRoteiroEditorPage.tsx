@@ -37,6 +37,8 @@ const snapshot = (d: Draft) => JSON.stringify(plain(d))
 
 type Removal = { block: number; question?: number }
 
+const NOT_FOUND = 'Este roteiro não existe ou foi excluído.'
+
 /** /admin/roteiros/:id: edits a draft (CS-1035); published/archived versions are read-only. */
 export default function AdminRoteiroEditorPage({ id }: { id: number }) {
   const [script, setScript] = useState<InterviewScript | null>(null)
@@ -74,7 +76,9 @@ export default function AdminRoteiroEditorPage({ id }: { id: number }) {
   const dirty = !!draft && !readOnly && snapshot(draft) !== saved
   const guard = useUnsavedChangesGuard(dirty)
 
+  const [loadKey, setLoadKey] = useState(0)
   useEffect(() => {
+    setLoadError('')
     getScript(id)
       .then(s => {
         const d = withKeys(s)
@@ -82,8 +86,8 @@ export default function AdminRoteiroEditorPage({ id }: { id: number }) {
         setDraft(d)
         setSaved(snapshot(d))
       })
-      .catch(e => setLoadError(e instanceof AdminApiError && e.status === 404 ? 'Este roteiro não existe ou foi excluído.' : e.message))
-  }, [id])
+      .catch(e => setLoadError(e instanceof AdminApiError && e.status === 404 ? NOT_FOUND : e.message))
+  }, [id, loadKey])
   // Voice profiles for the "Voz da entrevistadora" select (CS-1069); the editor works without them.
   useEffect(() => {
     listVoiceProfiles()
@@ -247,9 +251,14 @@ export default function AdminRoteiroEditorPage({ id }: { id: number }) {
             <Alerta tipo="erro" titulo="Não foi possível abrir o roteiro">
               {loadError}
             </Alerta>
+            {loadError !== NOT_FOUND && (
+              <Button size="md" variant="primary" className="mt-4" onClick={() => setLoadKey(k => k + 1)}>
+                Tentar de novo
+              </Button>
+            )}
           </div>
         ) : (
-          <div className="mt-10 flex items-center gap-3 text-lg text-slate-600">
+          <div className="mt-10 flex items-center gap-3 text-lg text-slate-600" role="status">
             <Spinner /> Carregando roteiro…
           </div>
         )}
@@ -286,10 +295,10 @@ export default function AdminRoteiroEditorPage({ id }: { id: number }) {
       {!readOnly && (
         <div role="region" aria-label="Ações do rascunho" className="sticky top-[113px] z-30 -mx-4 mt-4 border-y border-slate-200 bg-white/95 px-4 py-3 backdrop-blur md:top-16 md:mx-0 md:rounded-2xl md:border md:px-5">
           <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
-            <p className="flex-1 text-sm text-slate-700 md:text-base" aria-live="polite">
+            <p className="flex-1 text-lg text-slate-700 md:text-base" aria-live="polite">
               {busy === 'save' ? 'Salvando…' : busy === 'publish' ? 'Publicando…' : dirty ? 'Há alterações não salvas.' : savedAt ? `Rascunho salvo às ${formatTime(savedAt)}.` : 'Nenhuma alteração.'}
             </p>
-            <div className="grid grid-cols-3 gap-2 md:flex [&>button]:px-2 [&>button]:text-sm md:[&>button]:px-5 md:[&>button]:text-base">
+            <div className="grid grid-cols-3 gap-2 md:flex [&>button]:px-2 [&>button]:text-lg md:[&>button]:px-5 md:[&>button]:text-base">
               <Button size="md" variant="secondary" className="text-red-700" disabled={busy !== null} onClick={() => setConfirmDelete(true)}>
                 Excluir rascunho
               </Button>
@@ -348,7 +357,7 @@ export default function AdminRoteiroEditorPage({ id }: { id: number }) {
             <div>
               <h2 id="sec-blocos" className="text-xl font-bold text-slate-900">Blocos e perguntas</h2>
               <p className="text-base text-slate-600">A entrevista segue esta ordem. Blocos e perguntas desativados ficam guardados, mas não são feitos.</p>
-              {errors.blocks && <p className="mt-1 text-sm font-semibold text-red-700">{errors.blocks}</p>}
+              {errors.blocks && <p className="mt-1 text-lg font-semibold text-red-700">{errors.blocks}</p>}
             </div>
             {draft.blocks.map((b, bi) => (
               <BlockCard
@@ -401,29 +410,29 @@ export default function AdminRoteiroEditorPage({ id }: { id: number }) {
 
         <aside aria-labelledby="sec-previa" className="rounded-2xl border border-slate-200 bg-white p-4 md:p-5 xl:sticky xl:top-36">
           <h2 id="sec-previa" className="text-xl font-bold text-slate-900">Como a entrevista vai soar</h2>
-          <p className="text-sm text-slate-600">O que {draft.persona.agent_name.trim() || 'a entrevistadora'} fala, na ordem. Perguntas extras são criadas pela IA na hora.</p>
+          <p className="text-lg text-slate-600">O que {draft.persona.agent_name.trim() || 'a entrevistadora'} fala, na ordem. Perguntas extras são criadas pela IA na hora.</p>
           {preview.length === 0 ? (
             <p className="mt-3 text-base text-slate-600">Nada para falar ainda.</p>
           ) : (
             <ol className="mt-3 flex flex-col gap-2">
               {preview.map((l, i) =>
                 l.kind === 'block' ? (
-                  <li key={i} className="pt-2 text-xs font-bold uppercase tracking-wide text-slate-500">
+                  <li key={i} className="pt-2 text-base font-bold uppercase tracking-wide text-slate-500">
                     {l.text}
                   </li>
                 ) : (
                   <li key={i} className={`rounded-xl px-3 py-2 text-base ${l.kind === 'question' ? 'bg-blue-50 text-slate-900' : 'bg-amber-50 text-slate-900'}`}>
                     {(l.kind === 'greeting' || l.kind === 'closing') && (
-                      <span className="mb-0.5 block text-xs font-bold uppercase tracking-wide text-amber-900">{l.kind === 'greeting' ? 'Abertura' : 'Encerramento'}</span>
+                      <span className="mb-0.5 block text-base font-bold uppercase tracking-wide text-amber-900">{l.kind === 'greeting' ? 'Abertura' : 'Encerramento'}</span>
                     )}
                     “{l.text}”
-                    {l.note && <span className="mt-0.5 block text-xs font-semibold text-slate-600">{l.note}</span>}
+                    {l.note && <span className="mt-0.5 block text-base font-semibold text-slate-600">{l.note}</span>}
                     {(l.kind === 'greeting' || l.kind === 'closing') && (
                       <button
                         type="button"
                         onClick={() => listenLine(l.kind, l.text)}
                         disabled={player.loading === lineKey(l.kind, l.text)}
-                        className="mt-2 inline-flex min-h-[40px] items-center rounded-lg border border-amber-300 bg-white px-3 text-sm font-semibold text-slate-800 hover:bg-amber-100 focus:outline-none focus:ring-4 focus:ring-primary/30 cursor-pointer disabled:opacity-60"
+                        className="mt-2 inline-flex min-h-[48px] items-center rounded-lg border border-amber-300 bg-white px-3 text-base font-semibold text-slate-800 hover:bg-amber-100 focus:outline-none focus:ring-4 focus:ring-primary/30 cursor-pointer disabled:opacity-60"
                       >
                         {player.loading === lineKey(l.kind, l.text)
                           ? 'Gerando a fala…'
@@ -440,11 +449,11 @@ export default function AdminRoteiroEditorPage({ id }: { id: number }) {
             </ol>
           )}
           {listenError && (
-            <p role="alert" className="mt-3 text-sm font-semibold text-red-800">
+            <p role="alert" className="mt-3 text-lg font-semibold text-red-800">
               {listenError}
             </p>
           )}
-          <p className="mt-3 text-sm text-slate-600">Usa a voz e a velocidade escolhidas acima. O tom orienta a IA quando ela cria perguntas extras.</p>
+          <p className="mt-3 text-lg text-slate-600">Usa a voz e a velocidade escolhidas acima. O tom orienta a IA quando ela cria perguntas extras.</p>
         </aside>
       </div>
 
@@ -492,7 +501,7 @@ function BackLink({ onNavigate }: { onNavigate: (href: string) => void }) {
         e.preventDefault()
         onNavigate('/admin/roteiros')
       }}
-      className="inline-flex items-center gap-1 rounded-lg text-base font-semibold text-primary-dark hover:underline focus:outline-none focus:ring-4 focus:ring-primary/30"
+      className="inline-flex min-h-[48px] items-center gap-1 rounded-lg text-base font-semibold text-primary-dark hover:underline focus:outline-none focus:ring-4 focus:ring-primary/30"
     >
       ← Voltar para os roteiros
     </a>

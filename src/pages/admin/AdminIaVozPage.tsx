@@ -7,6 +7,8 @@ import { Spinner } from '../../components/atoms/Spinner'
 import { getAiStatus, runAiAction, type AiAction, type AiStatus } from '../../services/adminApi'
 import { VoiceProfilesPanel } from '../../components/organisms/VoiceProfilesPanel'
 import { AiConfigPanel } from '../../components/organisms/AiConfigPanel'
+import { AiUsagePanel } from '../../components/organisms/AiUsagePanel'
+import { AiBreakerTimeline } from '../../components/organisms/AiBreakerTimeline'
 import { formatDateTime } from '../../utils/adminFormat'
 
 /** Status refresh interval (CS-1007). */
@@ -93,6 +95,8 @@ export default function AdminIaVozPage() {
   const [acting, setActing] = useState(false)
   const [notice, setNotice] = useState<{ tipo: 'sucesso' | 'erro'; text: string } | null>(null)
   const [historyKey, setHistoryKey] = useState(0)
+  /** Muda quando preço ou alerta mudam em "Custo e alertas", para o uso e a linha do tempo relerem. */
+  const [obsKey, setObsKey] = useState(0)
   const busy = useRef(false)
 
   const load = useCallback((quiet = false) => {
@@ -162,6 +166,11 @@ export default function AdminIaVozPage() {
             {error}
             {status && <span className="block text-base">Mostrando a última leitura. Tentamos de novo em 10 segundos.</span>}
           </Alerta>
+          {!status && (
+            <Button size="md" variant="primary" className="mt-4" disabled={loading} onClick={() => load()}>
+              Tentar de novo
+            </Button>
+          )}
         </div>
       )}
       {loading && !status && (
@@ -178,8 +187,8 @@ export default function AdminIaVozPage() {
             </h2>
             <div className="rounded-2xl border border-slate-200 bg-white p-5 md:col-span-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm font-bold uppercase tracking-wide text-slate-500">Situação</p>
-                <p className="text-sm text-slate-600">
+                <p className="text-lg font-bold uppercase tracking-wide text-slate-500">Situação</p>
+                <p className="text-lg text-slate-600">
                   Atualiza sozinha a cada 10 segundos{readAt && <> · lida em {formatDateTime(readAt)}</>}
                 </p>
               </div>
@@ -225,7 +234,7 @@ export default function AdminIaVozPage() {
                     <p className="mt-1 text-lg text-slate-800">
                       Média <strong>{ms(l.media_ms)}</strong> · última <strong>{ms(l.ultima_ms)}</strong>
                     </p>
-                    <p className="text-sm text-slate-600">
+                    <p className="text-lg text-slate-600">
                       {l.amostras} {l.amostras === 1 ? 'resposta' : 'respostas'}
                       {l.ultimo_sucesso_em && <> · última em {formatDateTime(l.ultimo_sucesso_em)}</>}
                     </p>
@@ -282,7 +291,7 @@ export default function AdminIaVozPage() {
                 {[...b.ultimas_falhas].reverse().map((f, i) => (
                   <li key={i} className="py-2 text-base">
                     <span className="font-semibold">{formatDateTime(f.em)}</span> · {PROVIDER[f.provedor] ?? f.provedor}
-                    <span className="block break-words font-mono text-sm text-slate-700">{f.erro}</span>
+                    <span className="block break-words font-mono text-lg text-slate-700">{f.erro}</span>
                   </li>
                 ))}
               </ul>
@@ -291,11 +300,15 @@ export default function AdminIaVozPage() {
         </>
       )}
 
-      <AiConfigPanel historyKey={historyKey} />
+      {/* Uso por provedor (CS-1012) e linha do tempo do breaker (CS-1013): leem o banco, valem para todas as instâncias */}
+      <AiBreakerTimeline refreshKey={`${b?.estado ?? ''}-${b?.forcado ?? ''}-${historyKey}-${obsKey}`} />
+      <AiUsagePanel refreshKey={obsKey} />
 
-      <p className="mt-4 text-sm text-slate-600" data-testid="ia-instancia">
+      <AiConfigPanel historyKey={historyKey} onChanged={it => it.grupo === 'custo_alertas' && setObsKey(k => k + 1)} />
+
+      <p className="mt-4 text-lg text-slate-600" data-testid="ia-instancia">
         Situação, falhas, tempos e ações manuais ficam na memória da API. Com mais de uma instância da API, cada uma teria o seu próprio estado e a ação valeria só para a
-        que atendeu. As configurações ficam no banco e valem para todas.
+        que atendeu. As configurações, o uso da IA e a linha do tempo ficam no banco e valem para todas.
       </p>
 
       <VoiceProfilesPanel />

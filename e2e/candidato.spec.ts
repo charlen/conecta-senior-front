@@ -121,7 +121,7 @@ test.describe('Onboarding do candidato novo', () => {
     await page.getByLabel('Telefone com DDD').fill('(19) 99876-5432')
     await page.getByLabel('Cidade').fill('Campinas')
     await choose(page, 'estado', 'SP')
-    await shot(page, info, '32-onboarding-contato', 'Onboarding, passo 2 de 7: telefone, cidade e estado (lista de UF)')
+    await shot(page, info, '32-onboarding-contato', 'Onboarding, passo 2 de 7: telefone, cidade e estado (lista de UF)', { change: 'Acessibilidade: a barra de progresso ganhou nome para o leitor de tela (“Andamento do preenchimento”); a tela não muda.' })
 
     await continuar(page)
     await expect(wizardStep(page, 3)).toBeVisible()
@@ -184,11 +184,11 @@ test.describe('Onboarding do candidato novo', () => {
     // Review: index with status; every card starts open, also on the phone (the point is to check them).
     await expectIndexComplete(page)
     await expect(cardToggle(page, 'Sua profissão')).toHaveAttribute('aria-expanded', 'true')
-    await shot(page, info, '35-onboarding-revisao-completa', 'Revisão do onboarding: perfil completo com o que foi respondido nos passos')
+    await shot(page, info, '35-onboarding-revisao-completa', 'Revisão do onboarding: perfil completo com o que foi respondido nos passos', { change: 'Acessibilidade: “Não informado” passou a um cinza mais escuro, com contraste suficiente (antes 2,6:1).' })
 
     await page.getByRole('button', { name: 'Concluir' }).click()
     await expect(page).toHaveURL(/\/comecar\/confirmado$/)
-    await expect(h2(page, 'Perfil confirmado!')).toBeVisible()
+    await expect(h1(page, 'Perfil confirmado!')).toBeVisible()
     const body = api.lastBody('PUT /profiles/me') as CandidateProfile
     expect(body).toMatchObject({
       full_name: 'João Batista Pereira',
@@ -209,7 +209,7 @@ test.describe('Onboarding do candidato novo', () => {
       preferences: { modality: 'presencial', job_type: 'clt', locations: ['Campinas - SP'] }
     })
     expect(api.calls.filter(c => c === 'PUT /profiles/me')).toHaveLength(1)
-    await shot(page, info, '36-onboarding-confirmado', 'Onboarding concluído: perfil confirmado')
+    await shot(page, info, '36-onboarding-confirmado', 'Onboarding concluído: perfil confirmado', { change: 'Acessibilidade: o título virou o h1 da tela e passou a 30 px, e o texto a 20 px (antes 16 px).' })
 
     await page.getByRole('button', { name: 'Continuar' }).click()
     await expect(page).toHaveURL(/\/vagas$/)
@@ -221,7 +221,7 @@ test.describe('Onboarding do candidato novo', () => {
     await loginAs(page, 'newCandidate')
     useResumeUpload(api)
     await page.goto('/comecar/curriculo')
-    await expect(h2(page, 'Enviar currículo em PDF')).toBeVisible()
+    await expect(h1(page, 'Enviar currículo em PDF')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Enviar' })).toBeDisabled()
 
     await page.locator('#fileInput').setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: photoPng() })
@@ -248,7 +248,7 @@ test.describe('Onboarding do candidato novo', () => {
     await expectIndexComplete(page)
     await expect(cardToggle(page, 'Experiências de trabalho')).toHaveAttribute('aria-expanded', 'true')
     expect(api.calls).not.toContain('PUT /profiles/me')
-    await shot(page, info, '38-curriculo-revisao', 'Currículo lido: revisão com o que entendemos do PDF')
+    await shot(page, info, '38-curriculo-revisao', 'Currículo lido: revisão com o que entendemos do PDF', { change: 'Acessibilidade: “Não informado” passou a um cinza mais escuro, com contraste suficiente (antes 2,6:1).' })
 
     await page.getByRole('button', { name: 'Concluir' }).click()
     await expect(page).toHaveURL(/\/comecar\/confirmado$/)
@@ -440,7 +440,7 @@ test.describe('Meu perfil (/meu-perfil)', () => {
       await expect(page.getByText('Contadora sênior')).toBeVisible()
       await expect(page.getByRole('img', { name: 'Sem foto. Iniciais MS' })).toBeVisible()
     }
-    await shot(page, info, '40-perfil-resumo', 'Meu perfil: índice "Neste perfil" com situação de cada parte; no celular, partes completas fechadas', { change: 'Novo cartão "Aprenda algo novo, de graça" no fim do perfil, que leva aos cursos gratuitos em /aprender. Novo bloco “Baixar meu currículo” no fim do perfil, com o PDF acessível.' })
+    await shot(page, info, '40-perfil-resumo', 'Meu perfil: índice "Neste perfil" com situação de cada parte; no celular, partes completas fechadas', { change: 'Novo cartão "Aprenda algo novo, de graça" no fim do perfil, que leva aos cursos gratuitos em /aprender. Novo bloco “Baixar meu currículo” no fim do perfil, com o PDF acessível. Acessibilidade: “Não informado” passou a um cinza mais escuro, com contraste suficiente (antes 2,6:1).' })
 
     // An index link jumps to the card and opens it if it was closed.
     await profileIndex(page).getByRole('link', { name: 'Resumo', exact: true }).click()
@@ -470,7 +470,7 @@ test.describe('Meu perfil (/meu-perfil)', () => {
     await expect(page.getByText('(11) 91111-2222')).toBeVisible()
     await expect(page.getByRole('img', { name: 'Sem foto. Iniciais MS' })).toBeVisible()
     expect(api.lastBody('PUT /profiles/me')).toEqual({ ...completeProfile, phone: '(11) 91111-2222' })
-    await shot(page, info, '42-perfil-salvo', 'Meu perfil: telefone alterado e salvo', { change: 'O aviso de salvo agora diz que as vagas sugeridas foram atualizadas com o perfil novo e tem link "Ver vagas sugeridas". Novo cartão "Aprenda algo novo, de graça" no fim do perfil, que leva aos cursos gratuitos em /aprender. Novo bloco “Baixar meu currículo” no fim do perfil, com o PDF acessível.' })
+    await shot(page, info, '42-perfil-salvo', 'Meu perfil: telefone alterado e salvo', { change: 'O aviso de salvo agora diz que as vagas sugeridas foram atualizadas com o perfil novo e tem link "Ver vagas sugeridas". Novo cartão "Aprenda algo novo, de graça" no fim do perfil, que leva aos cursos gratuitos em /aprender. Novo bloco “Baixar meu currículo” no fim do perfil, com o PDF acessível. Acessibilidade: “Não informado” passou a um cinza mais escuro, com contraste suficiente (antes 2,6:1).' })
 
     // Unsaved changes: Cancelar asks before throwing them away; nothing is sent.
     const puts = api.calls.filter(c => c === 'PUT /profiles/me').length
@@ -556,7 +556,7 @@ test.describe('Meu perfil (/meu-perfil)', () => {
     if (!isMobile(info.project.name)) expect(photo.uploaded?.bytes).toBeGreaterThan(1000)
     expect(api.lastBody('PUT /profiles/me/photo')).toEqual({ key: 'profiles/e2e/photo.jpg' })
     await expect(page.getByRole('button', { name: 'Alterar foto' })).toBeVisible()
-    await shot(page, info, '45-foto-salva', 'Foto: enviada e exibida no perfil', { change: 'Novo cartão "Aprenda algo novo, de graça" no fim do perfil, que leva aos cursos gratuitos em /aprender. Novo bloco “Baixar meu currículo” no fim do perfil, com o PDF acessível.' })
+    await shot(page, info, '45-foto-salva', 'Foto: enviada e exibida no perfil', { change: 'Novo cartão "Aprenda algo novo, de graça" no fim do perfil, que leva aos cursos gratuitos em /aprender. Novo bloco “Baixar meu currículo” no fim do perfil, com o PDF acessível. Acessibilidade: “Não informado” passou a um cinza mais escuro, com contraste suficiente (antes 2,6:1).' })
 
     await page.getByRole('button', { name: 'Alterar foto' }).click()
     await page.getByRole('button', { name: 'Remover foto' }).click()
@@ -618,7 +618,7 @@ test.describe('Meu perfil (/meu-perfil)', () => {
     await expect(page.getByText('Pronto, sua senha foi trocada. Use a nova senha no próximo acesso.')).toBeVisible()
     expect(api.lastBody('PUT /users/me/password')).toEqual({ code: VALID_CODE, new_password: 'girassol-1961' })
     await expect(page).toHaveURL(/\/meu-perfil$/)
-    await shot(page, info, '49-senha-trocada', 'Trocar senha: senha trocada com sucesso', { change: 'Novo bloco “Baixar meu currículo” no fim do perfil, com o PDF acessível.' })
+    await shot(page, info, '49-senha-trocada', 'Trocar senha: senha trocada com sucesso', { change: 'Novo bloco “Baixar meu currículo” no fim do perfil, com o PDF acessível. Acessibilidade: “Não informado” passou a um cinza mais escuro, com contraste suficiente (antes 2,6:1).' })
   })
 })
 
@@ -635,7 +635,7 @@ test.describe('Vagas (/vagas)', () => {
     await expect(jobCard(page, 'Consultora de atendimento').getByText('Remoto', { exact: true })).toHaveCount(1)
     await expect(page.getByRole('heading', { level: 2, name: 'Maria Aparecida Souza' })).toBeVisible()
     expect(api.calls).toContain('GET /match/me')
-    await shot(page, info, '50-vagas-lista', 'Vagas: ordenadas da mais para a menos compatível', { change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda). Os cartões de vaga ganharam o link “Destacar minha experiência para esta vaga” (ajuda da IA focada na vaga, CS-0968). Cada vaga ganhou o link “Adaptar currículo e carta para esta vaga”, que leva para a preparação da candidatura.' })
+    await shot(page, info, '50-vagas-lista', 'Vagas: ordenadas da mais para a menos compatível', { change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda). Os cartões de vaga ganharam o link “Destacar minha experiência para esta vaga” (ajuda da IA focada na vaga, CS-0968). Cada vaga ganhou o link “Adaptar currículo e carta para esta vaga”, que leva para a preparação da candidatura. Acessibilidade: no cartão do perfil, “Olá”, o e-mail e o resumo passaram a 18 px, mais escuros, para ler sem esforço.' })
   })
 
   test('nenhuma vaga aberta', async ({ page, api }, info) => {
@@ -644,15 +644,16 @@ test.describe('Vagas (/vagas)', () => {
     await page.goto('/vagas')
     await expect(page.getByText('Nenhuma vaga aberta no momento. Volte em breve!')).toBeVisible()
     await expect(page.locator('article')).toHaveCount(0)
-    await shot(page, info, '51-vagas-vazio', 'Vagas: nenhuma vaga aberta no momento', { change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda).' })
+    await shot(page, info, '51-vagas-vazio', 'Vagas: nenhuma vaga aberta no momento', { change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda). Acessibilidade: no cartão do perfil, “Olá”, o e-mail e o resumo passaram a 18 px, mais escuros, para ler sem esforço.' })
   })
 
   test('erro ao carregar as vagas', async ({ page, api }, info) => {
     await loginAs(page, 'candidate')
     api.on('GET /match/me', () => ({ status: 500, body: { error: 'db error' } }))
     await page.goto('/vagas')
-    await expect(page.getByRole('alert')).toHaveText('Não conseguimos carregar as vagas agora. Tente novamente em instantes.')
-    await shot(page, info, '52-vagas-erro', 'Vagas: erro ao carregar (API fora do ar)', { change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda).' })
+    await expect(page.getByRole('alert')).toContainText('Não conseguimos carregar as vagas agora. Tente novamente em instantes.')
+    await expect(page.getByRole('alert').getByRole('button', { name: 'Tentar de novo' })).toBeVisible()
+    await shot(page, info, '52-vagas-erro', 'Vagas: erro ao carregar (API fora do ar)', { change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda). O erro ganhou o botão "Tentar de novo", que carrega as vagas outra vez sem recarregar a página. Acessibilidade: no cartão do perfil, “Olá”, o e-mail e o resumo passaram a 18 px, mais escuros, para ler sem esforço.' })
   })
 
   test('perfil sem experiência: compatibilidade indisponível', async ({ page, api }, info) => {
@@ -662,7 +663,7 @@ test.describe('Vagas (/vagas)', () => {
     await expect(page.getByRole('heading', { name: 'Quer saber quais vagas combinam com você?' })).toBeVisible()
     await expect(page.locator('article h3')).toHaveText(['Atendente de balcão', 'Auxiliar administrativo', 'Consultora de atendimento', 'Contador(a) consultor(a)'])
     await expect(page.getByText('compatível com você')).toHaveCount(0)
-    await shot(page, info, '53-vagas-sem-compatibilidade', 'Vagas: perfil incompleto, sem percentual de compatibilidade', { change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda). Os cartões de vaga ganharam o link “Destacar minha experiência para esta vaga” (ajuda da IA focada na vaga, CS-0968). Cada vaga ganhou o link “Adaptar currículo e carta para esta vaga”, que leva para a preparação da candidatura.' })
+    await shot(page, info, '53-vagas-sem-compatibilidade', 'Vagas: perfil incompleto, sem percentual de compatibilidade', { change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda). Os cartões de vaga ganharam o link “Destacar minha experiência para esta vaga” (ajuda da IA focada na vaga, CS-0968). Cada vaga ganhou o link “Adaptar currículo e carta para esta vaga”, que leva para a preparação da candidatura. Acessibilidade: no cartão do perfil, “Olá”, o e-mail e o resumo passaram a 18 px, mais escuros, para ler sem esforço.' })
 
     await page.getByRole('button', { name: 'Completar meu perfil' }).click()
     await expect(page).toHaveURL(/\/meu-perfil$/)
@@ -678,19 +679,19 @@ test.describe('Candidatura', () => {
     await expect(dialog(page).getByRole('heading', { name: 'Candidatar-se a esta vaga?' })).toBeVisible()
     await expect(dialog(page)).toContainText('Padaria Bom Dia vai ver seu perfil, com seu nome, telefone e e-mail, para entrar em contato sobre "Auxiliar administrativo".')
     expect(api.calls).not.toContain(`POST /jobs/${JOB_IDS.auxiliar}/apply`)
-    await shot(page, info, '54-candidatura-confirmar', 'Candidatura: confirmação antes de enviar', { fullPage: false, change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda). Os cartões de vaga ganharam o link “Destacar minha experiência para esta vaga” (ajuda da IA focada na vaga, CS-0968). Ao fundo, os cartões das vagas agora têm o link “Adaptar currículo e carta para esta vaga”.' })
+    await shot(page, info, '54-candidatura-confirmar', 'Candidatura: confirmação antes de enviar', { fullPage: false, change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda). Os cartões de vaga ganharam o link “Destacar minha experiência para esta vaga” (ajuda da IA focada na vaga, CS-0968). Ao fundo, os cartões das vagas agora têm o link “Adaptar currículo e carta para esta vaga”. Acessibilidade: no cartão do perfil, “Olá”, o e-mail e o resumo passaram a 18 px, mais escuros, para ler sem esforço.' })
 
     await dialog(page).getByRole('button', { name: 'Sim, quero me candidatar' }).click()
     await expect(page.getByText('Pronto! Sua candidatura para "Auxiliar administrativo" foi enviada. A empresa já pode ver seu perfil.')).toBeVisible()
     await expect(auxiliar.getByText('Você se candidatou a esta vaga')).toBeVisible()
     expect(api.calls).toContain(`POST /jobs/${JOB_IDS.auxiliar}/apply`)
-    await shot(page, info, '55-candidatura-enviada', 'Candidatura enviada: vaga marcada como candidatada', { change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda). Os cartões de vaga ganharam o link “Destacar minha experiência para esta vaga” (ajuda da IA focada na vaga, CS-0968). Cada vaga ganhou o link “Adaptar currículo e carta para esta vaga”, que leva para a preparação da candidatura.' })
+    await shot(page, info, '55-candidatura-enviada', 'Candidatura enviada: vaga marcada como candidatada', { change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda). Os cartões de vaga ganharam o link “Destacar minha experiência para esta vaga” (ajuda da IA focada na vaga, CS-0968). Cada vaga ganhou o link “Adaptar currículo e carta para esta vaga”, que leva para a preparação da candidatura. Acessibilidade: no cartão do perfil, “Olá”, o e-mail e o resumo passaram a 18 px, mais escuros, para ler sem esforço.' })
 
     const contador = jobCard(page, 'Contador(a) consultor(a)')
     await contador.getByRole('button', { name: 'Desistir da candidatura' }).click()
     await expect(dialog(page).getByRole('heading', { name: 'Desistir desta candidatura?' })).toBeVisible()
     await expect(dialog(page).getByRole('button', { name: 'Não, manter' })).toBeFocused()
-    await shot(page, info, '56-candidatura-desistir-confirmar', 'Desistir da candidatura: confirmação (ação destrutiva)', { fullPage: false, change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda). Os cartões de vaga ganharam o link “Destacar minha experiência para esta vaga” (ajuda da IA focada na vaga, CS-0968). Ao fundo, os cartões das vagas agora têm o link “Adaptar currículo e carta para esta vaga”.' })
+    await shot(page, info, '56-candidatura-desistir-confirmar', 'Desistir da candidatura: confirmação (ação destrutiva)', { fullPage: false, change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda). Os cartões de vaga ganharam o link “Destacar minha experiência para esta vaga” (ajuda da IA focada na vaga, CS-0968). Ao fundo, os cartões das vagas agora têm o link “Adaptar currículo e carta para esta vaga”. Acessibilidade: no cartão do perfil, “Olá”, o e-mail e o resumo passaram a 18 px, mais escuros, para ler sem esforço.' })
 
     await dialog(page).getByRole('button', { name: 'Sim, desistir' }).click()
     await expect(page.getByText('Sua candidatura para "Contador(a) consultor(a)" foi cancelada.')).toBeVisible()
@@ -716,7 +717,7 @@ test.describe('Candidatura', () => {
     await expect(paused.getByRole('button', { name: 'Desistir da candidatura' })).toBeVisible()
     await expect(paused.getByRole('button', { name: 'Candidatar-me' })).toHaveCount(0)
     await shot(page, info, 'b07-vagas-candidatura-encerrada', 'Vagas: candidatura em vaga encerrada e em vaga pausada', {
-      change: 'Tela nova: quem já se candidatou continua vendo a vaga, no fim da lista, com o aviso “Vaga encerrada” ou “Vaga pausada” em vez do botão de candidatura.'
+      change: 'Tela nova: quem já se candidatou continua vendo a vaga, no fim da lista, com o aviso “Vaga encerrada” ou “Vaga pausada” em vez do botão de candidatura. Acessibilidade: no cartão do perfil, “Olá”, o e-mail e o resumo passaram a 18 px, mais escuros, para ler sem esforço.'
     })
   })
 
@@ -728,7 +729,7 @@ test.describe('Candidatura', () => {
     await dialog(page).getByRole('button', { name: 'Sim, quero me candidatar' }).click()
     await expect(page.getByText('Complete seu perfil antes de se candidatar. As empresas precisam dessas informações para entrar em contato.')).toBeVisible()
     await expect(jobCard(page, 'Auxiliar administrativo').getByRole('button', { name: 'Candidatar-me' })).toBeEnabled()
-    await shot(page, info, '57-candidatura-perfil-incompleto', 'Candidatura recusada: falta completar o perfil', { change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda). Os cartões de vaga ganharam o link “Destacar minha experiência para esta vaga” (ajuda da IA focada na vaga, CS-0968). Cada vaga ganhou o link “Adaptar currículo e carta para esta vaga”, que leva para a preparação da candidatura.' })
+    await shot(page, info, '57-candidatura-perfil-incompleto', 'Candidatura recusada: falta completar o perfil', { change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda). Os cartões de vaga ganharam o link “Destacar minha experiência para esta vaga” (ajuda da IA focada na vaga, CS-0968). Cada vaga ganhou o link “Adaptar currículo e carta para esta vaga”, que leva para a preparação da candidatura. Acessibilidade: no cartão do perfil, “Olá”, o e-mail e o resumo passaram a 18 px, mais escuros, para ler sem esforço.' })
 
     await page.getByRole('button', { name: 'Completar meu perfil' }).click()
     await expect(page).toHaveURL(/\/meu-perfil$/)
@@ -744,13 +745,13 @@ test.describe('Sair', () => {
     await page.getByRole('button', { name: 'Sair' }).click()
     await expect(dialog(page).getByRole('heading', { name: 'Sair' })).toBeVisible()
     await expect(dialog(page)).toContainText('Tem certeza que deseja sair?')
-    await shot(page, info, '58-sair-confirmar', 'Sair: confirmação', { fullPage: false, change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda). Ao fundo, os cartões das vagas agora têm o link “Adaptar currículo e carta para esta vaga”.' })
+    await shot(page, info, '58-sair-confirmar', 'Sair: confirmação', { fullPage: false, change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda). Ao fundo, os cartões das vagas agora têm o link “Adaptar currículo e carta para esta vaga”. Acessibilidade: no cartão do perfil, “Olá”, o e-mail e o resumo passaram a 18 px, mais escuros, para ler sem esforço.' })
 
     await dialog(page).getByRole('button', { name: 'Confirmar' }).click()
     await expect(page).toHaveURL(/\/$/)
     await expect(page.getByRole('button', { name: 'Começar minha jornada' })).toBeVisible()
     expect(await storage(page, 'token')).toBeNull()
     await expect(page.locator('img[src="/assets/hero.jpg"]')).toHaveJSProperty('complete', true)
-    await shot(page, info, '59-sair-concluido', 'Depois de sair: volta para a página inicial, sem sessão')
+    await shot(page, info, '59-sair-concluido', 'Depois de sair: volta para a página inicial, sem sessão', { change: 'Acessibilidade: o selo “Plataforma Inclusiva” ganhou fundo escuro e letra de 16 px, para ser lido sobre a foto.' })
   })
 })

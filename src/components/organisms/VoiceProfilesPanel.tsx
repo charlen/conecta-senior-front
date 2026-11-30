@@ -29,7 +29,7 @@ const SOURCE_TEXT = {
   instruct: 'Nenhuma voz de referência: o serviço cria uma voz feminina genérica, que pode mudar de uma frase para outra. Cadastre e ative uma voz abaixo.'
 }
 
-const inputClass = 'w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 focus:outline-none focus:ring-4 focus:ring-primary/30'
+const inputClass = 'min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 focus:outline-none focus:ring-4 focus:ring-primary/30'
 
 function seconds(ms: number): string {
   return ms > 0 ? `${(ms / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} s` : ''
@@ -154,7 +154,7 @@ export function VoiceProfilesPanel() {
       {data && (
         <>
           <div aria-label="Voz em uso agora" role="group" className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
-            <p className="text-sm font-bold uppercase tracking-wide text-slate-500">Em uso agora</p>
+            <p className="text-lg font-bold uppercase tracking-wide text-slate-500">Em uso agora</p>
             {usingDb && active ? (
               <>
                 <p className="mt-1 text-lg font-bold text-slate-900">{active.name}</p>
@@ -186,9 +186,9 @@ export function VoiceProfilesPanel() {
                     <article aria-label={p.name} className={`rounded-xl border p-4 ${p.active ? 'border-green-400 bg-green-50/40' : 'border-slate-200'}`}>
                       <div className="flex flex-wrap items-center gap-2">
                         <h4 className="text-lg font-bold text-slate-900">{p.name}</h4>
-                        {p.active && <span className="rounded-full border border-green-300 bg-green-100 px-2.5 py-0.5 text-sm font-bold text-green-900">Em uso</span>}
+                        {p.active && <span className="rounded-full border border-green-300 bg-green-100 px-2.5 py-0.5 text-lg font-bold text-green-900">Em uso</span>}
                       </div>
-                      <p className="text-sm text-slate-600">
+                      <p className="text-lg text-slate-600">
                         {[seconds(p.duration_ms), p.created_at && `cadastrada em ${formatDateTime(p.created_at)}`, p.created_by && `por ${p.created_by}`].filter(Boolean).join(' · ')}
                       </p>
                       {isEditing && editing ? (
@@ -203,7 +203,7 @@ export function VoiceProfilesPanel() {
                             <label htmlFor={`voz-${p.id}-texto`} className="text-base font-semibold text-slate-800">
                               Texto falado no áudio
                             </label>
-                            <p id={`voz-${p.id}-texto-dica`} className="text-sm text-slate-600">
+                            <p id={`voz-${p.id}-texto-dica`} className="text-lg text-slate-600">
                               Exatamente o que foi dito no áudio de referência.
                             </p>
                             <textarea id={`voz-${p.id}-texto`} aria-describedby={`voz-${p.id}-texto-dica`} rows={3} className={inputClass} value={editing.ref_text} onChange={e => setEditing({ ...editing, ref_text: e.target.value })} />
@@ -221,7 +221,7 @@ export function VoiceProfilesPanel() {
                         <>
                           <blockquote className="mt-2 border-l-4 border-slate-300 pl-3 text-base text-slate-800">“{p.ref_text}”</blockquote>
                           <div className="mt-3 flex flex-wrap gap-2">
-                            <Button size="md" variant="secondary" disabled={player.loading === refKey} aria-label={`${player.playing === refKey ? 'Parar' : 'Ouvir'} a referência de ${p.name}`} onClick={() => listen(p)}>
+                            <Button size="md" variant="secondary" disabled={player.loading === refKey} aria-label={`${player.loading === refKey ? 'Carregando' : player.playing === refKey ? 'Parar' : 'Ouvir referência'} de ${p.name}`} onClick={() => listen(p)}>
                               {player.loading === refKey ? 'Carregando…' : player.playing === refKey ? 'Parar' : 'Ouvir referência'}
                             </Button>
                             {!p.active && (

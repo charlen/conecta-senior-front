@@ -182,11 +182,11 @@ export default function AdminRoteirosPage() {
                         Ver
                       </a>
                       {comparable.length > 1 && (
-                        <button type="button" onClick={() => startCompare(s)} className={linkButton} aria-label={`Comparar a versão ${s.version} com outra`}>
+                        <button type="button" onClick={() => startCompare(s)} className={linkButton} aria-label={`Comparar com outra versão: a versão ${s.version}`}>
                           Comparar com…
                         </button>
                       )}
-                      <button type="button" disabled={busy} onClick={() => newDraft(s)} className={linkButton} aria-label={`Criar rascunho a partir da versão ${s.version}`}>
+                      <button type="button" disabled={busy} onClick={() => newDraft(s)} className={linkButton} aria-label={`Usar como base a versão ${s.version} (cria um rascunho)`}>
                         Usar como base
                       </button>
                     </div>
@@ -217,7 +217,7 @@ export default function AdminRoteirosPage() {
                   id="comparar-com"
                   value={pair.b.id}
                   onChange={e => setCompare({ a: pair.a.id, b: Number(e.target.value) })}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 focus:outline-none focus:ring-4 focus:ring-primary/30"
+                  className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 focus:outline-none focus:ring-4 focus:ring-primary/30"
                 >
                   {comparable
                     .filter(s => s.id !== pair.a.id)
@@ -249,7 +249,7 @@ export default function AdminRoteirosPage() {
 }
 
 const linkButton =
-  'inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-primary/30 cursor-pointer disabled:opacity-50'
+  'inline-flex min-h-[48px] items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-primary/30 cursor-pointer disabled:opacity-50'
 
 function ScriptCard({ script, children }: { script: InterviewScript; children: React.ReactNode }) {
   const { total, active } = countQuestions(script.blocks)
@@ -265,7 +265,7 @@ function ScriptCard({ script, children }: { script: InterviewScript; children: R
           {blocks} {blocks === 1 ? 'bloco ativo' : 'blocos ativos'} · {active} de {total} {total === 1 ? 'pergunta ativa' : 'perguntas ativas'}
           {script.persona.agent_name && ` · entrevistadora ${script.persona.agent_name}`}
         </p>
-        <p className="text-sm text-slate-500">
+        <p className="text-lg text-slate-500">
           {script.status === 'draft' ? `Alterado em ${formatDateTime(script.updated_at)}` : `Publicado em ${formatDateTime(script.published_at)}`}
         </p>
       </div>

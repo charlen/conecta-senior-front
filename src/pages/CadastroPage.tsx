@@ -19,9 +19,10 @@ type Field = 'email' | 'password' | 'confirm' | 'code'
 const MIN_PASSWORD = 8 // mesma regra do backend (cadastro e troca de senha)
 const linkClass = 'font-semibold text-primary underline underline-offset-4 hover:text-primary-dark'
 
-export default function CadastroPage() {
-  const [step, setStep] = useState<Step>('tipo')
-  const [tipo, setTipo] = useState<'candidato' | 'empresa' | null>(null)
+/** /cadastro asks the account type; /empresas/cadastro (CS-1081) starts already as company. */
+export default function CadastroPage({ tipoInicial = null }: { tipoInicial?: 'candidato' | 'empresa' | null }) {
+  const [step, setStep] = useState<Step>(tipoInicial ? 'email' : 'tipo')
+  const [tipo, setTipo] = useState<'candidato' | 'empresa' | null>(tipoInicial)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -122,7 +123,7 @@ export default function CadastroPage() {
     setInfo(null)
   }
 
-  const general = errorFor('general') && <Alerta tipo="erro" className="mb-6">{errorFor('general')}</Alerta>
+  const general = errorFor('general') && <Alerta live tipo="erro" className="mb-6">{errorFor('general')}</Alerta>
   const footer = (
     <p>
       Já tem conta? <a href="/entrar" className={linkClass}>Entrar</a>
@@ -221,7 +222,7 @@ export default function CadastroPage() {
       onBack={() => go(needsPassword ? 'senha' : 'email')}
       footer={footer}
     >
-      {info && <Alerta tipo="info" className="mb-6">{info}</Alerta>}
+      {info && <Alerta live tipo="info" className="mb-6">{info}</Alerta>}
       {general}
       <form onSubmit={handleVerify} noValidate className="space-y-8">
         <CodeField value={code} onChange={setCode} error={errorFor('code')} inputRef={refFor('code')} />

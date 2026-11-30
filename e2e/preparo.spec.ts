@@ -41,7 +41,7 @@ test.describe('Preparar candidatura', () => {
     const link = card.getByRole('link', { name: 'Adaptar currículo e carta para esta vaga' })
     await expect(link).toHaveAttribute('href', PREP_URL)
     await shot(page, info, 'f01-vagas-link-preparar', 'Vagas: link “Adaptar currículo e carta para esta vaga” no cartão da vaga', {
-      element: card, change: 'Novo link no cartão da vaga que leva para a preparação da candidatura (currículo e carta só para esta vaga).'
+      element: card, change: 'Novo link no cartão da vaga que leva para a preparação da candidatura (currículo e carta só para esta vaga). Acessibilidade: só desloca alguns pixels porque o resumo no cartão do perfil ficou maior; esta área não mudou.'
     })
 
     await link.click()

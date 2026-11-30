@@ -41,6 +41,6 @@ export function ProfileField({ id, label, required, hint, error, hideRequirement
 }
 
 export const inputClass = (error?: string, size: 'lg' | 'md' = 'lg') =>
-  `w-full bg-white border-2 shadow-sm disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed ${size === 'md' ? 'min-h-[44px] px-3 py-2 text-base rounded-xl' : 'p-4 text-xl rounded-2xl'} focus:outline-none focus:ring-4 focus:ring-primary/30 transition-all ${
+  `w-full bg-white border-2 shadow-sm disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed ${size === 'md' ? 'min-h-[48px] px-3 py-2 text-base rounded-xl' : 'p-4 text-xl rounded-2xl'} focus:outline-none focus:ring-4 focus:ring-primary/30 transition-all ${
     error ? 'border-red-600 focus:border-red-600' : 'border-slate-300 focus:border-primary'
   }`

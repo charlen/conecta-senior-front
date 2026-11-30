@@ -34,7 +34,7 @@ test.describe('Páginas públicas', () => {
     await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible()
     await expect(page.locator('img[src="/assets/hero.jpg"]')).toHaveJSProperty('complete', true)
     await expect(page.getByText('Feito com carinho para a geração 60+')).toBeVisible()
-    await shot(page, info, '01-landing', 'Página inicial (boas-vindas)', { change: 'Rodapé ganhou o link "Ajuda", para a nova página de perguntas frequentes.' })
+    await shot(page, info, '01-landing', 'Página inicial (boas-vindas)', { change: 'Ganhou o link “Sou empresa e quero contratar”, para a nova página /empresas, abaixo do botão principal. Acessibilidade: o selo “Plataforma Inclusiva” ganhou fundo escuro e letra de 16 px, para ser lido sobre a foto.' })
   })
 
   test('política de privacidade e termos de uso', async ({ page }, info) => {
@@ -198,6 +198,57 @@ test.describe('Cadastro (/cadastro)', () => {
   })
 })
 
+test.describe('Confira seu e-mail (/confira-seu-email)', () => {
+  const resendButton = (page: Page) => page.getByRole('button', { name: /^Reenviar e-mail/ })
+
+  test('reenviar com espera de 60 s, aviso anunciado e foco no aviso', async ({ page, api }, info) => {
+    await page.goto(`/confira-seu-email?email=${encodeURIComponent(candidate.email)}`)
+    await expect(heading(page, 'Confira seu e-mail')).toBeVisible()
+    await expect(page.getByText(candidate.email)).toBeVisible()
+    // A message was just sent: wait before asking again, with the countdown on the button
+    await expect(resendButton(page)).toHaveText('Reenviar e-mail em 1:00')
+    await expect(resendButton(page)).toBeDisabled()
+    await shot(page, info, '16b-confira-email', 'Confira seu e-mail: código enviado, com espera visível para reenviar', {
+      change: 'Tela nova: mostra para qual e-mail foi o código, onde procurar e o botão “Reenviar e-mail” com contagem de 60 segundos; link “Já tenho o código: entrar”.'
+    })
+
+    await page.clock.runFor(60_000)
+    await expect(resendButton(page)).toHaveText('Reenviar e-mail')
+    await resendButton(page).click()
+    const notice = page.getByRole('status').filter({ hasText: 'Pronto! Enviamos de novo' })
+    await expect(notice).toHaveText(`Pronto! Enviamos de novo para ${candidate.email}. Use sempre o código do e-mail mais recente.`)
+    await expect(notice).toBeFocused()
+    expect(api.lastBody('POST /users/resend-confirmation')).toEqual({ email: candidate.email })
+    // Waits again before the next resend
+    await expect(resendButton(page)).toHaveText('Reenviar e-mail em 1:00')
+    await expect(resendButton(page)).toBeDisabled()
+    await shot(page, info, '16c-confira-email-reenviado', 'Confira seu e-mail: reenviado, aviso de sucesso e nova espera', {
+      change: 'Tela nova: o aviso de sucesso é lido pelo leitor de tela e recebe o foco; o botão volta a esperar 60 segundos.'
+    })
+  })
+
+  test('sem o e-mail no endereço: pede o e-mail, valida e mostra o erro do servidor', async ({ page, api }, info) => {
+    api.on('POST /users/resend-confirmation', () => ({ status: 404, body: { error: 'user not found' } }))
+    await page.goto('/confira-seu-email')
+    await expect(resendButton(page)).toBeEnabled()
+    await resendButton(page).click()
+    await expect(fieldError(page, 'email')).toHaveText('Digite seu e-mail para receber a mensagem de novo.')
+    await expect(page.getByLabel('E-mail')).toBeFocused()
+    expect(api.calls).not.toContain('POST /users/resend-confirmation')
+
+    await page.getByLabel('E-mail').fill('ninguem@example.com')
+    await resendButton(page).click()
+    const alert = page.getByRole('alert')
+    await expect(alert).toHaveText('Não encontramos uma conta com este e-mail. Confira se digitou certo.')
+    await expect(alert).toBeFocused()
+    // On error there is no wait: the person can fix the e-mail and try again
+    await expect(resendButton(page)).toBeEnabled()
+    await shot(page, info, '16d-confira-email-erro', 'Confira seu e-mail: sem cadastro para o e-mail digitado', {
+      change: 'Tela nova: sem o e-mail no endereço, a pessoa digita o e-mail; o erro do servidor aparece em linguagem simples e recebe o foco.'
+    })
+  })
+})
+
 test.describe('Entrar (/entrar)', () => {
   test('com código por e-mail: vazio, e-mail não encontrado, código e área do candidato', async ({ page, api }, info) => {
     await page.goto('/')
@@ -236,7 +287,7 @@ test.describe('Entrar (/entrar)', () => {
     await expect(page.getByText('Contador(a) consultor(a)')).toBeVisible()
     await expect(page.getByText('Vagas ordenadas da mais compatível para a menos compatível com o seu perfil.')).toBeVisible()
     expect(api.calls).toEqual(expect.arrayContaining(['GET /profiles/me', 'GET /match/me']))
-    await shot(page, info, '21-entrar-sucesso-candidato', 'Entrar: candidato vai para as vagas compatíveis', { change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda). Cada vaga ganhou o link “Adaptar currículo e carta para esta vaga”, que leva para a preparação da candidatura.' })
+    await shot(page, info, '21-entrar-sucesso-candidato', 'Entrar: candidato vai para as vagas compatíveis', { change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda). Cada vaga ganhou o link “Adaptar currículo e carta para esta vaga”, que leva para a preparação da candidatura. Acessibilidade: no cartão do perfil, “Olá”, o e-mail e o resumo passaram a 18 px, mais escuros, para ler sem esforço.' })
   })
 
   test('com senha: erro de credencial e empresa vai para o painel', async ({ page }, info) => {
@@ -313,6 +364,8 @@ test.describe('Guarda de sessão', () => {
   test('sem sessão vai para /entrar e volta para a tela pedida depois do login', async ({ page }, info) => {
     await page.goto('/meu-perfil')
     await expect(page).toHaveURL(/\/entrar\?voltar=%2Fmeu-perfil$/)
+    // The print right after the redirect sometimes caught the page before it finished: wait for its footer.
+    await expect(page.getByRole('link', { name: 'Criar conta' })).toBeVisible()
     await shot(page, info, '28-sem-sessao-redireciona', 'Sem sessão: tela protegida leva para Entrar')
 
     await page.getByRole('button', { name: 'Prefiro entrar com minha senha' }).click()

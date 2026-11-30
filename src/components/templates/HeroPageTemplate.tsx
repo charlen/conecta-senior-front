@@ -18,7 +18,7 @@ export function HeroPageTemplate({ step, total, title, subtitle, children }: Her
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-900/70 to-slate-950/20" />
         <div className="relative z-10 flex flex-col justify-between p-10 lg:p-16 text-white h-full">
           <div>
-            <span className="inline-block text-sm font-bold uppercase tracking-wider bg-white/10 backdrop-blur-md px-4 py-2 rounded-full border border-white/20 mb-6">
+            <span className="inline-block text-base font-bold uppercase tracking-wider bg-white/10 backdrop-blur-md px-4 py-2 rounded-full border border-white/20 mb-6">
               Plataforma Inclusiva
             </span>
             <h2 className="text-3xl md:text-4xl font-extrabold leading-tight">{title}</h2>

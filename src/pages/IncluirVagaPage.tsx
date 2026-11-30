@@ -53,7 +53,7 @@ export default function IncluirVagaPage() {
     <RecruiterPageTemplate current="/vagas/nova" onNavigate={guard.navigate} width="wide">
       <div className="mb-6">
         <a href="/minhas-vagas" onClick={e => { e.preventDefault(); guard.navigate('/minhas-vagas') }}
-          className="text-sm font-semibold text-primary hover:underline focus:outline-none focus:ring-4 focus:ring-primary/30 rounded">
+          className="text-lg font-semibold text-primary hover:underline focus:outline-none focus:ring-4 focus:ring-primary/30 rounded">
           ← Minhas vagas
         </a>
         <h1 className="mt-2 text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900">Nova vaga</h1>
@@ -74,7 +74,7 @@ export default function IncluirVagaPage() {
       {!loading && !loadError && (
         <div className="space-y-4">
           {company && (
-            <p className="text-sm text-slate-600" data-testid="company-name">
+            <p className="text-lg text-slate-600" data-testid="company-name">
               Publicando como <strong className="text-slate-900">{company.company_name}</strong>
             </p>
           )}

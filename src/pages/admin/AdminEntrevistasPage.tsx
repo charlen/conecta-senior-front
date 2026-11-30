@@ -27,11 +27,11 @@ function QuestionRow({ q }: { q: QuestionStat }) {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-lg font-semibold text-slate-900">{q.texto}</p>
-          <p className="text-sm text-slate-600">
+          <p className="text-lg text-slate-600">
             {q.bloco} · <span className="font-mono">{q.id}</span>
           </p>
         </div>
-        {q.atencao && <span className="rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-sm font-bold text-amber-900">Pede atenção</span>}
+        {q.atencao && <span className="rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-lg font-bold text-amber-900">Pede atenção</span>}
       </div>
       <p className="mt-1 text-base text-slate-700">
         Feita em {plural(q.sessoes, 'entrevista', 'entrevistas')} · <strong>{avg(q.media_aprofundamentos)}</strong> aprofundamento(s) em média ·{' '}
@@ -104,7 +104,7 @@ export default function AdminEntrevistasPage() {
         )}
         {stats && (
           <>
-            <p className="mt-2 text-sm text-slate-600">Com base em {plural(stats.sessoes_consideradas, 'entrevista', 'entrevistas')}.</p>
+            <p className="mt-2 text-lg text-slate-600">Com base em {plural(stats.sessoes_consideradas, 'entrevista', 'entrevistas')}.</p>
             {shownQuestions.length === 0 ? (
               <p className="mt-3 text-base text-slate-700">
                 {stats.perguntas.length === 0 ? 'Ainda não há respostas suficientes para comparar as perguntas.' : 'Nenhuma pergunta chama atenção agora.'}
@@ -161,11 +161,11 @@ export default function AdminEntrevistasPage() {
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="min-w-0">
                         <h3 className="text-lg font-bold text-slate-900">{s.candidato.nome}</h3>
-                        <p className="break-all text-sm text-slate-600">
+                        <p className="break-all text-lg text-slate-600">
                           Perfil <span className="font-mono">{s.candidato.perfil_id}</span>
                         </p>
                       </div>
-                      <span className={`rounded-full border px-2.5 py-0.5 text-sm font-bold ${st.className}`}>{st.label}</span>
+                      <span className={`rounded-full border px-2.5 py-0.5 text-lg font-bold ${st.className}`}>{st.label}</span>
                     </div>
                     <p className="mt-2 text-base text-slate-700">
                       {formatDateTime(s.iniciada_em)} · roteiro versão {s.roteiro_versao}
@@ -181,7 +181,7 @@ export default function AdminEntrevistasPage() {
                         e.preventDefault()
                         go(`/admin/entrevistas/${s.id}`)
                       }}
-                      className="mt-3 inline-flex min-h-[44px] items-center rounded-xl border border-slate-300 px-4 text-base font-semibold text-primary-dark hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-primary/30"
+                      className="mt-3 inline-flex min-h-[48px] items-center rounded-xl border border-slate-300 px-4 text-base font-semibold text-primary-dark hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-primary/30"
                     >
                       Ver a entrevista de {s.candidato.nome}
                     </a>

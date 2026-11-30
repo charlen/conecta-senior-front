@@ -66,7 +66,7 @@ export function PhotoEditor({ name, currentUrl, onSaved, onRemoved, onCancel }: 
   // Buttons stack full width in the order of the decision: Salvar, Escolher outra foto, Cancelar.
   return (
     <div className="space-y-8">
-      {error && <Alerta tipo="erro">{error}</Alerta>}
+      {error && <Alerta live tipo="erro">{error}</Alerta>}
       <div className="flex flex-col items-center gap-6">
         <Avatar src={preview?.url ?? currentUrl} name={name} size="2xl" />
         <p className="max-w-xl text-center text-xl leading-relaxed text-slate-700 md:text-2xl">

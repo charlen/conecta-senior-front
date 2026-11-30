@@ -39,7 +39,7 @@ export function SpeechRateInput({ id, value, onChange, disabled, ...aria }: Prop
         disabled={disabled}
         aria-valuetext={text}
         onChange={e => onChange(Math.round(Number(e.target.value) * 100) / 100)}
-        className="h-11 min-w-[10rem] flex-1 cursor-pointer accent-primary disabled:cursor-not-allowed"
+        className="h-12 min-w-[10rem] flex-1 cursor-pointer accent-primary disabled:cursor-not-allowed"
       />
       <span aria-hidden="true" className="text-sm text-slate-600">rápido</span>
       <span className="flex basis-full flex-wrap items-center gap-3">
@@ -47,7 +47,7 @@ export function SpeechRateInput({ id, value, onChange, disabled, ...aria }: Prop
           {text}
         </output>
         {shown !== 1 && !disabled && (
-          <button type="button" onClick={() => onChange(1)} className="rounded text-sm font-semibold text-primary-dark underline underline-offset-4 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/30 cursor-pointer">
+          <button type="button" onClick={() => onChange(1)} className="inline-flex min-h-[48px] items-center rounded px-1 text-base font-semibold text-primary-dark underline underline-offset-4 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/30 cursor-pointer">
             Voltar ao normal
           </button>
         )}

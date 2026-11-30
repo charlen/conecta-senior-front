@@ -5,6 +5,7 @@
  *   GET /admin/metrics/interview?de=&ate=        -> InterviewMetrics (funil por pergunta e versão do roteiro)
  *   GET /admin/metrics/profile-strength?de=&ate= -> ProfileStrength (força do perfil antes e depois)
  *   GET /admin/metrics/suggestions?de=&ate=      -> SuggestionMetrics (aceitas/editadas/recusadas por tipo e origem)
+ *   GET /admin/metrics/impact?de=&ate=           -> ImpactMetrics (matching antes × depois e grupos com × sem melhorias; CS-984/986/1059)
  *
  * Erros `{ error, message }`: 400 invalid_period, 403 forbidden. Os `to*` preenchem padrões.
  */
@@ -213,6 +214,93 @@ async function get<T>(path: string, period: Partial<Period>, map: (raw: unknown)
 export const getInterviewMetrics = (p: Partial<Period>) => get('/admin/metrics/interview', p, toInterviewMetrics)
 export const getProfileStrength = (p: Partial<Period>) => get('/admin/metrics/profile-strength', p, toProfileStrength)
 export const getSuggestionMetrics = (p: Partial<Period>) => get('/admin/metrics/suggestions', p, toSuggestionMetrics)
+
+// ---- impacto (CS-984, CS-986, CS-1059) ----
+
+export type MatchingImpact = {
+  top_n: number
+  com_foto: number
+  comparaveis: number
+  oculto: boolean
+  media_antes: number
+  media_depois: number
+  variacao: number
+  mesmas_vagas: number
+  mesmas_media_antes: number
+  mesmas_media_depois: number
+  posicao_media_antes: number
+  posicao_media_depois: number
+  melhoraram: number
+  iguais: number
+  pioraram: number
+  desde: string
+}
+
+export type ImpactMetric = { chave: string; rotulo: string; total: number; media_por_perfil: number; perfis_com_algum: number; taxa_perfis: number }
+export type ImpactGroup = { grupo: string; rotulo: string; n: number; oculto: boolean; metricas: ImpactMetric[]; taxa_aceite_interesse: number }
+export type ImpactComparison = { criterio: string; titulo: string; grupos: ImpactGroup[] }
+
+export type ImpactMetrics = {
+  periodo: Period
+  min_grupo: number
+  aviso: string
+  visualizacoes_desde: string
+  matching: MatchingImpact
+  comparacoes: ImpactComparison[]
+}
+
+export function toImpactMetrics(raw: unknown): ImpactMetrics {
+  const r = obj(raw)
+  const m = obj(r.matching)
+  return {
+    periodo: toPeriod(r.periodo),
+    min_grupo: n(r.min_grupo) || 5,
+    aviso: s(r.aviso),
+    visualizacoes_desde: s(r.visualizacoes_desde),
+    matching: {
+      top_n: n(m.top_n) || 10,
+      com_foto: n(m.com_foto),
+      comparaveis: n(m.comparaveis),
+      oculto: m.oculto !== false,
+      media_antes: n(m.media_antes),
+      media_depois: n(m.media_depois),
+      variacao: n(m.variacao),
+      mesmas_vagas: n(m.mesmas_vagas),
+      mesmas_media_antes: n(m.mesmas_media_antes),
+      mesmas_media_depois: n(m.mesmas_media_depois),
+      posicao_media_antes: n(m.posicao_media_antes),
+      posicao_media_depois: n(m.posicao_media_depois),
+      melhoraram: n(m.melhoraram),
+      iguais: n(m.iguais),
+      pioraram: n(m.pioraram),
+      desde: s(m.desde)
+    },
+    comparacoes: arr(r.comparacoes).map(c => {
+      const x = obj(c)
+      return {
+        criterio: s(x.criterio),
+        titulo: s(x.titulo),
+        grupos: arr(x.grupos).map(g => {
+          const y = obj(g)
+          return {
+            grupo: s(y.grupo),
+            rotulo: s(y.rotulo),
+            n: n(y.n),
+            // sem a marca, esconde: na dúvida não mostra grupo pequeno
+            oculto: y.oculto !== false,
+            taxa_aceite_interesse: n(y.taxa_aceite_interesse),
+            metricas: arr(y.metricas).map(v => {
+              const z = obj(v)
+              return { chave: s(z.chave), rotulo: s(z.rotulo), total: n(z.total), media_por_perfil: n(z.media_por_perfil), perfis_com_algum: n(z.perfis_com_algum), taxa_perfis: n(z.taxa_perfis) }
+            })
+          }
+        })
+      }
+    })
+  }
+}
+
+export const getImpactMetrics = (p: Partial<Period>) => get('/admin/metrics/impact', p, toImpactMetrics)
 
 /** Tempo legível: "45 s", "2 min 5 s"; "—" sem medição. */
 export function formatSeconds(sec: number): string {

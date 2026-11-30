@@ -10,7 +10,7 @@ import type { Company } from '../types/companyJob'
 
 function Notice({ text, onClose }: { text: string; onClose: () => void }) {
   return (
-    <div role="status" className="mb-5 flex items-start justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900">
+    <div role="status" className="mb-5 flex items-start justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-lg font-semibold text-emerald-900">
       <span>{text}</span>
       <button type="button" onClick={onClose} aria-label="Fechar aviso"
         className="-my-1 h-8 w-8 shrink-0 rounded-lg text-lg leading-none hover:bg-emerald-100 focus:outline-none focus:ring-2 focus:ring-emerald-700 cursor-pointer">×</button>
@@ -47,7 +47,7 @@ export default function MinhaEmpresaPage() {
   return (
     <RecruiterPageTemplate current="/minha-empresa">
       <div className="mx-auto max-w-3xl">
-        <a href="/minhas-vagas" className="text-sm font-semibold text-primary hover:underline focus:outline-none focus:ring-4 focus:ring-primary/30 rounded">
+        <a href="/minhas-vagas" className="text-lg font-semibold text-primary hover:underline focus:outline-none focus:ring-4 focus:ring-primary/30 rounded">
           ← Minhas vagas
         </a>
         <h1 className="mt-2 text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900">Dados da empresa</h1>
@@ -56,7 +56,7 @@ export default function MinhaEmpresaPage() {
         <div className="mt-6 space-y-6">
           <section aria-labelledby="sec-company" className="rounded-2xl border border-slate-200 bg-white p-5 md:p-6 shadow-sm" data-testid="company-section">
             <h2 id="sec-company" className="text-lg font-bold text-slate-900">Empresa</h2>
-            <p className="mt-1 mb-5 text-sm text-slate-600">
+            <p className="mt-1 mb-5 text-lg text-slate-600">
               {company || loading ? 'O nome aparece para os candidatos em cada vaga.' : 'Sua empresa ainda não tem cadastro. Preencha para começar a publicar vagas.'}
             </p>
             {companyNotice && <Notice text={companyNotice} onClose={() => setCompanyNotice('')} />}
@@ -82,7 +82,7 @@ export default function MinhaEmpresaPage() {
 
           <section aria-labelledby="sec-account" className="rounded-2xl border border-slate-200 bg-white p-5 md:p-6 shadow-sm" data-testid="password-section">
             <h2 id="sec-account" className="text-lg font-bold text-slate-900">Acesso à conta</h2>
-            <p className="mt-1 mb-5 text-sm text-slate-600">
+            <p className="mt-1 mb-5 text-lg text-slate-600">
               E-mail de acesso: <strong className="text-slate-900">{userEmail || '—'}</strong>
             </p>
             {passwordNotice && <Notice text={passwordNotice} onClose={() => setPasswordNotice('')} />}

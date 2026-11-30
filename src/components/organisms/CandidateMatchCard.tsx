@@ -20,7 +20,7 @@ function matchTone(percent: number) {
 }
 
 const linkBase =
-  'inline-flex items-center justify-center gap-2 px-4 py-2 text-base font-semibold rounded-xl min-h-[44px] shadow-sm transition-all focus:outline-none focus:ring-4 focus:ring-[#2563eb]/30'
+  'inline-flex items-center justify-center gap-2 px-4 py-2 text-base font-semibold rounded-xl min-h-[48px] shadow-sm transition-all focus:outline-none focus:ring-4 focus:ring-[#2563eb]/30'
 
 /** Candidate card on the company side: who they are, how compatible, and how to reach them. */
 export function CandidateMatchCard({ candidate: c, jobTitle, position, jobId }: CandidateMatchCardProps) {
@@ -45,16 +45,16 @@ export function CandidateMatchCard({ candidate: c, jobTitle, position, jobId }: 
         <div className="flex items-center gap-4">
           <Avatar src={c.photo_url || null} name={name} size="md" />
           <div className="min-w-0">
-            <p className="text-sm text-slate-500">{position}º mais compatível</p>
+            <p className="text-lg text-slate-500">{position}º mais compatível</p>
             {c.applied && (
-              <p className="mt-1 mb-1 inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-0.5 text-sm font-semibold text-emerald-900">
+              <p className="mt-1 mb-1 inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-0.5 text-lg font-semibold text-emerald-900">
                 <span aria-hidden="true">✓</span>
                 Candidatou-se{c.applied_at ? ` em ${new Date(c.applied_at).toLocaleDateString('pt-BR')}` : ''}
               </p>
             )}
             <h2 id={headingId} className="text-xl font-bold text-slate-900 break-words">{name}</h2>
             {c.headline && <p className="text-base text-slate-700">{c.headline}</p>}
-            {location && <p className="text-sm text-slate-600">{location}</p>}
+            {location && <p className="text-lg text-slate-600">{location}</p>}
           </div>
         </div>
         <div
@@ -62,8 +62,8 @@ export function CandidateMatchCard({ candidate: c, jobTitle, position, jobId }: 
           aria-label={`${c.percent}% compatível com a vaga`}
         >
           <p className="text-3xl font-extrabold leading-none tabular-nums">{c.percent}%</p>
-          <p className="mt-1 text-sm font-semibold">compatível</p>
-          <p className="text-sm">{tone.label}</p>
+          <p className="mt-1 text-lg font-semibold">compatível</p>
+          <p className="text-lg">{tone.label}</p>
         </div>
       </div>
 
@@ -71,24 +71,24 @@ export function CandidateMatchCard({ candidate: c, jobTitle, position, jobId }: 
 
       {c.skills.length > 0 && (
         <section className="space-y-2">
-          <h3 className="text-sm font-bold uppercase tracking-wide text-slate-600">Habilidades</h3>
+          <h3 className="text-lg font-bold uppercase tracking-wide text-slate-600">Habilidades</h3>
           <ul className="flex flex-wrap gap-2">
             {c.skills.slice(0, MAX_SKILLS).map(skill => (
-              <li key={skill} className="px-3 py-1 rounded-full bg-slate-100 text-sm text-slate-800">{skill}</li>
+              <li key={skill} className="px-3 py-1 rounded-full bg-slate-100 text-lg text-slate-800">{skill}</li>
             ))}
-            {extraSkills > 0 && <li className="px-3 py-1 text-sm text-slate-500">e mais {extraSkills}</li>}
+            {extraSkills > 0 && <li className="px-3 py-1 text-lg text-slate-500">e mais {extraSkills}</li>}
           </ul>
         </section>
       )}
 
       {c.experiences.length > 0 && (
         <section className="space-y-2">
-          <h3 className="text-sm font-bold uppercase tracking-wide text-slate-600">Experiências principais</h3>
+          <h3 className="text-lg font-bold uppercase tracking-wide text-slate-600">Experiências principais</h3>
           <ul className="space-y-2">
             {c.experiences.map((e, i) => (
               <li key={`${e.role}-${e.company}-${i}`} className="border-l-4 border-primary/30 pl-3">
                 <p className="text-base font-semibold text-slate-900">{[e.role, e.company].filter(Boolean).join(' · ')}</p>
-                {e.period && <p className="text-sm text-slate-600">{e.period}</p>}
+                {e.period && <p className="text-lg text-slate-600">{e.period}</p>}
               </li>
             ))}
           </ul>
@@ -97,7 +97,7 @@ export function CandidateMatchCard({ candidate: c, jobTitle, position, jobId }: 
 
       <a
         href={`/empresa/candidatos/${encodeURIComponent(c.profile_id)}${jobId ? `?vaga=${encodeURIComponent(jobId)}` : ''}`}
-        className="inline-flex text-base font-semibold text-primary underline hover:no-underline focus:outline-none focus:ring-4 focus:ring-primary/30 rounded"
+        className="inline-flex min-h-[48px] items-center text-base font-semibold text-primary underline hover:no-underline focus:outline-none focus:ring-4 focus:ring-primary/30 rounded"
         aria-label={`Ver perfil completo de ${name}`}
       >
         Ver perfil completo
@@ -106,11 +106,11 @@ export function CandidateMatchCard({ candidate: c, jobTitle, position, jobId }: 
       {c.applied && c.material_enviado && jobId && <SentMaterial jobId={jobId} profileId={c.profile_id} name={name} />}
 
       <section className="space-y-2 border-t border-slate-100 pt-4">
-        <h3 className="text-sm font-bold uppercase tracking-wide text-slate-600">Entrar em contato</h3>
+        <h3 className="text-lg font-bold uppercase tracking-wide text-slate-600">Entrar em contato</h3>
         {!c.contact_released ? (
           <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3" data-testid="contact-protected">
             <p className="text-base font-semibold text-slate-900">Contato liberado após candidatura ou aceite</p>
-            <p className="text-sm text-slate-700">
+            <p className="text-lg text-slate-700">
               {c.interest_status === 'pending'
                 ? 'Você já demonstrou interesse. O contato aparece quando a pessoa aceitar.'
                 : c.interest_status === 'declined'
@@ -128,7 +128,7 @@ export function CandidateMatchCard({ candidate: c, jobTitle, position, jobId }: 
             )}
             {tel && (
               <a href={tel} className={`${linkBase} bg-white border border-slate-300 text-slate-800 hover:bg-slate-50`}
-                aria-label={`Ligar para ${name}: ${c.phone}`}>
+                aria-label={`Ligar ${c.phone} para ${name}`}>
                 Ligar {c.phone}
               </a>
             )}
@@ -142,7 +142,7 @@ export function CandidateMatchCard({ candidate: c, jobTitle, position, jobId }: 
         ) : (
           <p className="text-base text-slate-500">Este candidato ainda não informou um contato.</p>
         )}
-        {c.email && <p className="text-sm text-slate-600 break-all">{c.email}</p>}
+        {c.email && <p className="text-lg text-slate-600 break-all">{c.email}</p>}
       </section>
     </article>
   )

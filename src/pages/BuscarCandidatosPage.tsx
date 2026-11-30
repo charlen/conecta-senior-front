@@ -64,14 +64,14 @@ function ResultCard({ c, position }: { c: SearchCandidate; position: number }) {
     <article aria-labelledby={headingId} className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 md:p-6 space-y-4" data-testid="search-result">
       <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
         <div className="min-w-0 space-y-1">
-          <p className="text-sm text-slate-500">{position}º mais compatível</p>
+          <p className="text-lg text-slate-500">{position}º mais compatível</p>
           <h2 id={headingId} className="text-xl font-bold text-slate-900 break-words">{name}</h2>
           {c.headline && <p className="text-base text-slate-700">{c.headline}</p>}
-          <p className="text-sm text-slate-600">
+          <p className="text-lg text-slate-600">
             {[location, c.modality ? `Prefere ${modalityLabel(c.modality).toLowerCase()}` : ''].filter(Boolean).join(' · ')}
           </p>
           {status && (
-            <p className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-0.5 text-sm font-semibold text-primary-dark">
+            <p className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-0.5 text-lg font-semibold text-primary-dark">
               {status}
             </p>
           )}
@@ -82,15 +82,15 @@ function ResultCard({ c, position }: { c: SearchCandidate; position: number }) {
       {c.skills.length > 0 && (
         <ul className="flex flex-wrap gap-2" aria-label="Habilidades">
           {c.skills.slice(0, MAX_SKILLS).map(s => (
-            <li key={s} className="px-3 py-1 rounded-full bg-slate-100 text-sm text-slate-800">{s}</li>
+            <li key={s} className="px-3 py-1 rounded-full bg-slate-100 text-lg text-slate-800">{s}</li>
           ))}
-          {extra > 0 && <li className="px-3 py-1 text-sm text-slate-500">e mais {extra}</li>}
+          {extra > 0 && <li className="px-3 py-1 text-lg text-slate-500">e mais {extra}</li>}
         </ul>
       )}
       <div className="border-t border-slate-100 pt-4">
         <a
           href={`/empresa/candidatos/${encodeURIComponent(c.profile_id)}`}
-          className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#2563eb] px-5 py-2.5 text-base font-semibold text-white shadow-sm hover:brightness-95 focus:outline-none focus:ring-4 focus:ring-[#2563eb]/30"
+          className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-[#2563eb] px-5 py-2.5 text-base font-semibold text-white shadow-sm hover:brightness-95 focus:outline-none focus:ring-4 focus:ring-[#2563eb]/30"
           aria-label={`Ver perfil de ${name}`}
         >
           Ver perfil
@@ -162,12 +162,12 @@ export default function BuscarCandidatosPage() {
     <RecruiterPageTemplate current="/empresa/buscar">
       <div className="space-y-6">
         <header className="rounded-2xl border border-slate-200 bg-white p-5 md:p-6 shadow-sm space-y-2">
-          <p className="text-sm font-semibold text-primary">Busca por compatibilidade</p>
+          <p className="text-lg font-semibold text-primary">Busca por compatibilidade</p>
           <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900">Buscar candidatos</h1>
           <p className="text-base text-slate-600">
             Escreva com suas palavras quem você procura. Comparamos o texto com o perfil de cada pessoa e mostramos as mais compatíveis primeiro.
           </p>
-          <p className="text-sm text-slate-500">
+          <p className="text-lg text-slate-500">
             Para proteger os candidatos, e-mail, telefone e foto só aparecem depois que a pessoa aceitar o seu interesse.
           </p>
         </header>
@@ -182,7 +182,7 @@ export default function BuscarCandidatosPage() {
           </ProfileField>
 
           <fieldset className="space-y-4">
-            <legend className="text-base font-bold text-slate-800">Filtros <span className="text-sm font-normal text-slate-600">(opcionais)</span></legend>
+            <legend className="text-base font-bold text-slate-800">Filtros <span className="text-lg font-normal text-slate-600">(opcionais)</span></legend>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <ProfileField id="busca-cidade" label="Cidade" size="md" hideRequirement>
                 {a => <input {...a} type="text" value={form.city} onChange={e => set('city', e.target.value)} className={inputClass(undefined, 'md')} />}
@@ -209,7 +209,7 @@ export default function BuscarCandidatosPage() {
                 {a => <input {...a} type="text" placeholder="Ex.: contabilidade" value={form.area} onChange={e => set('area', e.target.value)} className={inputClass(undefined, 'md')} />}
               </ProfileField>
             </div>
-            {form.modality && <p className="text-sm text-slate-600">Quem não informou preferência de modalidade também aparece.</p>}
+            {form.modality && <p className="text-lg text-slate-600">Quem não informou preferência de modalidade também aparece.</p>}
           </fieldset>
 
           <div role="group" aria-labelledby="busca-min-label" className="space-y-2">
@@ -243,7 +243,7 @@ export default function BuscarCandidatosPage() {
             <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
               <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3">
                 <p className="text-base font-bold text-red-900">{error.status === 503 ? 'Busca indisponível no momento' : 'Algo deu errado'}</p>
-                <p className="mt-0.5 text-sm text-red-800">{error.message}</p>
+                <p className="mt-0.5 text-lg text-red-800">{error.message}</p>
               </div>
               {error.status === 401 ? (
                 <Button size="md" variant="primary" onClick={() => (window.location.href = '/entrar')}>Entrar novamente</Button>
@@ -275,7 +275,7 @@ export default function BuscarCandidatosPage() {
           {!loading && data && data.total > 0 && (
             <>
               <p className="text-base font-semibold text-slate-800" data-testid="search-count">{countLabel(data.total)}</p>
-              <p className="text-sm text-slate-500">
+              <p className="text-lg text-slate-500">
                 A compatibilidade compara o seu texto com o perfil de cada pessoa. Use como ponto de partida para a conversa.
               </p>
               {data.candidates.map((c, i) => <ResultCard key={c.profile_id} c={c} position={i + 1} />)}

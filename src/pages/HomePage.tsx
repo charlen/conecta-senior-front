@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useFocusOnShow } from '../hooks/useFocusOnShow'
 import { Button } from '../components/atoms/Button'
 import { Input } from '../components/atoms/Input'
 import { Heading } from '../components/atoms/Heading'
@@ -6,6 +7,7 @@ import { CandidateHeader } from '../components/organisms/CandidateHeader'
 import { ConfirmModal } from '../components/molecules/ConfirmModal'
 import { JobCard } from '../components/molecules/JobCard'
 import { Avatar } from '../components/atoms/Avatar'
+import { Spinner } from '../components/atoms/Spinner'
 import { useAuth } from '../contexts/AuthContext'
 import { jobsApi, ApplyError } from '../services/jobsApi'
 import { Alerta } from '../components/molecules/Alerta'
@@ -21,10 +23,13 @@ export function HomePage() {
   const [matchingAvailable, setMatchingAvailable] = useState(true)
   const [jobsLoading, setJobsLoading] = useState(true)
   const [jobsError, setJobsError] = useState<string | null>(null)
+  /** Bumped by "Tentar de novo" to load the jobs again. */
+  const [jobsLoadKey, setJobsLoadKey] = useState(0)
   const { token, role } = useAuth()
   const [pendingApply, setPendingApply] = useState<{ job: MatchedJob; action: 'apply' | 'withdraw' } | null>(null)
   const [busyJobId, setBusyJobId] = useState<string | null>(null)
   const [applyFeedback, setApplyFeedback] = useState<{ tone: 'sucesso' | 'erro'; text: string; completeProfile?: boolean } | null>(null)
+  const feedbackRef = useFocusOnShow<HTMLDivElement>(applyFeedback)
 
   const confirmApply = async () => {
     if (!pendingApply) return
@@ -69,6 +74,10 @@ export function HomePage() {
         }
       })
       .catch(() => {})
+  }, [token])
+
+  useEffect(() => {
+    if (!token) return
     let active = true
     setJobsLoading(true)
     setJobsError(null)
@@ -88,7 +97,7 @@ export function HomePage() {
     return () => {
       active = false
     }
-  }, [token])
+  }, [token, jobsLoadKey])
 
   // Links such as /vagas#job-<id> (from "Melhorar meu currículo") land on the job once the list loads
   useEffect(() => {
@@ -109,6 +118,7 @@ export function HomePage() {
       <CandidateHeader current="/vagas" />
 
       <main className="max-w-7xl mx-auto px-6 py-10 grid md:grid-cols-3 gap-8">
+        <h1 className="sr-only">Vagas sugeridas para você</h1>
         <aside id="perfil" className="md:col-span-1 space-y-6">
           <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
             <div className="flex flex-col items-center gap-4">
@@ -116,11 +126,11 @@ export function HomePage() {
             </div>
             <div className="mt-6 space-y-4">
               <div className="text-center">
-                <p className="text-sm text-slate-500 uppercase tracking-wide">Olá</p>
+                <p className="text-lg text-slate-600 uppercase tracking-wide">Olá</p>
                 <h2 className="text-2xl font-bold mt-1">{profile?.name || 'Usuário'}</h2>
-                <p className="text-slate-600 mt-1">{profile?.email || ''}</p>
+                <p className="text-lg text-slate-600 mt-1 break-all">{profile?.email || ''}</p>
                 {profile?.bio && (
-                  <p className="text-slate-700 mt-3 text-sm leading-relaxed">{profile.bio}</p>
+                  <p className="text-slate-700 mt-3 text-lg leading-relaxed">{profile.bio}</p>
                 )}
               </div>
               <Button variant="primary" className="w-full" onClick={() => window.location.href = '/meu-perfil'}>Atualizar perfil profissional</Button>
@@ -134,7 +144,7 @@ export function HomePage() {
           <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
             <Heading className="text-2xl mb-4">Buscar vagas</Heading>
             <div className="flex flex-col sm:flex-row gap-3">
-              <Input placeholder="Cargo, empresa ou palavra-chave" value={query} onChange={e => setQuery(e.target.value)} className="flex-1" />
+              <Input aria-label="Buscar vagas por cargo, empresa ou palavra-chave" placeholder="Cargo, empresa ou palavra-chave" value={query} onChange={e => setQuery(e.target.value)} className="flex-1" />
               <Button variant="primary">Buscar</Button>
             </div>
           </div>
@@ -156,26 +166,38 @@ export function HomePage() {
           )}
 
           <div className="space-y-4" aria-busy={jobsLoading}>
-            {jobsLoading && <p className="text-xl text-slate-700">Carregando vagas…</p>}
-            {jobsError && (
-              <p role="alert" className="text-xl text-red-800 bg-red-50 border-2 border-red-700 rounded-2xl p-5">
-                {jobsError}
+            {jobsLoading && (
+              <p className="flex items-center gap-4 text-xl text-slate-700">
+                <Spinner /> Carregando vagas…
               </p>
+            )}
+            {jobsError && (
+              <div role="alert" className="rounded-3xl border-2 border-red-700 bg-red-50 p-6 space-y-4">
+                <p className="text-xl text-red-900">{jobsError}</p>
+                <Button variant="primary" className="w-full md:w-auto" onClick={() => setJobsLoadKey(k => k + 1)}>Tentar de novo</Button>
+              </div>
             )}
             {!jobsLoading && !jobsError && visibleJobs.length === 0 && (
-              <p className="text-xl text-slate-700">
-                {jobs.length === 0 ? 'Nenhuma vaga aberta no momento. Volte em breve!' : 'Nenhuma vaga encontrada para essa busca.'}
-              </p>
+              <div className="rounded-3xl border-2 border-slate-200 bg-white p-6 space-y-2">
+                <p className="text-xl text-slate-700">
+                  {jobs.length === 0 ? 'Nenhuma vaga aberta no momento. Volte em breve!' : 'Nenhuma vaga encontrada para essa busca.'}
+                </p>
+                {jobs.length > 0 && (
+                  <Button variant="secondary" className="w-full md:w-auto" onClick={() => setQuery('')}>Ver todas as vagas</Button>
+                )}
+              </div>
             )}
             {applyFeedback && (
-              <Alerta tipo={applyFeedback.tone}>
-                {applyFeedback.text}
-                {applyFeedback.completeProfile && (
-                  <Button variant="primary" className="mt-4 w-full md:w-auto" onClick={() => (window.location.href = '/meu-perfil')}>
-                    Completar meu perfil
-                  </Button>
-                )}
-              </Alerta>
+              <div ref={feedbackRef} tabIndex={-1} className="focus:outline-none">
+                <Alerta live tipo={applyFeedback.tone}>
+                  {applyFeedback.text}
+                  {applyFeedback.completeProfile && (
+                    <Button variant="primary" className="mt-4 w-full md:w-auto" onClick={() => (window.location.href = '/meu-perfil')}>
+                      Completar meu perfil
+                    </Button>
+                  )}
+                </Alerta>
+              </div>
             )}
             {visibleJobs.map(j => (
               <JobCard

@@ -16,6 +16,8 @@
  *   DELETE /admin/ai/config/:chave               -> AiConfigItem ("voltar ao valor do ambiente")
  *   GET    /admin/ai/config/history              -> { itens: AiHistoryItem[] }
  *   POST   /admin/ai/actions                     { acao, confirmar: true } -> llm.StatusView | 409 fallback_not_configured
+ *   GET    /admin/ai/usage                       ?de&ate&agrupar=provedor|operacao|dia -> AiUsageReport (CS-1012)
+ *   GET    /admin/ai/breaker/events              ?limite -> { itens: BreakerEvent[], alertas } (CS-1013)
  *   GET    /admin/interview/sessions             ?pagina&por_pagina -> { itens, total, pagina, por_pagina }
  *   GET    /admin/interview/sessions/:id         -> InterviewDetail
  *   GET    /admin/interview/questions/stats      -> { sessoes_consideradas, perguntas: QuestionStat[] }
@@ -30,6 +32,7 @@
  *   GET    /admin/voice/profiles/:id/audio       -> reference WAV
  *   POST   /admin/voice/preview                  { text, profile_id?, speech_rate? } -> audio
  *   POST   /admin/voice/transcribe               multipart audio -> { text }
+ *   GET    /admin/voice/health                   ?texto -> VoiceHealth (CS-1054: TTS speaks a phrase, STT transcribes it)
  *
  * Errors follow `{ error, message, details? }`. The `to*` mappers fill defaults so the
  * screens never branch on undefined (the backend is built in parallel).
@@ -464,17 +467,44 @@ export function transcribeVoiceReference(audio: Blob, fileName: string): Promise
   return request('POST', '/admin/voice/transcribe', raw => ({ text: str((raw as { text?: unknown } | null)?.text).trim() }), 'Não foi possível transcrever o áudio.', form)
 }
 
+/* ---------- Teste rápido da voz (CS-1054) ---------- */
+
+export type VoiceHealthPart = { ok: boolean; url: string; latencia_ms: number; erro: string; detalhe: string }
+export type VoiceHealth = { ok: boolean; stt: VoiceHealthPart; tts: VoiceHealthPart; idioma: string; modo: string; tempo_maximo_segundos: number }
+
+const toHealthPart = (raw: unknown): VoiceHealthPart => {
+  const r = (raw ?? {}) as Record<string, unknown>
+  return { ok: r.ok === true, url: str(r.url), latencia_ms: num(r.latencia_ms, 0), erro: str(r.erro), detalhe: str(r.detalhe) }
+}
+
+export function toVoiceHealth(raw: unknown): VoiceHealth {
+  const r = (raw ?? {}) as Record<string, unknown>
+  const stt = toHealthPart(r.stt)
+  const tts = toHealthPart(r.tts)
+  return { ok: stt.ok && tts.ok, stt, tts, idioma: str(r.idioma), modo: str(r.modo), tempo_maximo_segundos: num(r.tempo_maximo_segundos, 0) }
+}
+
+/** Generates a short phrase on the TTS and transcribes it on the STT, with the settings in use. Nothing is saved. */
+export function getVoiceHealth(texto?: string): Promise<VoiceHealth> {
+  const q = texto && texto.trim() ? `?texto=${encodeURIComponent(texto.trim())}` : ''
+  return request('GET', `/admin/voice/health${q}`, toVoiceHealth, 'Não foi possível testar os serviços de voz.')
+}
+
 /* ---------- IA sem deploy: configuração, histórico e ações (CS-1008, CS-1009) ---------- */
 
 export type AiConfigSource = 'banco' | 'ambiente' | 'padrao'
 export type AiConfigItem = {
   chave: string
-  /** 'ia' (modelo e breaker) | 'entrevista' (limites e privacidade da entrevista) */
-  grupo: 'ia' | 'entrevista'
+  /** 'ia' (modelo e breaker) | 'entrevista' (limites e privacidade da entrevista) | 'voz' (STT/TTS, CS-1054) | 'custo_alertas' (preço do externo e aviso por e-mail, CS-1012/1013) */
+  grupo: 'ia' | 'entrevista' | 'voz' | 'custo_alertas'
   rotulo: string
   ajuda: string
-  tipo: 'url' | 'texto' | 'inteiro' | 'decimal' | 'segredo'
+  tipo: 'url' | 'texto' | 'inteiro' | 'decimal' | 'segredo' | 'opcao' | 'frase'
   unidade: string
+  /** Accepted values when tipo is 'opcao'. */
+  opcoes: string[]
+  /** Ask before saving (service addresses). */
+  confirmar: boolean
   minimo?: number
   maximo?: number
   valor: string
@@ -490,7 +520,14 @@ export type AiConfig = { itens: AiConfigItem[]; cache_segundos: number }
 export type AiHistoryItem = { id: number; chave: string; acao: string; antes: string; depois: string; quem: string; em: string }
 export type AiAction = 'forcar_ollama' | 'forcar_externo' | 'resetar'
 
-const TIPOS = ['url', 'texto', 'inteiro', 'decimal', 'segredo'] as const
+const TIPOS = ['url', 'texto', 'inteiro', 'decimal', 'segredo', 'opcao', 'frase'] as const
+const groupOf = (r: Record<string, unknown>): AiConfigItem['grupo'] => {
+  const chave = str(r.chave)
+  if (r.grupo === 'voz' || chave.startsWith('VOICE_')) return 'voz'
+  if (r.grupo === 'entrevista' || chave.startsWith('INTERVIEW_')) return 'entrevista'
+  if (r.grupo === 'custo_alertas' || /^AI_(ALERT_|FALLBACK_PRICE_)/.test(chave)) return 'custo_alertas'
+  return 'ia'
+}
 const ORIGENS: AiConfigSource[] = ['banco', 'ambiente', 'padrao']
 
 export function toAiConfigItem(raw: unknown): AiConfigItem {
@@ -499,11 +536,13 @@ export function toAiConfigItem(raw: unknown): AiConfigItem {
   const segredo = r.segredo === true || tipo === 'segredo'
   return {
     chave: str(r.chave),
-    grupo: r.grupo === 'entrevista' || str(r.chave).startsWith('INTERVIEW_') ? 'entrevista' : 'ia',
+    grupo: groupOf(r),
     rotulo: str(r.rotulo) || str(r.chave),
     ajuda: str(r.ajuda),
     tipo,
     unidade: str(r.unidade),
+    opcoes: strList(r.opcoes),
+    confirmar: r.confirmar === true,
     minimo: typeof r.minimo === 'number' ? r.minimo : undefined,
     maximo: typeof r.maximo === 'number' ? r.maximo : undefined,
     // A secret never leaves this mapper in clear text, whatever the API sends.
@@ -696,4 +735,127 @@ export function getInterview(id: number): Promise<InterviewDetail> {
 
 export function getQuestionStats(): Promise<QuestionStats> {
   return request('GET', '/admin/interview/questions/stats', toQuestionStats, 'Não foi possível calcular as perguntas que pedem atenção.')
+}
+
+/* ---------- Uso por provedor (CS-1012) e linha do tempo do breaker (CS-1013) ---------- */
+
+export type AiUsageGroupBy = 'provedor' | 'operacao' | 'dia'
+export type AiUsageRow = {
+  chave: string
+  chamadas: number
+  sucessos: number
+  erros: number
+  timeouts: number
+  /** (erros + timeouts) / chamadas, 0..1 */
+  taxa_erro: number
+  /** só respostas com sucesso; null quando não houve nenhuma */
+  p50_ms: number | null
+  p95_ms: number | null
+  tokens_entrada: number
+  tokens_saida: number
+  chamadas_com_tokens: number
+  /** estimativa do externo; null quando o preço não está configurado */
+  custo_estimado: number | null
+}
+export type AiUsagePrice = { entrada_por_milhao: number; saida_por_milhao: number; moeda: string; configurado: boolean }
+export type AiUsageReport = { de: string; ate: string; agrupar: AiUsageGroupBy; totais: AiUsageRow; grupos: AiUsageRow[]; preco: AiUsagePrice; observacao: string }
+
+const nullableNum = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+
+export function toAiUsageRow(raw: unknown): AiUsageRow {
+  const r = (raw ?? {}) as Record<string, unknown>
+  return {
+    chave: str(r.chave),
+    chamadas: num(r.chamadas, 0),
+    sucessos: num(r.sucessos, 0),
+    erros: num(r.erros, 0),
+    timeouts: num(r.timeouts, 0),
+    taxa_erro: num(r.taxa_erro, 0),
+    p50_ms: nullableNum(r.p50_ms),
+    p95_ms: nullableNum(r.p95_ms),
+    tokens_entrada: num(r.tokens_entrada, 0),
+    tokens_saida: num(r.tokens_saida, 0),
+    chamadas_com_tokens: num(r.chamadas_com_tokens, 0),
+    custo_estimado: nullableNum(r.custo_estimado)
+  }
+}
+
+export function toAiUsageReport(raw: unknown): AiUsageReport {
+  const r = (raw ?? {}) as Record<string, unknown>
+  const p = (r.preco ?? {}) as Record<string, unknown>
+  const agrupar = (['provedor', 'operacao', 'dia'] as const).find(g => g === r.agrupar) ?? 'provedor'
+  return {
+    de: str(r.de),
+    ate: str(r.ate),
+    agrupar,
+    totais: toAiUsageRow(r.totais),
+    grupos: (Array.isArray(r.grupos) ? r.grupos : []).map(toAiUsageRow),
+    preco: {
+      entrada_por_milhao: num(p.entrada_por_milhao, 0),
+      saida_por_milhao: num(p.saida_por_milhao, 0),
+      moeda: str(p.moeda) || 'US$',
+      configurado: p.configurado === true
+    },
+    observacao: str(r.observacao)
+  }
+}
+
+export function getAiUsage(q: { de?: string; ate?: string; agrupar?: AiUsageGroupBy }): Promise<AiUsageReport> {
+  const qs = new URLSearchParams()
+  if (q.de) qs.set('de', q.de)
+  if (q.ate) qs.set('ate', q.ate)
+  if (q.agrupar) qs.set('agrupar', q.agrupar)
+  const tail = qs.toString()
+  return request('GET', `/admin/ai/usage${tail ? `?${tail}` : ''}`, toAiUsageReport, 'Não foi possível calcular o uso da IA agora. Tente de novo.')
+}
+
+export type BreakerEventKind = 'abriu' | 'duplo' | 'voltou'
+export type BreakerEvent = {
+  id: number
+  em: string
+  tipo: BreakerEventKind
+  de: string
+  para: string
+  motivo: string
+  manual: boolean
+  por: string
+  instancia: string
+  /** 'email' | 'webhook' | 'email+webhook' | 'antispam' | 'desligado' | 'falhou' | '' */
+  aviso: string
+}
+export type AlertSettings = { email_ligado: boolean; destinatarios: number; servico_email_configurado: boolean; webhook_configurado: boolean; intervalo_minutos: number }
+export type BreakerEvents = { itens: BreakerEvent[]; alertas: AlertSettings }
+
+export function toBreakerEvents(raw: unknown): BreakerEvents {
+  const r = (raw ?? {}) as Record<string, unknown>
+  const a = (r.alertas ?? {}) as Record<string, unknown>
+  return {
+    itens: (Array.isArray(r.itens) ? r.itens : []).map((e: Record<string, unknown>) => {
+      const para = str(e?.para)
+      const tipo = (['abriu', 'duplo', 'voltou'] as const).find(t => t === e?.tipo) ?? (para === 'OPEN' ? 'abriu' : para === 'DUAL' ? 'duplo' : 'voltou')
+      return {
+        id: num(e?.id, 0),
+        em: str(e?.em),
+        tipo,
+        de: str(e?.de),
+        para,
+        motivo: str(e?.motivo),
+        manual: e?.manual === true,
+        por: str(e?.por),
+        instancia: str(e?.instancia),
+        aviso: str(e?.aviso)
+      }
+    }),
+    alertas: {
+      email_ligado: a.email_ligado === true,
+      destinatarios: num(a.destinatarios, 0),
+      servico_email_configurado: a.servico_email_configurado === true,
+      webhook_configurado: a.webhook_configurado === true,
+      intervalo_minutos: num(a.intervalo_minutos, 15)
+    }
+  }
+}
+
+export function getBreakerEvents(limite = 30): Promise<BreakerEvents> {
+  return request('GET', `/admin/ai/breaker/events?limite=${limite}`, toBreakerEvents, 'Não foi possível ler a linha do tempo da IA.')
 }

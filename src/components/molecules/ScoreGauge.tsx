@@ -8,7 +8,7 @@ export function ScoreGauge({ score }: { score: number }) {
   const length = Math.PI * 80
   const color = value >= 70 ? '#15803d' : value >= 40 ? '#1d4ed8' : '#b45309'
   return (
-    <figure className="flex flex-col items-center" role="img" aria-label={`Nota do seu currículo: ${value} de 100. ${label}.`}>
+    <div className="flex flex-col items-center" role="img" aria-label={`Nota do seu currículo: ${value} de 100. ${label}.`}>
       <svg viewBox="0 0 200 116" className="w-60 max-w-full" aria-hidden="true">
         <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#e2e8f0" strokeWidth="18" strokeLinecap="round" />
         <path
@@ -22,7 +22,7 @@ export function ScoreGauge({ score }: { score: number }) {
         <text x="100" y="92" textAnchor="middle" fontSize="44" fontWeight="800" fill="#0f172a">{value}</text>
         <text x="100" y="113" textAnchor="middle" fontSize="15" fill="#334155">de 100</text>
       </svg>
-      <figcaption className="mt-2 text-2xl font-bold text-slate-900" aria-hidden="true">{label}</figcaption>
-    </figure>
+      <p className="mt-2 text-2xl font-bold text-slate-900" aria-hidden="true">{label}</p>
+    </div>
   )
 }

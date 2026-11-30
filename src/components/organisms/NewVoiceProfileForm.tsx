@@ -16,7 +16,7 @@ type Picked = { blob: Blob; fileName: string; label: string }
 type Errors = Partial<Record<'name' | 'audio' | 'ref_text', string>>
 
 const inputClass = (error?: string) =>
-  `w-full rounded-xl border bg-white px-3 py-2.5 text-base text-slate-900 focus:outline-none focus:ring-4 focus:ring-primary/30 ${error ? 'border-red-600' : 'border-slate-300'}`
+  `min-h-[48px] w-full rounded-xl border bg-white px-3 py-2.5 text-base text-slate-900 focus:outline-none focus:ring-4 focus:ring-primary/30 ${error ? 'border-red-600' : 'border-slate-300'}`
 
 function sizeLabel(bytes: number): string {
   return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
@@ -191,7 +191,7 @@ export function NewVoiceProfileForm({ onSaved, onCancel }: { onSaved: (p: VoiceP
           />
           <label
             htmlFor="nova-voz-arquivo"
-            className={`inline-flex min-h-[44px] cursor-pointer items-center rounded-xl border bg-white px-5 text-base font-semibold text-slate-700 shadow-sm hover:bg-slate-50 peer-focus-visible:ring-4 peer-focus-visible:ring-primary/30 ${errors.audio ? 'border-red-600' : 'border-slate-300'}`}
+            className={`inline-flex min-h-[48px] cursor-pointer items-center rounded-xl border bg-white px-5 text-base font-semibold text-slate-700 shadow-sm hover:bg-slate-50 peer-focus-visible:ring-4 peer-focus-visible:ring-primary/30 ${errors.audio ? 'border-red-600' : 'border-slate-300'}`}
           >
             {picked ? 'Trocar arquivo' : 'Escolher arquivo'}
           </label>
@@ -246,7 +246,7 @@ export function NewVoiceProfileForm({ onSaved, onCancel }: { onSaved: (p: VoiceP
         </div>
       </div>
 
-      <label className="inline-flex min-h-[44px] items-center gap-2 text-base font-semibold text-slate-800 cursor-pointer">
+      <label className="inline-flex min-h-[48px] items-center gap-2 text-base font-semibold text-slate-800 cursor-pointer">
         <input type="checkbox" checked={activate} onChange={e => setActivate(e.target.checked)} className="h-5 w-5 accent-primary" />
         Usar esta voz na entrevista assim que salvar
       </label>

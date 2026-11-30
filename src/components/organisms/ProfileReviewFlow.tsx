@@ -54,7 +54,7 @@ const isSmallScreen = () => typeof window.matchMedia === 'function' && window.ma
 const join = (...parts: string[]) => parts.map(p => p.trim()).filter(Boolean).join(' · ')
 
 export function ProfileReviewFlow({ mode, seed, onFinish, header, footer }: ProfileReviewFlowProps) {
-  const { profile, errors, status, message, save, clearFeedback, photoUrl, setPhotoUrl, matchingUpdated } = useCandidateProfile(seed)
+  const { profile, errors, status, message, save, clearFeedback, photoUrl, setPhotoUrl, matchingUpdated, reload } = useCandidateProfile(seed)
   const [flash, setFlash] = useState<string | null>(null)
   const [view, setView] = useState<View>({ type: 'summary' })
   const [working, setWorking] = useState<CandidateProfile | null>(null)
@@ -71,10 +71,21 @@ export function ProfileReviewFlow({ mode, seed, onFinish, header, footer }: Prof
     headingRef.current?.focus()
   }, [view])
 
+  if (status === 'error' && !profile) {
+    return (
+      <div className="space-y-6">
+        {header}
+        <div role="alert" className="rounded-3xl border-2 border-red-700 bg-red-50 p-6 space-y-4">
+          <p className="text-xl text-red-900">{message || 'Não conseguimos carregar seu perfil.'}</p>
+          <Button variant="primary" className="w-full md:w-auto" onClick={reload}>Tentar de novo</Button>
+        </div>
+      </div>
+    )
+  }
   if (status === 'loading' || !profile) {
     return (
       <div className="flex items-center gap-4 text-xl" role="status">
-        {status === 'error' ? <Alerta tipo="erro">{message}</Alerta> : <><Spinner /> Carregando seu perfil...</>}
+        <Spinner /> Carregando seu perfil…
       </div>
     )
   }
@@ -193,7 +204,7 @@ export function ProfileReviewFlow({ mode, seed, onFinish, header, footer }: Prof
       <div className="space-y-8">
         <h1 ref={headingRef} tabIndex={-1} className="text-4xl md:text-5xl font-extrabold text-slate-900 focus:outline-none">{title}</h1>
         <p className="text-xl text-slate-600">Nada muda no seu perfil até você tocar em <strong>Salvar</strong>.</p>
-        {message && <Alerta tipo="erro">{message}</Alerta>}
+        {message && <Alerta live tipo="erro">{message}</Alerta>}
 
         <div className="rounded-3xl border-2 border-slate-200 bg-white p-6 md:p-8">
           {view.type === 'section' && working && view.key === 'personal' && <PersonalFields value={working} onChange={setWorking} errors={errors} />}
@@ -232,7 +243,7 @@ export function ProfileReviewFlow({ mode, seed, onFinish, header, footer }: Prof
       <h2 ref={headingRef} tabIndex={-1} className="sr-only">Resumo do perfil</h2>
 
       {status === 'saved' && (mode === 'profile' && matchingUpdated !== undefined ? (
-        <Alerta tipo="sucesso" titulo="Pronto, alterações salvas.">
+        <Alerta live tipo="sucesso" titulo="Pronto, alterações salvas.">
           <p>
             {matchingUpdated
               ? 'Suas vagas sugeridas foram atualizadas com base no perfil novo.'
@@ -243,10 +254,10 @@ export function ProfileReviewFlow({ mode, seed, onFinish, header, footer }: Prof
           </a>
         </Alerta>
       ) : (
-        <Alerta tipo="sucesso">Pronto, alterações salvas.</Alerta>
+        <Alerta live tipo="sucesso">Pronto, alterações salvas.</Alerta>
       ))}
-      {flash && <Alerta tipo="sucesso">{flash}</Alerta>}
-      {message && <Alerta tipo="erro">{message}</Alerta>}
+      {flash && <Alerta live tipo="sucesso">{flash}</Alerta>}
+      {message && <Alerta live tipo="erro">{message}</Alerta>}
 
       {missing.length === 0 ? (
         <Alerta tipo="sucesso" titulo="Seu perfil está completo">As empresas já podem encontrar você.</Alerta>

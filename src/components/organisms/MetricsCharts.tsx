@@ -76,7 +76,7 @@ export function HorizontalBars({ rows, series, max, stacked = false, unit = '' }
               })}
             </div>
           )}
-          {r.note && <div className="text-sm text-slate-600 md:col-start-2">{r.note}</div>}
+          {r.note && <div className="text-lg text-slate-600 md:col-start-2">{r.note}</div>}
         </div>
       ))}
     </div>
@@ -88,7 +88,9 @@ export type Column<T> = { key: string; label: string; render: (row: T) => ReactN
 /** Tabela de dados com cabeçalho de linha na primeira coluna. */
 export function DataTable<T>({ caption, columns, rows, rowKey }: { caption: string; columns: Column<T>[]; rows: T[]; rowKey: (row: T, i: number) => string }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+    // Rolagem lateral no celular: a área recebe foco para rolar com as setas (WCAG 2.1.1).
+    <div tabIndex={0} role="group" aria-label={`Tabela: ${caption}`}
+      className="overflow-x-auto rounded-xl border border-slate-200 bg-white focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/40">
       <table className="w-full min-w-[32rem] border-collapse text-base">
         <caption className="sr-only">{caption}</caption>
         <thead className="bg-slate-50">
@@ -135,7 +137,7 @@ export function ChartWithTable({ chart, table, label }: { chart: ReactNode; tabl
           aria-expanded={show}
           aria-controls={id}
           onClick={() => setShow(v => !v)}
-          className="min-h-[44px] rounded-lg border border-slate-300 bg-white px-4 text-base font-semibold text-slate-800 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-primary/30 cursor-pointer"
+          className="min-h-[48px] rounded-lg border border-slate-300 bg-white px-4 text-base font-semibold text-slate-800 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-primary/30 cursor-pointer"
         >
           {show ? 'Esconder tabela' : 'Ver em tabela'}
           <span className="sr-only"> ({label})</span>

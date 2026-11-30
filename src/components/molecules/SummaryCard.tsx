@@ -96,7 +96,7 @@ export function SummaryRow({ label, value }: { label: string; value?: string }) 
   return (
     <div className="grid gap-1 py-2 md:grid-cols-[220px_1fr] md:gap-6 border-b border-slate-100 last:border-0">
       <dt className="font-semibold text-slate-600">{label}</dt>
-      <dd className={value ? 'text-slate-900' : 'text-slate-400 italic'}>{value || 'Não informado'}</dd>
+      <dd className={value ? 'text-slate-900' : 'text-slate-600 italic'}>{value || 'Não informado'}</dd>
     </div>
   )
 }

@@ -6,8 +6,8 @@ export function CompatBadge({ percent, context = 'com a busca' }: { percent: num
   return (
     <div className={`shrink-0 self-start rounded-xl border px-4 py-3 text-center ${tone.box}`} aria-label={`${percent}% compatível ${context}`}>
       <p className="text-3xl font-extrabold leading-none tabular-nums">{percent}%</p>
-      <p className="mt-1 text-sm font-semibold">compatível</p>
-      <p className="text-sm">{tone.label}</p>
+      <p className="mt-1 text-lg font-semibold">compatível</p>
+      <p className="text-lg">{tone.label}</p>
     </div>
   )
 }
