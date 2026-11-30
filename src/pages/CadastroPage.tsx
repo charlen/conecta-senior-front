@@ -123,7 +123,7 @@ export default function CadastroPage({ tipoInicial = null }: { tipoInicial?: 'ca
     setInfo(null)
   }
 
-  const general = errorFor('general') && <Alerta tipo="erro" className="mb-6">{errorFor('general')}</Alerta>
+  const general = errorFor('general') && <Alerta live tipo="erro" className="mb-6">{errorFor('general')}</Alerta>
   const footer = (
     <p>
       Já tem conta? <a href="/entrar" className={linkClass}>Entrar</a>
@@ -222,7 +222,7 @@ export default function CadastroPage({ tipoInicial = null }: { tipoInicial?: 'ca
       onBack={() => go(needsPassword ? 'senha' : 'email')}
       footer={footer}
     >
-      {info && <Alerta tipo="info" className="mb-6">{info}</Alerta>}
+      {info && <Alerta live tipo="info" className="mb-6">{info}</Alerta>}
       {general}
       <form onSubmit={handleVerify} noValidate className="space-y-8">
         <CodeField value={code} onChange={setCode} error={errorFor('code')} inputRef={refFor('code')} />

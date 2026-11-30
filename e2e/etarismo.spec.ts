@@ -63,7 +63,7 @@ test.describe('Destacar experiência recente e relevante (CS-0968)', () => {
 
     await page.goto('/vagas')
     const card = page.getByRole('article', { name: job.title })
-    const link = card.getByRole('link', { name: `Destacar minha experiência para a vaga ${job.title}` })
+    const link = card.getByRole('link', { name: `Destacar minha experiência para esta vaga: ${job.title}` })
     await expect(link).toBeVisible()
     await expect(link).toHaveAttribute('href', `/melhorar-curriculo?vaga=${job.id}`)
     await shot(page, info, 'h01-vaga-destacar-experiencia', 'Vagas: link “Destacar minha experiência para esta vaga” no cartão da vaga', {

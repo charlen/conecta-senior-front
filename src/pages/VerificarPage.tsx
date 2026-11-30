@@ -34,13 +34,13 @@ export default function VerificarPage() {
   }, [setSession])
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-surface p-6">
+    <main className="min-h-screen flex items-center justify-center bg-surface p-6">
       <div className="w-full max-w-md bg-white rounded-xl p-8 shadow text-center">
-        <Heading>Verificando</Heading>
+        <Heading level={1}>Verificando</Heading>
         {status === 'loading' && <Spinner className="mx-auto mt-6" />}
-        {status === 'error' && <Alerta tipo="erro" className="mt-6">{message}</Alerta>}
-        {status === 'success' && <Alerta tipo="sucesso" className="mt-6">{message}</Alerta>}
+        {status === 'error' && <Alerta live tipo="erro" className="mt-6">{message}</Alerta>}
+        {status === 'success' && <Alerta live tipo="sucesso" className="mt-6">{message}</Alerta>}
       </div>
-    </div>
+    </main>
   )
 }

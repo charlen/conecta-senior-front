@@ -4,11 +4,11 @@ import { Button } from '../components/atoms/Button'
 export function WelcomePage() {
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row antialiased font-sans">
+    <main className="min-h-screen bg-slate-50 flex flex-col md:flex-row antialiased font-sans">
       {/* Hero image uses hero.jpg */}
       
       {/* Lado Esquerdo - Painel Hero com Imagem e Texto Totalmente Integrados */}
-      <div className="w-full md:w-5/12 min-h-[60vh] md:min-h-screen relative flex flex-col justify-end p-8 md:p-12 lg:p-16 text-white overflow-hidden bg-slate-900">
+      <div className="[--focus-color:#fff] w-full md:w-5/12 min-h-[60vh] md:min-h-screen relative flex flex-col justify-end p-8 md:p-12 lg:p-16 text-white overflow-hidden bg-slate-900">
         {/* Botões mobile no topo da primeira div */}
         <div className="md:hidden absolute top-4 left-4 right-4 z-20">
           <Button variant="primary" onClick={() => window.location.href = '/entrar'} className="w-full text-xl py-4 px-6 rounded-2xl bg-[#2563eb]/90 backdrop-blur-md">
@@ -30,7 +30,7 @@ export function WelcomePage() {
         {/* Conteúdo flutuando sobre a imagem */}
         <div className="relative z-10 space-y-6 md:space-y-8">
           <div>
-            <span className="text-sm md:text-base font-bold uppercase tracking-wider bg-white/10 backdrop-blur-md px-4 py-2 rounded-full inline-block mb-4 border border-white/20">
+            <span className="text-base font-bold uppercase tracking-wider bg-white/10 backdrop-blur-md px-4 py-2 rounded-full inline-block mb-4 border border-white/20">
               Plataforma Inclusiva
             </span>
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight leading-none drop-shadow-md">
@@ -99,6 +99,6 @@ export function WelcomePage() {
         <LegalLinks className="justify-center md:justify-start pt-8" />
       </div>
 
-    </div>
+    </main>
   )
 }

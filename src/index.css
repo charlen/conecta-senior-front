@@ -5,3 +5,14 @@
 :root {
   color-scheme: light;
 }
+/*
+ * Foco visível forte para quem navega pelo teclado (WCAG 2.4.7 e 1.4.11): os anéis
+ * `ring-primary/30` dos componentes ficam claros demais no fundo branco (cerca de 1,6:1).
+ * Este contorno azul-escuro (7:1 no branco) vale para botões e links, por cima do
+ * `focus:outline-none` das classes. Em fundo escuro, defina `--focus-color: #fff` no contêiner.
+ * Campos de texto já trocam a borda para azul no foco e ficam de fora.
+ */
+:where(a[href], button, summary, [role="button"], [role="link"], [role="tab"], [tabindex]:not([tabindex="-1"]), input[type="checkbox"], input[type="radio"], input[type="file"]):focus-visible {
+  outline: 3px solid var(--focus-color, #1d4ed8) !important;
+  outline-offset: 3px !important;
+}

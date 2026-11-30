@@ -85,7 +85,7 @@ export function JobCard({ job, onApply, onWithdraw, busy, preview, prepareHref, 
       {highlightLink && !preview && (
         <a
           href={`/melhorar-curriculo?vaga=${encodeURIComponent(job.id)}`}
-          aria-label={`Destacar minha experiência para a vaga ${job.title}`}
+          aria-label={`Destacar minha experiência para esta vaga: ${job.title}`}
           className="mt-5 inline-flex min-h-[48px] items-center rounded text-xl font-semibold text-[#1d4ed8] underline underline-offset-4 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#2563eb]/40"
         >
           Destacar minha experiência para esta vaga

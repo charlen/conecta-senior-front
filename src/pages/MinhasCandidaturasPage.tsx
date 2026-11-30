@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useFocusOnShow } from '../hooks/useFocusOnShow'
 import { Button } from '../components/atoms/Button'
 import { Spinner } from '../components/atoms/Spinner'
 import { Alerta } from '../components/molecules/Alerta'
@@ -22,6 +23,7 @@ export default function MinhasCandidaturasPage() {
   const [pending, setPending] = useState<MyApplication | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<{ tone: 'sucesso' | 'erro'; text: string } | null>(null)
+  const feedbackRef = useFocusOnShow<HTMLDivElement>(feedback)
 
   const load = useCallback(() => {
     setLoadError(null)
@@ -66,7 +68,7 @@ export default function MinhasCandidaturasPage() {
         </header>
 
         <div aria-live="polite">
-          {feedback && <Alerta tipo={feedback.tone}>{feedback.text}</Alerta>}
+          {feedback && <div ref={feedbackRef} tabIndex={-1} className="focus:outline-none"><Alerta tipo={feedback.tone}>{feedback.text}</Alerta></div>}
         </div>
 
         {loadError && (

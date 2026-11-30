@@ -59,8 +59,9 @@ export default function WizardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-surface p-4 md:p-6">
+    <main className="min-h-screen bg-surface p-4 md:p-6">
       <div className="max-w-3xl mx-auto">
+        <h1 className="sr-only">Preencher meu perfil</h1>
         <BarraProgresso passoAtual={passo} totalPassos={TOTAL} />
         <Heading className="sr-only">Passo {passo} de {TOTAL}</Heading>
         <div className="bg-white rounded-3xl border-2 border-slate-200 p-6 md:p-8 mt-6">
@@ -71,7 +72,7 @@ export default function WizardPage() {
           <Button type="button" variant="primary" onClick={continuar}>Continuar</Button>
         </div>
       </div>
-    </div>
+    </main>
   )
 }
 

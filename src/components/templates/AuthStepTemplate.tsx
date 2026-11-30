@@ -61,7 +61,7 @@ export function AuthStepTemplate({ title, description, step, onBack, backLabel =
           <div className="mt-8">{children}</div>
         </main>
 
-        {footer && <div className="mt-6 text-center text-xl text-slate-700">{footer}</div>}
+        {footer && <footer className="mt-6 text-center text-xl text-slate-700">{footer}</footer>}
       </div>
     </div>
   )

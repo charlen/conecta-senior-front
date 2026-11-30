@@ -17,12 +17,13 @@ function nivelTexto(nivel: string): string {
 }
 
 /** Um curso: título, instituição, duração e o link para a página oficial (abre em outra aba). */
-function CursoCard({ curso }: { curso: Curso }) {
+function CursoCard({ curso, level = 4 }: { curso: Curso; level?: 3 | 4 }) {
+  const Title = `h${level}` as const
   const detalhes = ['Gratuito', duracaoTexto(curso.duracao_horas), nivelTexto(curso.nivel), curso.certificado ? 'Com certificado' : ''].filter(Boolean)
   return (
     <li className="rounded-2xl border-2 border-slate-200 p-5">
       <article aria-labelledby={`curso-${curso.id}`}>
-        <h4 id={`curso-${curso.id}`} className="text-xl font-bold text-slate-900">{curso.titulo}</h4>
+        <Title id={`curso-${curso.id}`} className="text-xl font-bold text-slate-900">{curso.titulo}</Title>
         <p className="mt-1 text-lg text-slate-700">{curso.fonte_nome}</p>
         <p className="mt-2 text-lg font-semibold text-green-800">{detalhes.join(' · ')}</p>
         {curso.descricao && <p className="mt-2 text-xl leading-relaxed text-slate-800">{curso.descricao}</p>}
@@ -140,7 +141,7 @@ export default function AprenderPage() {
                 <h2 id="para-comecar" className="text-3xl font-bold text-slate-900">Para começar</h2>
                 <p className="text-xl leading-relaxed text-slate-800">Cursos rápidos que ajudam em qualquer busca de trabalho.</p>
                 <ul className="grid gap-4 md:grid-cols-2" aria-label="Cursos para começar">
-                  {data.para_comecar.map(c => <CursoCard key={c.id} curso={c} />)}
+                  {data.para_comecar.map(c => <CursoCard key={c.id} curso={c} level={3} />)}
                 </ul>
               </section>
             )}

@@ -141,7 +141,7 @@ export default function VozPage() {
           </p>
         </Alerta>
       )}
-      {erro && <Alerta tipo="erro" className="mt-6">{erro}</Alerta>}
+      {erro && <Alerta live tipo="erro" className="mt-6">{erro}</Alerta>}
 
       {transcricao && (
         <section aria-labelledby="voz-transcricao" className="mt-8 rounded-2xl border-2 border-primary/30 bg-blue-50 p-5">

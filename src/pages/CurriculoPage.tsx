@@ -78,14 +78,14 @@ export default function CurriculoPage() {
     <div className="min-h-screen bg-slate-50">
       <header className="bg-white border-b border-slate-200 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto px-6 py-4">
-          <Heading className="text-2xl">Conecta Sênior</Heading>
+          <p className="text-2xl">Conecta Sênior</p>
         </div>
       </header>
       <main className="max-w-7xl mx-auto px-0 md:px-6 py-0 md:py-10">
         <div className="bg-white rounded-none md:rounded-3xl p-6 md:p-8 shadow-none md:shadow-sm border-0 md:border border-slate-200">
-          <Heading className="text-3xl">Enviar currículo em PDF</Heading>
+          <Heading level={1} className="text-3xl">Enviar currículo em PDF</Heading>
           <Text className="mt-2 text-lg text-slate-600">Arraste o arquivo aqui ou clique para selecionar</Text>
-        {error && <Alerta tipo="erro" className="mt-4">{error}</Alerta>}
+        {error && <Alerta live tipo="erro" className="mt-4">{error}</Alerta>}
         <div
           onDragOver={e => e.preventDefault()}
           onDrop={handleDrop}

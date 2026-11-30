@@ -1,3 +1,4 @@
+import { useFocusOnShow } from '../hooks/useFocusOnShow'
 import { useCallback, useEffect, useState } from 'react'
 import { Button } from '../components/atoms/Button'
 import { Spinner } from '../components/atoms/Spinner'
@@ -88,6 +89,7 @@ export default function InteressesPage() {
   const [pending, setPending] = useState<Pending | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<{ tone: 'ok' | 'erro'; text: string } | null>(null)
+  const feedbackRef = useFocusOnShow<HTMLParagraphElement>(feedback)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -155,7 +157,7 @@ export default function InteressesPage() {
         </div>
 
         {feedback && (
-          <p role={feedback.tone === 'erro' ? 'alert' : 'status'}
+          <p ref={feedbackRef} tabIndex={-1} role={feedback.tone === 'erro' ? 'alert' : 'status'}
             className={`rounded-2xl border-2 p-5 text-xl ${feedback.tone === 'erro' ? 'border-red-700 bg-red-50 text-red-900' : 'border-emerald-700 bg-emerald-50 text-emerald-950'}`}>
             {feedback.text}
           </p>

@@ -193,7 +193,7 @@ export function ProfileReviewFlow({ mode, seed, onFinish, header, footer }: Prof
       <div className="space-y-8">
         <h1 ref={headingRef} tabIndex={-1} className="text-4xl md:text-5xl font-extrabold text-slate-900 focus:outline-none">{title}</h1>
         <p className="text-xl text-slate-600">Nada muda no seu perfil até você tocar em <strong>Salvar</strong>.</p>
-        {message && <Alerta tipo="erro">{message}</Alerta>}
+        {message && <Alerta live tipo="erro">{message}</Alerta>}
 
         <div className="rounded-3xl border-2 border-slate-200 bg-white p-6 md:p-8">
           {view.type === 'section' && working && view.key === 'personal' && <PersonalFields value={working} onChange={setWorking} errors={errors} />}
@@ -232,7 +232,7 @@ export function ProfileReviewFlow({ mode, seed, onFinish, header, footer }: Prof
       <h2 ref={headingRef} tabIndex={-1} className="sr-only">Resumo do perfil</h2>
 
       {status === 'saved' && (mode === 'profile' && matchingUpdated !== undefined ? (
-        <Alerta tipo="sucesso" titulo="Pronto, alterações salvas.">
+        <Alerta live tipo="sucesso" titulo="Pronto, alterações salvas.">
           <p>
             {matchingUpdated
               ? 'Suas vagas sugeridas foram atualizadas com base no perfil novo.'
@@ -243,10 +243,10 @@ export function ProfileReviewFlow({ mode, seed, onFinish, header, footer }: Prof
           </a>
         </Alerta>
       ) : (
-        <Alerta tipo="sucesso">Pronto, alterações salvas.</Alerta>
+        <Alerta live tipo="sucesso">Pronto, alterações salvas.</Alerta>
       ))}
-      {flash && <Alerta tipo="sucesso">{flash}</Alerta>}
-      {message && <Alerta tipo="erro">{message}</Alerta>}
+      {flash && <Alerta live tipo="sucesso">{flash}</Alerta>}
+      {message && <Alerta live tipo="erro">{message}</Alerta>}
 
       {missing.length === 0 ? (
         <Alerta tipo="sucesso" titulo="Seu perfil está completo">As empresas já podem encontrar você.</Alerta>

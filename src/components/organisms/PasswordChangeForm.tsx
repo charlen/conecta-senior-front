@@ -64,8 +64,8 @@ export function PasswordChangeForm({ email, onDone, onCancel, size = 'lg', hideC
 
   return (
     <div className={md ? 'space-y-5' : 'space-y-8'}>
-      {info && <Alerta tipo="info">{info}</Alerta>}
-      {errorFor('general') && <Alerta tipo="erro">{errorFor('general')}</Alerta>}
+      {info && <Alerta live tipo="info">{info}</Alerta>}
+      {errorFor('general') && <Alerta live tipo="erro">{errorFor('general')}</Alerta>}
       <div className={md ? 'space-y-5' : 'space-y-6 rounded-3xl border-2 border-slate-200 bg-white p-6 md:p-8'}>
         {mode === 'current' ? (
           <>
