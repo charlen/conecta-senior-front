@@ -29,11 +29,13 @@ function needAdmin(req: MockRequest): MockReply | undefined {
 
 type Item = {
   chave: string
-  grupo?: 'ia' | 'entrevista' | 'custo_alertas'
+  grupo?: 'ia' | 'entrevista' | 'voz' | 'custo_alertas'
   rotulo: string
   ajuda: string
   tipo: string
   unidade?: string
+  opcoes?: string[]
+  confirmar?: boolean
   minimo?: number
   maximo?: number
   valor: string
@@ -79,6 +81,40 @@ export function seedAiConfig(): Item[] {
     { ...num('AI_FALLBACK_PRICE_INPUT_PER_MTOK', 'Preço do externo: entrada', 'Quanto o provedor externo cobra por 1 milhão de tokens enviados, em US$, como está na tabela de preços dele. 0 = não configurado (sem estimativa de custo).', 'decimal', 'US$ por milhão', 0, 1000, '0', '0', 'padrao'), grupo: 'custo_alertas' as const },
     { ...num('AI_FALLBACK_PRICE_OUTPUT_PER_MTOK', 'Preço do externo: saída', 'Quanto o provedor externo cobra por 1 milhão de tokens gerados, em US$. 0 = não configurado.', 'decimal', 'US$ por milhão', 0, 1000, '0', '0', 'padrao'), grupo: 'custo_alertas' as const },
     { ...num('AI_ALERT_EMAIL_ENABLED', 'Avisar por e-mail quando a IA trocar de provedor', '1 = ligado, 0 = desligado. Avisa os e-mails de ADMIN_EMAILS quando a IA vai para o reserva e quando volta, no máximo um aviso do mesmo tipo a cada 15 minutos.', 'inteiro', '', 0, 1, '0', '0', 'padrao'), grupo: 'custo_alertas' as const }
+  ]
+}
+
+/**
+ * Voice group (CS-1054), opt-in so the other "IA e voz" prints stay the same:
+ * `admin.ai.config.push(...seedVoiceConfig())` after `useAdminPanel(api)`.
+ */
+export function seedVoiceConfig(): Item[] {
+  const v = (it: Omit<Item, 'grupo' | 'editavel' | 'segredo' | 'configurado' | 'origem' | 'valor_ambiente'> & { origem?: Item['origem'] }): Item => ({
+    origem: 'ambiente',
+    ...it,
+    valor_ambiente: it.valor,
+    grupo: 'voz',
+    editavel: true,
+    segredo: false,
+    configurado: true
+  })
+  return [
+    v({ chave: 'VOICE_STT_URL', rotulo: 'Endereço da transcrição (Whisper)', ajuda: 'Serviço que transforma a fala gravada em texto.', tipo: 'url', confirmar: true, valor: 'http://192.168.0.60:8073', valor_padrao: 'http://192.168.0.60:8073' }),
+    v({ chave: 'VOICE_STT_LANGUAGE', rotulo: 'Idioma da transcrição', ajuda: 'Idioma em que as respostas são faladas.', tipo: 'opcao', opcoes: ['pt', 'en', 'es'], valor: 'pt', valor_padrao: 'pt', origem: 'padrao' }),
+    v({ chave: 'VOICE_TTS_URL', rotulo: 'Endereço da fala (OmniVoice)', ajuda: 'Serviço que lê as perguntas em voz alta.', tipo: 'url', confirmar: true, valor: 'http://192.168.0.60:8072', valor_padrao: 'http://192.168.0.60:8072' }),
+    v({
+      chave: 'VOICE_TTS_MODE',
+      rotulo: 'Como escolher a voz',
+      ajuda: 'auto: perfil de voz ativo, depois a voz descrita abaixo. clone: só perfis de voz. instruct: sempre a voz descrita abaixo.',
+      tipo: 'opcao',
+      opcoes: ['auto', 'clone', 'instruct'],
+      valor: 'auto',
+      valor_padrao: 'auto'
+    }),
+    v({ chave: 'VOICE_TTS_INSTRUCT', rotulo: 'Voz descrita (sem perfil)', ajuda: 'Descrição da voz usada quando não há perfil de voz, por exemplo female.', tipo: 'frase', valor: 'female', valor_padrao: 'female' }),
+    v({ chave: 'VOICE_TTS_SPEECH_RATE', rotulo: 'Velocidade padrão da fala', ajuda: 'Usada quando a pessoa não escolheu outra. 1 = normal; 0,8 = mais devagar.', tipo: 'decimal', unidade: '×', minimo: 0.5, maximo: 2, valor: '1', valor_padrao: '1', origem: 'padrao' }),
+    v({ chave: 'VOICE_TIMEOUT_SECONDS', rotulo: 'Tempo máximo da voz', ajuda: 'Quanto esperar a transcrição ou a fala antes de desistir.', tipo: 'inteiro', unidade: 'segundos', minimo: 5, maximo: 300, valor: '60', valor_padrao: '60' }),
+    v({ chave: 'VOICE_TTS_CACHE_SIZE', rotulo: 'Falas guardadas na memória', ajuda: 'Quantos áudios prontos ficam na memória para repetir rápido. 0 = desliga.', tipo: 'inteiro', unidade: 'falas', minimo: 0, maximo: 5000, valor: '200', valor_padrao: '200' })
   ]
 }
 
@@ -156,6 +192,8 @@ type History = { id: number; chave: string; acao: string; antes: string; depois:
 function validate(it: Item, raw: string): string {
   const v = raw.trim()
   if (!v) return 'Preencha um valor.'
+  if (it.tipo === 'opcao' && !(it.opcoes ?? []).includes(v.toLowerCase())) return `Escolha uma das opções: ${(it.opcoes ?? []).join(', ')}.`
+  if (it.tipo === 'url' && !/^https?:\/\/[^\s/]+/i.test(v)) return 'Use um endereço completo começando com http:// ou https://.'
   if (it.tipo === 'inteiro' || it.tipo === 'decimal') {
     const n = Number(v.replace(',', '.'))
     if (!Number.isFinite(n) || n < (it.minimo ?? -Infinity) || n > (it.maximo ?? Infinity)) return `Use um valor entre ${it.minimo} e ${it.maximo}.`

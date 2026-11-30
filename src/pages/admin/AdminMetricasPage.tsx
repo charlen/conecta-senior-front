@@ -45,6 +45,10 @@ export default function AdminMetricasPage() {
   const [funnel, setFunnel] = useState<State<InterviewMetrics>>(initial)
   const [sugs, setSugs] = useState<State<SuggestionMetrics>>(initial)
 
+  /** Bumped by "Tentar de novo" in a section that failed. */
+  const [loadKey, setLoadKey] = useState(0)
+  const retry = () => setLoadKey(k => k + 1)
+
   useEffect(() => {
     const run = <T,>(fn: (p: Period) => Promise<T>, set: (s: State<T>) => void) => {
       set({ data: null, error: '', loading: true })
@@ -55,7 +59,7 @@ export default function AdminMetricasPage() {
     run(getProfileStrength, setStrength)
     run(getInterviewMetrics, setFunnel)
     run(getSuggestionMetrics, setSugs)
-  }, [period])
+  }, [period, loadKey])
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -122,9 +126,9 @@ export default function AdminMetricasPage() {
         Mostrando de {fmtDate(period.de)} até {fmtDate(period.ate)}.
       </p>
 
-      <StrengthSection state={strength} />
-      <FunnelSection state={funnel} />
-      <SuggestionsSection state={sugs} />
+      <StrengthSection state={strength} onRetry={retry} />
+      <FunnelSection state={funnel} onRetry={retry} />
+      <SuggestionsSection state={sugs} onRetry={retry} />
       <ImpactSection period={period} />
     </AdminPageTemplate>
   )
@@ -142,7 +146,7 @@ function Section({ id, title, text, children }: { id: string; title: string; tex
   )
 }
 
-function Status<T>({ state, what, empty, children }: { state: State<T>; what: string; empty: (d: T) => boolean; children: (d: T) => ReactNode }) {
+function Status<T>({ state, onRetry, what, empty, children }: { state: State<T>; onRetry: () => void; what: string; empty: (d: T) => boolean; children: (d: T) => ReactNode }) {
   if (state.loading)
     return (
       <div className="mt-4 flex items-center gap-3 text-lg text-slate-600" role="status">
@@ -155,6 +159,9 @@ function Status<T>({ state, what, empty, children }: { state: State<T>; what: st
         <Alerta tipo="erro" titulo={`Não foi possível carregar ${what}`}>
           {state.error}
         </Alerta>
+        <Button size="md" variant="primary" className="mt-4" onClick={onRetry}>
+          Tentar de novo
+        </Button>
       </div>
     )
   if (!state.data || empty(state.data))
@@ -162,14 +169,14 @@ function Status<T>({ state, what, empty, children }: { state: State<T>; what: st
   return <>{children(state.data)}</>
 }
 
-function StrengthSection({ state }: { state: State<ProfileStrength> }) {
+function StrengthSection({ state, onRetry }: { state: State<ProfileStrength>; onRetry: () => void }) {
   const series: Series[] = [
     { key: 'antes', label: 'Antes da entrevista', color: SERIES_COLORS.neutral },
     { key: 'depois', label: 'Depois da entrevista', color: SERIES_COLORS.s1 }
   ]
   return (
     <Section id="m-forca" title="A entrevista deixa o perfil mais forte?" text="Força do perfil (de 0 a 100, a mesma nota do diagnóstico) de quem terminou a entrevista: no começo e depois de revisar as sugestões.">
-      <Status state={state} what="a força do perfil" empty={d => d.com_medicao === 0}>
+      <Status state={state} onRetry={onRetry} what="a força do perfil" empty={d => d.com_medicao === 0}>
         {d => (
           <>
             <div className="mt-4 grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
@@ -212,11 +219,11 @@ function StrengthSection({ state }: { state: State<ProfileStrength> }) {
   )
 }
 
-function FunnelSection({ state }: { state: State<InterviewMetrics> }) {
+function FunnelSection({ state, onRetry }: { state: State<InterviewMetrics>; onRetry: () => void }) {
   const [sel, setSel] = useState('')
   return (
     <Section id="m-funil" title="Onde as pessoas param na entrevista" text="Para cada pergunta do roteiro: quantas pessoas chegaram, responderam ou pularam, quantas vezes a entrevistadora pediu mais detalhes e quanto tempo levou.">
-      <Status state={state} what="o funil da entrevista" empty={d => d.iniciadas === 0}>
+      <Status state={state} onRetry={onRetry} what="o funil da entrevista" empty={d => d.iniciadas === 0}>
         {d => {
           const key = (v: { script_id: number; versao: number }) => `${v.script_id}-${v.versao}`
           const v = d.versoes.find(x => key(x) === sel) ?? d.versoes[d.versoes.length - 1]
@@ -230,17 +237,17 @@ function FunnelSection({ state }: { state: State<InterviewMetrics> }) {
               </div>
               {v && (
                 <>
-                  <div className="mt-6 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
+                  <div className="mt-6 flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
                     <h3 className="text-xl font-bold text-slate-900">
                       {v.nome || 'Roteiro'} · versão {v.versao}
                     </h3>
                     {d.versoes.length > 1 && (
-                      <label className="flex flex-col gap-1 text-base font-semibold text-slate-800">
+                      <label className="flex min-w-0 flex-col gap-1 text-base font-semibold text-slate-800">
                         Versão do roteiro
                         <select
                           value={key(v)}
                           onChange={e => setSel(e.target.value)}
-                          className="min-h-[48px] rounded-lg border border-slate-400 bg-white px-3 text-lg focus:outline-none focus:ring-4 focus:ring-primary/30"
+                          className="min-h-[48px] max-w-full rounded-lg border border-slate-400 bg-white px-3 text-lg focus:outline-none focus:ring-4 focus:ring-primary/30"
                         >
                           {d.versoes.map(x => (
                             <option key={key(x)} value={key(x)}>
@@ -299,7 +306,7 @@ function FunnelTable({ perguntas }: { perguntas: QuestionFunnel[] }) {
   )
 }
 
-function SuggestionsSection({ state }: { state: State<SuggestionMetrics> }) {
+function SuggestionsSection({ state, onRetry }: { state: State<SuggestionMetrics>; onRetry: () => void }) {
   const [origem, setOrigem] = useState('')
   const series: Series[] = [
     { key: 'aceitas', label: 'Aceitas', color: SERIES_COLORS.s1 },
@@ -308,7 +315,7 @@ function SuggestionsSection({ state }: { state: State<SuggestionMetrics> }) {
   ]
   return (
     <Section id="m-sugestoes" title="O que as pessoas fazem com as sugestões da IA" text="Quantas sugestões foram aceitas como vieram, editadas antes de usar ou recusadas, por tipo. Ajuda a melhorar os textos que a IA propõe.">
-      <Status state={state} what="as sugestões" empty={d => d.geral.total === 0}>
+      <Status state={state} onRetry={onRetry} what="as sugestões" empty={d => d.geral.total === 0}>
         {d => {
           const geral = origem ? d.por_origem.find(o => o.origem === origem) : d.geral
           const rows = origem ? d.por_tipo_e_origem.filter(r => r.origem === origem) : d.por_tipo

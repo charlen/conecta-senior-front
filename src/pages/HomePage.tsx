@@ -6,6 +6,7 @@ import { CandidateHeader } from '../components/organisms/CandidateHeader'
 import { ConfirmModal } from '../components/molecules/ConfirmModal'
 import { JobCard } from '../components/molecules/JobCard'
 import { Avatar } from '../components/atoms/Avatar'
+import { Spinner } from '../components/atoms/Spinner'
 import { useAuth } from '../contexts/AuthContext'
 import { jobsApi, ApplyError } from '../services/jobsApi'
 import { Alerta } from '../components/molecules/Alerta'
@@ -21,6 +22,8 @@ export function HomePage() {
   const [matchingAvailable, setMatchingAvailable] = useState(true)
   const [jobsLoading, setJobsLoading] = useState(true)
   const [jobsError, setJobsError] = useState<string | null>(null)
+  /** Bumped by "Tentar de novo" to load the jobs again. */
+  const [jobsLoadKey, setJobsLoadKey] = useState(0)
   const { token, role } = useAuth()
   const [pendingApply, setPendingApply] = useState<{ job: MatchedJob; action: 'apply' | 'withdraw' } | null>(null)
   const [busyJobId, setBusyJobId] = useState<string | null>(null)
@@ -69,6 +72,10 @@ export function HomePage() {
         }
       })
       .catch(() => {})
+  }, [token])
+
+  useEffect(() => {
+    if (!token) return
     let active = true
     setJobsLoading(true)
     setJobsError(null)
@@ -88,7 +95,7 @@ export function HomePage() {
     return () => {
       active = false
     }
-  }, [token])
+  }, [token, jobsLoadKey])
 
   // Links such as /vagas#job-<id> (from "Melhorar meu currículo") land on the job once the list loads
   useEffect(() => {
@@ -156,16 +163,26 @@ export function HomePage() {
           )}
 
           <div className="space-y-4" aria-busy={jobsLoading}>
-            {jobsLoading && <p className="text-xl text-slate-700">Carregando vagas…</p>}
-            {jobsError && (
-              <p role="alert" className="text-xl text-red-800 bg-red-50 border-2 border-red-700 rounded-2xl p-5">
-                {jobsError}
+            {jobsLoading && (
+              <p className="flex items-center gap-4 text-xl text-slate-700">
+                <Spinner /> Carregando vagas…
               </p>
             )}
+            {jobsError && (
+              <div role="alert" className="rounded-3xl border-2 border-red-700 bg-red-50 p-6 space-y-4">
+                <p className="text-xl text-red-900">{jobsError}</p>
+                <Button variant="primary" className="w-full md:w-auto" onClick={() => setJobsLoadKey(k => k + 1)}>Tentar de novo</Button>
+              </div>
+            )}
             {!jobsLoading && !jobsError && visibleJobs.length === 0 && (
-              <p className="text-xl text-slate-700">
-                {jobs.length === 0 ? 'Nenhuma vaga aberta no momento. Volte em breve!' : 'Nenhuma vaga encontrada para essa busca.'}
-              </p>
+              <div className="rounded-3xl border-2 border-slate-200 bg-white p-6 space-y-2">
+                <p className="text-xl text-slate-700">
+                  {jobs.length === 0 ? 'Nenhuma vaga aberta no momento. Volte em breve!' : 'Nenhuma vaga encontrada para essa busca.'}
+                </p>
+                {jobs.length > 0 && (
+                  <Button variant="secondary" className="w-full md:w-auto" onClick={() => setQuery('')}>Ver todas as vagas</Button>
+                )}
+              </div>
             )}
             {applyFeedback && (
               <Alerta tipo={applyFeedback.tone}>

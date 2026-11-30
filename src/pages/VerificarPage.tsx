@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Button } from '../components/atoms/Button'
 import { Heading } from '../components/atoms/Heading'
 import { Spinner } from '../components/atoms/Spinner'
 import { Alerta } from '../components/molecules/Alerta'
@@ -15,7 +16,7 @@ export default function VerificarPage() {
     const token = params.get('token')
     if (!token) {
       setStatus('error')
-      setMessage('Token não encontrado')
+      setMessage('Este link de confirmação está incompleto. Abra de novo o link do e-mail ou entre com seu e-mail e senha.')
       return
     }
     authApi.confirm(token)
@@ -27,9 +28,9 @@ export default function VerificarPage() {
           window.location.href = '/'
         }, 1500)
       })
-      .catch(err => {
+      .catch(() => {
         setStatus('error')
-        setMessage(err.message || 'Token inválido ou expirado')
+        setMessage('Não conseguimos confirmar sua conta com este link. Ele pode ter vencido ou já ter sido usado.')
       })
   }, [setSession])
 
@@ -37,8 +38,18 @@ export default function VerificarPage() {
     <div className="min-h-screen flex items-center justify-center bg-surface p-6">
       <div className="w-full max-w-md bg-white rounded-xl p-8 shadow text-center">
         <Heading>Verificando</Heading>
-        {status === 'loading' && <Spinner className="mx-auto mt-6" />}
-        {status === 'error' && <Alerta tipo="erro" className="mt-6">{message}</Alerta>}
+        {status === 'loading' && (
+          <p className="mt-6 flex items-center justify-center gap-4 text-xl text-slate-700">
+            <Spinner /> Confirmando sua conta…
+          </p>
+        )}
+        {status === 'error' && (
+          <div role="alert" className="mt-6 space-y-4">
+            <Alerta tipo="erro">{message}</Alerta>
+            <Button variant="primary" className="w-full" onClick={() => window.location.reload()}>Tentar de novo</Button>
+            <Button variant="secondary" className="w-full" onClick={() => (window.location.href = '/entrar')}>Ir para Entrar</Button>
+          </div>
+        )}
         {status === 'success' && <Alerta tipo="sucesso" className="mt-6">{message}</Alerta>}
       </div>
     </div>

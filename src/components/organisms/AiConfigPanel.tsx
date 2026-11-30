@@ -4,6 +4,7 @@ import { Spinner } from '../atoms/Spinner'
 import { ConfirmModal } from '../molecules/ConfirmModal'
 import { getAiConfig, getAiHistory, resetAiConfig, setAiConfig, type AiConfig, type AiConfigItem, type AiHistoryItem } from '../../services/adminApi'
 import { formatDateTime } from '../../utils/adminFormat'
+import { VoiceQuickTest } from './VoiceQuickTest'
 
 const SOURCE: Record<string, { label: string; className: string }> = {
   banco: { label: 'Alterado no painel', className: 'bg-blue-100 text-blue-900 border-blue-300' },
@@ -19,6 +20,17 @@ const HISTORY_ACTION: Record<string, string> = {
   resetar: 'voltou ao automático'
 }
 
+/** Friendly names for 'opcao' values (the value itself stays visible). */
+const OPTION_LABEL: Record<string, string> = {
+  pt: 'Português',
+  en: 'Inglês',
+  es: 'Espanhol',
+  auto: 'Automático',
+  clone: 'Só perfis de voz',
+  instruct: 'Sempre a voz descrita'
+}
+const optionText = (o: string) => (OPTION_LABEL[o] ? `${OPTION_LABEL[o]} (${o})` : o)
+
 const ptNum = (v: string) => v.replace('.', ',')
 const show = (it: Pick<AiConfigItem, 'tipo'>, v: string) => (v === '' ? '(vazio)' : it.tipo === 'decimal' ? ptNum(v) : v)
 const withUnit = (it: AiConfigItem, v: string) => (v === '' ? '(vazio)' : `${show(it, v)}${it.unidade ? ` ${it.unidade}` : ''}`)
@@ -29,6 +41,8 @@ export function validateConfigValue(it: AiConfigItem, raw: string): string {
   if (!v) return 'Preencha um valor. Para usar o valor do ambiente, use "Voltar ao valor do ambiente".'
   if (it.tipo === 'url' && !/^https?:\/\/[^\s/]+/i.test(v)) return 'Use um endereço completo começando com http:// ou https://.'
   if (it.tipo === 'texto' && (/\s/.test(v) || v.length > 100)) return 'Use só o nome do modelo, sem espaços (até 100 letras).'
+  if (it.tipo === 'opcao' && it.opcoes.length > 0 && !it.opcoes.includes(v.toLowerCase())) return `Escolha uma das opções: ${it.opcoes.join(', ')}.`
+  if (it.tipo === 'frase' && (/[\r\n]/.test(v) || v.length > 200)) return 'Use uma linha só, com até 200 letras.'
   if (it.tipo === 'inteiro' || it.tipo === 'decimal') {
     const n = Number(v.replace(',', '.'))
     if (!Number.isFinite(n)) return 'Digite um número.'
@@ -44,16 +58,23 @@ function ConfigRow({ it, onSaved, onAskReset }: { it: AiConfigItem; onSaved: (it
   const [value, setValue] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [askConfirm, setAskConfirm] = useState(false)
   const inputId = useId()
   const errId = useId()
   const src = SOURCE[it.origem]
 
-  const save = async () => {
+  const save = async (confirmed = false) => {
     const problem = validateConfigValue(it, value)
     if (problem) {
       setError(problem)
       return
     }
+    // Service addresses (CS-1054): a wrong one stops the interview voice, so ask first.
+    if (it.confirmar && !confirmed && value.trim() !== it.valor) {
+      setAskConfirm(true)
+      return
+    }
+    setAskConfirm(false)
     setSaving(true)
     setError('')
     try {
@@ -77,6 +98,8 @@ function ConfigRow({ it, onSaved, onAskReset }: { it: AiConfigItem; onSaved: (it
         <div className="flex flex-col items-start gap-1 md:items-end md:text-right">
           {it.segredo ? (
             <p className="text-lg font-semibold text-slate-900">{it.configurado ? 'Configurada (oculta)' : 'Não configurada'}</p>
+          ) : it.tipo === 'opcao' && it.valor ? (
+            <p className="whitespace-nowrap text-lg font-semibold text-slate-900">{optionText(it.valor)}</p>
           ) : (
             <p className="break-all font-mono text-lg font-semibold text-slate-900">{withUnit(it, it.valor)}</p>
           )}
@@ -110,17 +133,35 @@ function ConfigRow({ it, onSaved, onAskReset }: { it: AiConfigItem; onSaved: (it
               </span>
             )}
           </label>
-          <input
-            id={inputId}
-            value={value}
-            onChange={e => setValue(e.target.value)}
-            inputMode={it.tipo === 'inteiro' ? 'numeric' : it.tipo === 'decimal' ? 'decimal' : it.tipo === 'url' ? 'url' : 'text'}
-            autoComplete="off"
-            spellCheck={false}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? errId : undefined}
-            className="mt-1 w-full rounded-xl border-2 border-slate-300 bg-white p-3 font-mono text-lg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/30"
-          />
+          {it.tipo === 'opcao' && it.opcoes.length > 0 ? (
+            <select
+              id={inputId}
+              value={value}
+              onChange={e => setValue(e.target.value)}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? errId : undefined}
+              className="mt-1 w-full rounded-xl border-2 border-slate-300 bg-white p-3 text-lg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/30"
+            >
+              {!it.opcoes.includes(value) && <option value={value}>{value || '(escolha)'}</option>}
+              {it.opcoes.map(o => (
+                <option key={o} value={o}>
+                  {optionText(o)}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              id={inputId}
+              value={value}
+              onChange={e => setValue(e.target.value)}
+              inputMode={it.tipo === 'inteiro' ? 'numeric' : it.tipo === 'decimal' ? 'decimal' : it.tipo === 'url' ? 'url' : 'text'}
+              autoComplete="off"
+              spellCheck={false}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? errId : undefined}
+              className="mt-1 w-full rounded-xl border-2 border-slate-300 bg-white p-3 font-mono text-lg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/30"
+            />
+          )}
           {error && (
             <p id={errId} role="alert" className="mt-2 text-base font-semibold text-red-800">
               {error}
@@ -165,6 +206,17 @@ function ConfigRow({ it, onSaved, onAskReset }: { it: AiConfigItem; onSaved: (it
             </Button>
           )}
         </div>
+      )}
+      {it.confirmar && (
+        <ConfirmModal
+          open={askConfirm}
+          title="Trocar o endereço do serviço?"
+          message={`${it.rotulo}: passa de ${it.valor || '(vazio)'} para ${value.trim()}. Se estiver errado, a voz da entrevista para de funcionar até alguém corrigir. A mudança fica no histórico.`}
+          confirmLabel="Trocar endereço"
+          tone="danger"
+          onConfirm={() => void save(true)}
+          onCancel={() => setAskConfirm(false)}
+        />
       )}
     </li>
   )
@@ -297,6 +349,27 @@ export function AiConfigPanel({ historyKey = 0, onChanged }: { historyKey?: numb
                 <ConfigRow key={it.chave} it={it} onSaved={saved} onAskReset={setResetItem} />
               ))}
           </ul>
+        </section>
+      )}
+
+      {config && config.itens.some(i => i.grupo === 'voz') && (
+        <section aria-labelledby="ia-config-voz" className="mt-6 rounded-2xl border border-slate-200 bg-white p-5">
+          <h2 id="ia-config-voz" className="text-xl font-bold text-slate-900">
+            Voz: transcrição e fala
+          </h2>
+          <p className="text-base text-slate-600">
+            Os serviços que ouvem as respostas (transcrição) e leem as perguntas (fala). Trocar aqui vale sem reiniciar o servidor. Os limites de gravação ficam em
+            &quot;Entrevista: limites e privacidade&quot;.
+          </p>
+          {noticeFor('voz')}
+          <ul className="mt-2 divide-y divide-slate-100" aria-label="Configurações da voz">
+            {config.itens
+              .filter(i => i.grupo === 'voz')
+              .map(it => (
+                <ConfigRow key={it.chave} it={it} onSaved={saved} onAskReset={setResetItem} />
+              ))}
+          </ul>
+          <VoiceQuickTest />
         </section>
       )}
 
