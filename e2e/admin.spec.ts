@@ -232,7 +232,7 @@ test.describe('Painel administrativo', () => {
     expect(api.calls).toContain('GET /admin/ai/status')
     await shot(page, info, 'a09-admin-ia-voz', 'Painel admin: IA e voz (situação, tempo de resposta, ações, configurações e voz)', {
       change:
-        'Mudou: a situação se atualiza sozinha e explica cada estado em linguagem simples; entraram o tempo de resposta, as ações manuais, as configurações editáveis com histórico e um aviso discreto sobre o estado guardado na memória da API.'
+        'Mudou: a situação se atualiza sozinha e explica cada estado em linguagem simples; entraram o tempo de resposta, as ações manuais, as configurações editáveis com histórico e um aviso discreto sobre o estado guardado na memória da API. Entraram também a linha do tempo das trocas de provedor, o uso da IA (chamadas, erros, tempos e tokens) e a seção "Custo e alertas".'
     })
   })
 

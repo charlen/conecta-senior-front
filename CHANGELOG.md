@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added (CS-1012/1013: observabilidade da IA)
+- "IA e voz": "Uso da IA" com chamadas, erros, tempo típico (p50) e nos piores casos (p95), tokens e custo estimado do externo, por provedor, tipo de uso ou dia (`GET /admin/ai/usage`); "Linha do tempo da IA" com cada troca de provedor, motivo e aviso enviado (`GET /admin/ai/breaker/events`); seção "Custo e alertas" (preço do externo por milhão de tokens, aviso por e-mail)
+
 ### Added (#971 #972 #974: preparar candidatura)
 - `/vagas/:id/preparar`: o que a vaga pede × perfil, currículo adaptado à vaga (diff, aceitar/editar/manter, bloqueadas, `[?]`, ordem das habilidades), carta de apresentação no tom escolhido e PDF acessível; nada altera o perfil base; "enviar junto com a candidatura" opcional
 - Link "Adaptar currículo e carta para esta vaga" no `JobCard` (prop `prepareHref`) e bloco "Baixar meu currículo" em `/meu-perfil`

@@ -171,7 +171,7 @@ function ConfigRow({ it, onSaved, onAskReset }: { it: AiConfigItem; onSaved: (it
 }
 
 /** Editable AI settings with source, validation, history and "voltar ao valor do ambiente" (CS-1008). */
-export function AiConfigPanel({ historyKey = 0 }: { historyKey?: number }) {
+export function AiConfigPanel({ historyKey = 0, onChanged }: { historyKey?: number; onChanged?: (it: AiConfigItem) => void }) {
   const [config, setConfig] = useState<AiConfig | null>(null)
   const [history, setHistory] = useState<AiHistoryItem[] | null>(null)
   const [error, setError] = useState('')
@@ -201,6 +201,7 @@ export function AiConfigPanel({ historyKey = 0 }: { historyKey?: number }) {
     replace(it)
     setNotice({ tipo: 'ok', text: `${it.rotulo} agora é ${withUnit(it, it.valor)}.`, grupo: it.grupo })
     loadHistory()
+    onChanged?.(it)
   }
 
   const doReset = async () => {
@@ -210,6 +211,7 @@ export function AiConfigPanel({ historyKey = 0 }: { historyKey?: number }) {
     try {
       const updated = await resetAiConfig(it.chave)
       replace(updated)
+      onChanged?.(updated)
       setNotice({ tipo: 'ok', text: `${updated.rotulo} voltou ao valor do ambiente: ${withUnit(updated, updated.valor)}.`, grupo: updated.grupo })
       loadHistory()
     } catch (e) {
@@ -271,6 +273,26 @@ export function AiConfigPanel({ historyKey = 0 }: { historyKey?: number }) {
           <ul className="mt-2 divide-y divide-slate-100" aria-label="Limites e privacidade da entrevista">
             {config.itens
               .filter(i => i.grupo === 'entrevista')
+              .map(it => (
+                <ConfigRow key={it.chave} it={it} onSaved={saved} onAskReset={setResetItem} />
+              ))}
+          </ul>
+        </section>
+      )}
+
+      {config && config.itens.some(i => i.grupo === 'custo_alertas') && (
+        <section aria-labelledby="ia-config-custo" className="mt-6 rounded-2xl border border-slate-200 bg-white p-5">
+          <h2 id="ia-config-custo" className="text-xl font-bold text-slate-900">
+            Custo e alertas
+          </h2>
+          <p className="text-base text-slate-600">
+            O preço do provedor externo serve só para estimar o custo em "Uso da IA" (use o valor da tabela de preços do provedor; 0 = não configurado). O aviso por e-mail vai
+            para os administradores quando a IA passa para o reserva e quando volta.
+          </p>
+          {noticeFor('custo_alertas')}
+          <ul className="mt-2 divide-y divide-slate-100" aria-label="Custo e alertas">
+            {config.itens
+              .filter(i => i.grupo === 'custo_alertas')
               .map(it => (
                 <ConfigRow key={it.chave} it={it} onSaved={saved} onAskReset={setResetItem} />
               ))}

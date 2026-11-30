@@ -16,6 +16,8 @@
  *   DELETE /admin/ai/config/:chave               -> AiConfigItem ("voltar ao valor do ambiente")
  *   GET    /admin/ai/config/history              -> { itens: AiHistoryItem[] }
  *   POST   /admin/ai/actions                     { acao, confirmar: true } -> llm.StatusView | 409 fallback_not_configured
+ *   GET    /admin/ai/usage                       ?de&ate&agrupar=provedor|operacao|dia -> AiUsageReport (CS-1012)
+ *   GET    /admin/ai/breaker/events              ?limite -> { itens: BreakerEvent[], alertas } (CS-1013)
  *   GET    /admin/interview/sessions             ?pagina&por_pagina -> { itens, total, pagina, por_pagina }
  *   GET    /admin/interview/sessions/:id         -> InterviewDetail
  *   GET    /admin/interview/questions/stats      -> { sessoes_consideradas, perguntas: QuestionStat[] }
@@ -469,8 +471,8 @@ export function transcribeVoiceReference(audio: Blob, fileName: string): Promise
 export type AiConfigSource = 'banco' | 'ambiente' | 'padrao'
 export type AiConfigItem = {
   chave: string
-  /** 'ia' (modelo e breaker) | 'entrevista' (limites e privacidade da entrevista) */
-  grupo: 'ia' | 'entrevista'
+  /** 'ia' (modelo e breaker) | 'entrevista' (limites e privacidade) | 'custo_alertas' (preço do externo e aviso por e-mail) */
+  grupo: 'ia' | 'entrevista' | 'custo_alertas'
   rotulo: string
   ajuda: string
   tipo: 'url' | 'texto' | 'inteiro' | 'decimal' | 'segredo'
@@ -499,7 +501,12 @@ export function toAiConfigItem(raw: unknown): AiConfigItem {
   const segredo = r.segredo === true || tipo === 'segredo'
   return {
     chave: str(r.chave),
-    grupo: r.grupo === 'entrevista' || str(r.chave).startsWith('INTERVIEW_') ? 'entrevista' : 'ia',
+    grupo:
+      r.grupo === 'entrevista' || str(r.chave).startsWith('INTERVIEW_')
+        ? 'entrevista'
+        : r.grupo === 'custo_alertas' || /^AI_(ALERT_|FALLBACK_PRICE_)/.test(str(r.chave))
+          ? 'custo_alertas'
+          : 'ia',
     rotulo: str(r.rotulo) || str(r.chave),
     ajuda: str(r.ajuda),
     tipo,
@@ -696,4 +703,127 @@ export function getInterview(id: number): Promise<InterviewDetail> {
 
 export function getQuestionStats(): Promise<QuestionStats> {
   return request('GET', '/admin/interview/questions/stats', toQuestionStats, 'Não foi possível calcular as perguntas que pedem atenção.')
+}
+
+/* ---------- Uso por provedor (CS-1012) e linha do tempo do breaker (CS-1013) ---------- */
+
+export type AiUsageGroupBy = 'provedor' | 'operacao' | 'dia'
+export type AiUsageRow = {
+  chave: string
+  chamadas: number
+  sucessos: number
+  erros: number
+  timeouts: number
+  /** (erros + timeouts) / chamadas, 0..1 */
+  taxa_erro: number
+  /** só respostas com sucesso; null quando não houve nenhuma */
+  p50_ms: number | null
+  p95_ms: number | null
+  tokens_entrada: number
+  tokens_saida: number
+  chamadas_com_tokens: number
+  /** estimativa do externo; null quando o preço não está configurado */
+  custo_estimado: number | null
+}
+export type AiUsagePrice = { entrada_por_milhao: number; saida_por_milhao: number; moeda: string; configurado: boolean }
+export type AiUsageReport = { de: string; ate: string; agrupar: AiUsageGroupBy; totais: AiUsageRow; grupos: AiUsageRow[]; preco: AiUsagePrice; observacao: string }
+
+const nullableNum = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+
+export function toAiUsageRow(raw: unknown): AiUsageRow {
+  const r = (raw ?? {}) as Record<string, unknown>
+  return {
+    chave: str(r.chave),
+    chamadas: num(r.chamadas, 0),
+    sucessos: num(r.sucessos, 0),
+    erros: num(r.erros, 0),
+    timeouts: num(r.timeouts, 0),
+    taxa_erro: num(r.taxa_erro, 0),
+    p50_ms: nullableNum(r.p50_ms),
+    p95_ms: nullableNum(r.p95_ms),
+    tokens_entrada: num(r.tokens_entrada, 0),
+    tokens_saida: num(r.tokens_saida, 0),
+    chamadas_com_tokens: num(r.chamadas_com_tokens, 0),
+    custo_estimado: nullableNum(r.custo_estimado)
+  }
+}
+
+export function toAiUsageReport(raw: unknown): AiUsageReport {
+  const r = (raw ?? {}) as Record<string, unknown>
+  const p = (r.preco ?? {}) as Record<string, unknown>
+  const agrupar = (['provedor', 'operacao', 'dia'] as const).find(g => g === r.agrupar) ?? 'provedor'
+  return {
+    de: str(r.de),
+    ate: str(r.ate),
+    agrupar,
+    totais: toAiUsageRow(r.totais),
+    grupos: (Array.isArray(r.grupos) ? r.grupos : []).map(toAiUsageRow),
+    preco: {
+      entrada_por_milhao: num(p.entrada_por_milhao, 0),
+      saida_por_milhao: num(p.saida_por_milhao, 0),
+      moeda: str(p.moeda) || 'US$',
+      configurado: p.configurado === true
+    },
+    observacao: str(r.observacao)
+  }
+}
+
+export function getAiUsage(q: { de?: string; ate?: string; agrupar?: AiUsageGroupBy }): Promise<AiUsageReport> {
+  const qs = new URLSearchParams()
+  if (q.de) qs.set('de', q.de)
+  if (q.ate) qs.set('ate', q.ate)
+  if (q.agrupar) qs.set('agrupar', q.agrupar)
+  const tail = qs.toString()
+  return request('GET', `/admin/ai/usage${tail ? `?${tail}` : ''}`, toAiUsageReport, 'Não foi possível calcular o uso da IA agora. Tente de novo.')
+}
+
+export type BreakerEventKind = 'abriu' | 'duplo' | 'voltou'
+export type BreakerEvent = {
+  id: number
+  em: string
+  tipo: BreakerEventKind
+  de: string
+  para: string
+  motivo: string
+  manual: boolean
+  por: string
+  instancia: string
+  /** 'email' | 'webhook' | 'email+webhook' | 'antispam' | 'desligado' | 'falhou' | '' */
+  aviso: string
+}
+export type AlertSettings = { email_ligado: boolean; destinatarios: number; servico_email_configurado: boolean; webhook_configurado: boolean; intervalo_minutos: number }
+export type BreakerEvents = { itens: BreakerEvent[]; alertas: AlertSettings }
+
+export function toBreakerEvents(raw: unknown): BreakerEvents {
+  const r = (raw ?? {}) as Record<string, unknown>
+  const a = (r.alertas ?? {}) as Record<string, unknown>
+  return {
+    itens: (Array.isArray(r.itens) ? r.itens : []).map((e: Record<string, unknown>) => {
+      const para = str(e?.para)
+      const tipo = (['abriu', 'duplo', 'voltou'] as const).find(t => t === e?.tipo) ?? (para === 'OPEN' ? 'abriu' : para === 'DUAL' ? 'duplo' : 'voltou')
+      return {
+        id: num(e?.id, 0),
+        em: str(e?.em),
+        tipo,
+        de: str(e?.de),
+        para,
+        motivo: str(e?.motivo),
+        manual: e?.manual === true,
+        por: str(e?.por),
+        instancia: str(e?.instancia),
+        aviso: str(e?.aviso)
+      }
+    }),
+    alertas: {
+      email_ligado: a.email_ligado === true,
+      destinatarios: num(a.destinatarios, 0),
+      servico_email_configurado: a.servico_email_configurado === true,
+      webhook_configurado: a.webhook_configurado === true,
+      intervalo_minutos: num(a.intervalo_minutos, 15)
+    }
+  }
+}
+
+export function getBreakerEvents(limite = 30): Promise<BreakerEvents> {
+  return request('GET', `/admin/ai/breaker/events?limite=${limite}`, toBreakerEvents, 'Não foi possível ler a linha do tempo da IA.')
 }

@@ -7,6 +7,8 @@
  *   DELETE /admin/ai/config/:chave           -> item (back to the environment value)
  *   GET    /admin/ai/config/history          -> { itens } (newest first)
  *   POST   /admin/ai/actions                 { acao, confirmar } -> StatusView | 400 | 409 fallback_not_configured
+ *   GET    /admin/ai/usage                   ?de&ate&agrupar -> UsageReport, computed from `ai.usage` (CS-1012)
+ *   GET    /admin/ai/breaker/events          ?limite -> { itens, alertas } (CS-1013)
  *   GET    /admin/interview/sessions         ?pagina&por_pagina -> { itens, total, pagina, por_pagina }
  *   GET    /admin/interview/sessions/:id     -> detail | 404 session_not_found
  *   GET    /admin/interview/questions/stats  -> { sessoes_consideradas, perguntas }
@@ -27,7 +29,7 @@ function needAdmin(req: MockRequest): MockReply | undefined {
 
 type Item = {
   chave: string
-  grupo?: 'ia' | 'entrevista'
+  grupo?: 'ia' | 'entrevista' | 'custo_alertas'
   rotulo: string
   ajuda: string
   tipo: string
@@ -73,8 +75,80 @@ export function seedAiConfig(): Item[] {
       ['INTERVIEW_TRANSCRIPT_RETENTION_DAYS', 'Guardar o texto das respostas por', 'Depois de tantos dias sem atividade na entrevista, o texto das respostas é apagado. 0 = guardar até o candidato apagar.', 'dias', 0, 3650, '365'],
       ['INTERVIEW_AUDIO_RETENTION_HOURS', 'Guardar o áudio das respostas por', 'Reservado: hoje o áudio nunca é guardado (só é usado para transcrever). Deixe 0.', 'horas', 0, 720, '0'],
       ['INTERVIEW_TTS_CACHE_DAYS', 'Guardar a fala pronta das perguntas por', 'O áudio das perguntas fica guardado para responder mais rápido; o que não for usado nesse prazo é apagado.', 'dias', 1, 365, '30']
-    ].map(([k, l, h, u, mn, mx, d]) => ({ ...num(k as string, l as string, h as string, 'inteiro', u as string, mn as number, mx as number, d as string, d as string, 'padrao'), grupo: 'entrevista' as const }))
+    ].map(([k, l, h, u, mn, mx, d]) => ({ ...num(k as string, l as string, h as string, 'inteiro', u as string, mn as number, mx as number, d as string, d as string, 'padrao'), grupo: 'entrevista' as const })),
+    { ...num('AI_FALLBACK_PRICE_INPUT_PER_MTOK', 'Preço do externo: entrada', 'Quanto o provedor externo cobra por 1 milhão de tokens enviados, em US$, como está na tabela de preços dele. 0 = não configurado (sem estimativa de custo).', 'decimal', 'US$ por milhão', 0, 1000, '0', '0', 'padrao'), grupo: 'custo_alertas' as const },
+    { ...num('AI_FALLBACK_PRICE_OUTPUT_PER_MTOK', 'Preço do externo: saída', 'Quanto o provedor externo cobra por 1 milhão de tokens gerados, em US$. 0 = não configurado.', 'decimal', 'US$ por milhão', 0, 1000, '0', '0', 'padrao'), grupo: 'custo_alertas' as const },
+    { ...num('AI_ALERT_EMAIL_ENABLED', 'Avisar por e-mail quando a IA trocar de provedor', '1 = ligado, 0 = desligado. Avisa os e-mails de ADMIN_EMAILS quando a IA vai para o reserva e quando volta, no máximo um aviso do mesmo tipo a cada 15 minutos.', 'inteiro', '', 0, 1, '0', '0', 'padrao'), grupo: 'custo_alertas' as const }
   ]
+}
+
+/* ---------- Uso por provedor (CS-1012) e linha do tempo do breaker (CS-1013) ---------- */
+
+export type UsageCall = { em: string; provedor: string; operacao: string; resultado: 'sucesso' | 'erro' | 'timeout'; ms: number; tin?: number; tout?: number }
+
+/** ~1 semana de chamadas, determinística: Ollama na maior parte, externo durante a queda de hoje. */
+export function seedUsage(): UsageCall[] {
+  const ops = ['sugestoes', 'entrevista_avaliacao', 'extracao', 'curriculo_vaga', 'carta', 'talker', 'embedding', 'diagnostico']
+  const out: UsageCall[] = []
+  for (let i = 0; i < 240; i++) {
+    const op = ops[i % ops.length]
+    const day = i % 7
+    const em = minutesAgo(day * 24 * 60 + 30 + (i % 50) * 7)
+    const ext = day === 0 && i % 3 === 0
+    const resultado = !ext && i % 23 === 0 ? 'timeout' : i % 31 === 0 ? 'erro' : 'sucesso'
+    const ms = op === 'embedding' ? 80 + (i % 5) * 20 : ext ? 900 + (i % 7) * 120 : 1800 + ((i * 137) % 2600)
+    const tok = op !== 'embedding' && resultado === 'sucesso'
+    out.push({ em, provedor: ext ? 'externo' : 'ollama', operacao: op, resultado, ms: resultado === 'timeout' ? 20000 : ms, ...(tok ? { tin: 900 + (i % 9) * 110, tout: 180 + (i % 5) * 40 } : {}) })
+  }
+  return out
+}
+
+export function seedBreakerEvents() {
+  return [
+    { id: 4, em: minutesAgo(12), tipo: 'duplo', de: 'OPEN', para: 'DUAL', motivo: 'A sonda encontrou o Ollama respondendo: começou o teste com os dois provedores.', manual: false, por: '', instancia: 'api-1', aviso: '' },
+    { id: 3, em: minutesAgo(47), tipo: 'abriu', de: 'CLOSED', para: 'OPEN', motivo: 'O Ollama falhou 3 vezes seguidas (último erro: context deadline exceeded).', manual: false, por: '', instancia: 'api-1', aviso: 'email' },
+    { id: 2, em: minutesAgo(60 * 26), tipo: 'voltou', de: 'OPEN', para: 'CLOSED', motivo: 'Ação manual: voltou ao automático.', manual: true, por: 'beth@conectasenior.example.com', instancia: 'api-1', aviso: 'antispam' },
+    { id: 1, em: minutesAgo(60 * 26 + 9), tipo: 'abriu', de: 'CLOSED', para: 'OPEN', motivo: 'O Ollama falhou em 6 das últimas 10 chamadas (último erro: llm http status 503).', manual: false, por: '', instancia: 'api-1', aviso: 'email' }
+  ]
+}
+
+function percentile(sorted: number[], p: number): number | null {
+  if (!sorted.length) return null
+  const idx = (sorted.length - 1) * p
+  const lo = Math.floor(idx)
+  const hi = Math.ceil(idx)
+  return Math.round(sorted[lo] + (sorted[hi] - sorted[lo]) * (idx - lo))
+}
+
+/** Same aggregation as the backend (llm.QueryUsage): p50/p95 only of successes, cost only of the external provider. */
+export function usageReport(calls: UsageCall[], de: string, ate: string, agrupar: string, priceIn: number, priceOut: number) {
+  const from = new Date(`${de}T00:00:00Z`).getTime()
+  const to = new Date(`${ate}T00:00:00Z`).getTime() + 86_400_000
+  const inRange = calls.filter(c => {
+    const t = new Date(c.em).getTime()
+    return t >= from && t < to
+  })
+  const configured = priceIn > 0 || priceOut > 0
+  const row = (chave: string, cs: UsageCall[]) => {
+    const ok = cs.filter(c => c.resultado === 'sucesso').map(c => c.ms).sort((a, b) => a - b)
+    const erros = cs.filter(c => c.resultado === 'erro').length
+    const timeouts = cs.filter(c => c.resultado === 'timeout').length
+    const ext = cs.filter(c => c.provedor === 'externo')
+    const sum = (xs: UsageCall[], k: 'tin' | 'tout') => xs.reduce((n, c) => n + (c[k] ?? 0), 0)
+    const custo = configured ? Math.round(((sum(ext, 'tin') * priceIn) / 1e6 + (sum(ext, 'tout') * priceOut) / 1e6) * 10000) / 10000 : null
+    return {
+      chave, chamadas: cs.length, sucessos: ok.length, erros, timeouts, taxa_erro: cs.length ? Math.round(((erros + timeouts) / cs.length) * 1000) / 1000 : 0,
+      p50_ms: percentile(ok, 0.5), p95_ms: percentile(ok, 0.95), tokens_entrada: sum(cs, 'tin'), tokens_saida: sum(cs, 'tout'),
+      chamadas_com_tokens: cs.filter(c => c.tin !== undefined).length, tokens_entrada_externo: sum(ext, 'tin'), tokens_saida_externo: sum(ext, 'tout'), custo_estimado: custo
+    }
+  }
+  const keyOf = (c: UsageCall) => (agrupar === 'operacao' ? c.operacao : agrupar === 'dia' ? c.em.slice(0, 10) : c.provedor)
+  const keys = [...new Set(inRange.map(keyOf))].sort()
+  return {
+    de, ate, agrupar, totais: row('total', inRange), grupos: keys.map(k => row(k, inRange.filter(c => keyOf(c) === k))),
+    preco: { entrada_por_milhao: priceIn, saida_por_milhao: priceOut, moeda: 'US$', configurado: configured },
+    observacao: 'Latência (p50/p95) só das respostas que deram certo. Custo estimado só do provedor externo, pelo preço configurado; o Ollama roda na casa e não cobra por token. Tokens só quando o provedor informa.'
+  }
 }
 
 type History = { id: number; chave: string; acao: string; antes: string; depois: string; quem: string; em: string }
@@ -97,7 +171,11 @@ export function useAdminAi(api: MockApi, opts: { status: Record<string, unknown>
     history: [
       { id: 1, chave: 'AI_PRIMARY_MODEL', acao: 'alterar', antes: 'llama3.1', depois: 'llama3.2', quem: 'beth@conectasenior.example.com', em: minutesAgo(60 * 26) }
     ] as History[],
-    statusReads: 0
+    statusReads: 0,
+    usage: seedUsage(),
+    events: seedBreakerEvents() as ReturnType<typeof seedBreakerEvents>,
+    alertas: { email_ligado: false, destinatarios: 2, servico_email_configurado: true, webhook_configurado: false, intervalo_minutos: 15 },
+    usageError: false
   }
   ai.status.breaker.latencia ??= {
     ollama: { ultima_ms: 4200, media_ms: 3100, amostras: 20, ultimo_sucesso_em: minutesAgo(9) },
@@ -117,6 +195,23 @@ export function useAdminAi(api: MockApi, opts: { status: Record<string, unknown>
     return { body: ai.status }
   })
   api.on('GET /admin/ai/config', req => needAdmin(req) ?? { body: { itens: ai.config, cache_segundos: 300 } })
+  api.on('GET /admin/ai/usage', req => {
+    const denied = needAdmin(req)
+    if (denied) return denied
+    if (ai.usageError) return err(500, 'internal_error', 'Não foi possível calcular o uso da IA agora. Tente de novo.')
+    const q = req.query
+    const agrupar = q.get('agrupar') || 'provedor'
+    if (!['provedor', 'operacao', 'dia'].includes(agrupar)) return err(400, 'invalid_group', 'Use agrupar=provedor, operacao ou dia.')
+    const ate = q.get('ate') || FIXED_NOW.toISOString().slice(0, 10)
+    const de = q.get('de') || new Date(new Date(`${ate}T00:00:00Z`).getTime() - 29 * 86_400_000).toISOString().slice(0, 10)
+    const price = (k: string) => Number(find(k)?.valor || 0)
+    return { body: usageReport(ai.usage, de, ate, agrupar, price('AI_FALLBACK_PRICE_INPUT_PER_MTOK'), price('AI_FALLBACK_PRICE_OUTPUT_PER_MTOK')) }
+  })
+  api.on('GET /admin/ai/breaker/events', req => {
+    const denied = needAdmin(req)
+    if (denied) return denied
+    return { body: { itens: ai.events, alertas: { ...ai.alertas, email_ligado: find('AI_ALERT_EMAIL_ENABLED')?.valor === '1' } } }
+  })
   api.on('GET /admin/ai/config/history', req => needAdmin(req) ?? { body: { itens: ai.history } })
   api.on('PUT /admin/ai/config/:chave', req => {
     const denied = needAdmin(req)

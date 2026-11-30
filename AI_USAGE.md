@@ -639,3 +639,10 @@ Comentários do usuário nos prints, repassados como tarefas com critérios: cam
 **O que foi entregue:** `AdminIaVozPage` (polling de 10 s, estados explicados, latência, ações), `AiConfigPanel`, `AdminEntrevistasPage` e `AdminEntrevistaDetalhePage`; funções novas em `services/adminApi.ts`; "Voz da entrevistadora" intacta.
 **Validação:** `npm run lint`, `npm run build`, vitest e E2E (Playwright no Docker) desktop e mobile.
 
+
+## 2026-11-30 CS-1012/1013/1000: uso da IA por provedor, linha do tempo do breaker e alertas (Claude Code, agente observabilidade)
+
+**O que foi pedido:** em "IA e voz", mostrar chamadas, erros, p50/p95 e tokens por provedor, tipo de uso e dia, com custo estimado do externo pelo preço configurável; mostrar quando a IA foi para o reserva e quando voltou, com motivo e aviso; deixar ligar o aviso por e-mail.
+**Como foi pedido:** agente Claude Code (Opus) em paralelo; worktree próprio na branch `feat/observabilidade-ia`, backend na branch de mesmo nome; sem merge.
+**O que foi entregue:** `AiUsagePanel` (cartões, atalhos de período, agrupamento e tabela; "não configurado" sem preço), `AiBreakerTimeline` (linha do tempo com motivo, quem fez e aviso enviado), seção "Custo e alertas" no `AiConfigPanel` (grupo `custo_alertas`), `getAiUsage`/`getBreakerEvents` em `services/adminApi.ts`, mocks em `e2e/fixtures/adminIaData.ts` e `e2e/admin-ia-obs.spec.ts` (prints a80–a82).
+**Validação:** `npm run lint`, `npm run build`, vitest e E2E (Playwright no Docker) desktop e mobile.
