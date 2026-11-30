@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added (golive na AWS, Titan GOL)
+- `.github/workflows/deploy.yml`: a cada push na `main`, `npm ci` + lint + testes + build e publicação no S3 da zoryuz atrás do CloudFront (zoryuz-iac, módulo `spa_site`), com credenciais por OIDC (role que só aceita a `main` deste repo). `assets/` com cache de 1 ano (imutável), `index.html` com `no-cache` e invalidação só do `index.html`. Variáveis do repo: `AWS_DEPLOY_ROLE_ARN`, `AWS_S3_BUCKET`, `AWS_CLOUDFRONT_DISTRIBUTION_ID`. Enquanto o DNS aponta para o túnel, o container no titan segue servindo o domínio; a virada é no zoryuz-iac (`dns_target`).
+
 ### Added (#971 #972 #974: preparar candidatura)
 - `/vagas/:id/preparar`: o que a vaga pede × perfil, currículo adaptado à vaga (diff, aceitar/editar/manter, bloqueadas, `[?]`, ordem das habilidades), carta de apresentação no tom escolhido e PDF acessível; nada altera o perfil base; "enviar junto com a candidatura" opcional
 - Link "Adaptar currículo e carta para esta vaga" no `JobCard` (prop `prepareHref`) e bloco "Baixar meu currículo" em `/meu-perfil`
