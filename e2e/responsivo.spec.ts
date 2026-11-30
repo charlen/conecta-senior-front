@@ -69,7 +69,9 @@ test.describe('Responsividade: sem rolagem horizontal em nenhuma tela', () => {
       '/privacidade',
       '/termos',
       '/ajuda',
-      '/guia-linguagem'
+      '/guia-linguagem',
+      '/empresas',
+      '/empresas/cadastro'
     ])
   })
 
@@ -109,7 +111,9 @@ test.describe('Responsividade: sem rolagem horizontal em nenhuma tela', () => {
       `/vagas/editar/${JOB_IDS.atendente}`,
       `/vagas/${JOB_IDS.atendente}/candidatos`,
       '/empresa/buscar',
-      `/empresa/candidatos/${PROFILE_IDS.jose}`
+      `/empresa/candidatos/${PROFILE_IDS.jose}`,
+      '/empresa/vagas',
+      `/empresa/vagas/${JOB_IDS.atendente}/candidatos`
     ])
   })
 

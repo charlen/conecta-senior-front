@@ -43,9 +43,9 @@ O papel vem do JWT (`role`), e `src/utils/roles.ts` manda cada um para a sua ár
 
 | Papel | Página inicial | Telas |
 |---|---|---|
-| Sem login | `/` | `/entrar`, `/cadastro`, `/confira-seu-email`, `/privacidade`, `/termos`, `/ajuda`, `/guia-linguagem`, `/comecar/*` (exceto a entrevista por voz) |
+| Sem login | `/` | `/entrar`, `/cadastro`, `/empresas` e `/empresas/cadastro` (entrada do recrutador), `/confira-seu-email`, `/privacidade`, `/termos`, `/ajuda`, `/guia-linguagem`, `/comecar/*` (exceto a entrevista por voz) |
 | Candidato (`candidate`) | `/vagas` | `/meu-perfil`, `/minhas-candidaturas`, `/melhorar-curriculo`, `/aprender`, `/interesses`, `/vagas/:id/preparar`, `/comecar/*` |
-| Empresa (`company`) | `/empresa/painel` | `/minhas-vagas`, `/minha-empresa`, `/vagas/nova`, `/vagas/editar/:id`, `/vagas/:id/candidatos`, `/empresa/buscar`, `/empresa/candidatos/:id` |
+| Empresa (`company`) | `/empresa/painel` | `/minhas-vagas` (ou `/empresa/vagas`), `/minha-empresa`, `/vagas/nova`, `/vagas/editar/:id`, `/vagas/:id/candidatos` (ou `/empresa/vagas/:id/candidatos`), `/empresa/buscar`, `/empresa/candidatos/:id` |
 | Admin (`admin`) | `/admin` → `/admin/roteiros` | `/admin/roteiros[/:id]`, `/admin/ia`, `/admin/entrevistas[/:id]`, `/admin/metricas`. Não há cadastro de admin: o migrator do backend promove os e-mails de `ADMIN_EMAILS` |
 
 ## Estrutura de pastas

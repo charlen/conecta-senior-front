@@ -34,6 +34,8 @@ Não há um componente único de estado; cada tela usa as mesmas peças, nesta o
 | `/termos` | `TermosPage` | — | — | — | ✅ |
 | `/ajuda` | `AjudaPage` | — | — | — | ✅ |
 | `/guia-linguagem` | `GuiaLinguagemPage` | ✅ | ✅ | ✅ | ✅ |
+| `/empresas` | `EmpresasPage` (página pública para recrutadores) | — | — | — | ✅ |
+| `/empresas/cadastro` | `CadastroPage` já como empresa | ✅ no botão | — | ✅ erro de ação | ✅ |
 
 ## Candidato
 
@@ -59,11 +61,11 @@ Não há um componente único de estado; cada tela usa as mesmas peças, nesta o
 | Rota | Página | Carregando | Vazio | Erro + tentar de novo | Responsivo |
 |---|---|---|---|---|---|
 | `/empresa/painel` | `EmpresaPainelPage` | ✅ | ✅ | ✅ | ➕ menu do topo passa para a grade a partir de 1024 px (no tablet ele estourava a largura) |
-| `/minhas-vagas` | `MinhasVagasPage` | ✅ | ✅ | ✅ | ➕ tabela só a partir de 1024 px; no tablet usa a lista de cartões |
+| `/minhas-vagas` e `/empresa/vagas` | `MinhasVagasPage` | ✅ | ✅ | ✅ | ➕ tabela só a partir de 1024 px; no tablet usa a lista de cartões |
 | `/minha-empresa` | `MinhaEmpresaPage` | ✅ | ✅ sem cadastro | ✅ | ✅ |
 | `/vagas/nova` | `IncluirVagaPage` | ✅ | — | ✅ | ✅ |
 | `/vagas/editar/:id` | `EditarVagaPage` | ✅ | — | ✅ | ✅ |
-| `/vagas/:id/candidatos` | `CandidatosVagaPage` | ✅ | ✅ | ✅ | ✅ |
+| `/vagas/:id/candidatos` e `/empresa/vagas/:id/candidatos` | `CandidatosVagaPage` | ✅ | ✅ | ✅ | ✅ |
 | `/empresa/buscar` | `BuscarCandidatosPage` | ✅ | ✅ | ✅ | ✅ |
 | `/empresa/candidatos/:id` | `PerfilCandidatoEmpresaPage` | ✅ | ✅ sem contato | ✅ | ✅ |
 
