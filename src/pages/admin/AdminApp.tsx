@@ -32,7 +32,7 @@ function EmBreve({ current, title, text }: { current: string; title: string; tex
     <AdminPageTemplate current={current}>
       <h1 className="text-3xl font-bold text-slate-900">{title}</h1>
       <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white p-6">
-        <p className="text-sm font-bold uppercase tracking-wide text-slate-500">Em breve</p>
+        <p className="text-lg font-bold uppercase tracking-wide text-slate-500">Em breve</p>
         <p className="mt-2 text-lg text-slate-700">{text}</p>
       </div>
     </AdminPageTemplate>

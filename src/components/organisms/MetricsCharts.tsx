@@ -76,7 +76,7 @@ export function HorizontalBars({ rows, series, max, stacked = false, unit = '' }
               })}
             </div>
           )}
-          {r.note && <div className="text-sm text-slate-600 md:col-start-2">{r.note}</div>}
+          {r.note && <div className="text-lg text-slate-600 md:col-start-2">{r.note}</div>}
         </div>
       ))}
     </div>

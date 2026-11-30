@@ -33,7 +33,7 @@ function flashFromQuery(): string {
 
 function Analyzing() {
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600" title="A vaga está sendo processada para calcular a compatibilidade com candidatos">
+    <span className="inline-flex items-center gap-1.5 text-base font-medium text-slate-600" title="A vaga está sendo processada para calcular a compatibilidade com candidatos">
       <span aria-hidden="true" className="h-3 w-3 rounded-full border-2 border-slate-300 border-t-primary animate-spin" />
       Analisando para compatibilidade
     </span>
@@ -119,7 +119,7 @@ export default function MinhasVagasPage() {
       </div>
 
       {flash && (
-        <div role="status" className="mt-6 flex items-start justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900">
+        <div role="status" className="mt-6 flex items-start justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-lg font-semibold text-emerald-900">
           <span>{flash}</span>
           <button type="button" onClick={() => setFlash('')} aria-label="Fechar aviso"
             className="-my-1 h-8 w-8 shrink-0 rounded-lg text-lg leading-none hover:bg-emerald-100 focus:outline-none focus:ring-2 focus:ring-emerald-700 cursor-pointer">×</button>
@@ -142,7 +142,7 @@ export default function MinhasVagasPage() {
             { label: 'Candidaturas', value: totalApplicants }
           ].map(s => (
             <div key={s.label} className="min-w-0 rounded-xl border border-slate-200 bg-white px-3 sm:px-4 py-3">
-              <dt className="text-xs font-semibold text-slate-600 sm:uppercase sm:tracking-wide">{s.label}</dt>
+              <dt className="text-base font-semibold text-slate-600 sm:uppercase sm:tracking-wide">{s.label}</dt>
               <dd className="mt-0.5 text-2xl font-bold tabular-nums text-slate-900">{s.value}</dd>
             </div>
           ))}
@@ -199,8 +199,8 @@ export default function MinhasVagasPage() {
         {!loading && !error && visible.length > 0 && (
           <>
             {/* Desktop: table */}
-            <table className="hidden lg:table w-full text-left text-sm" data-testid="jobs-table">
-              <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
+            <table className="hidden lg:table w-full text-left text-lg" data-testid="jobs-table">
+              <thead className="bg-slate-50 text-base font-semibold uppercase tracking-wide text-slate-600">
                 <tr>
                   <th scope="col" className="px-5 py-2.5">Vaga</th>
                   <th scope="col" className="px-3 py-2.5">Status</th>
@@ -256,10 +256,10 @@ export default function MinhasVagasPage() {
                     <h3 className="text-base font-semibold text-slate-900 break-words min-w-0">{j.title}</h3>
                     <JobStatusBadge status={j.status} />
                   </div>
-                  <p className="mt-1 text-sm text-slate-600">
+                  <p className="mt-1 text-lg text-slate-600">
                     {[modalityLabel(j.modality), j.location, formatJobDate(j.created_at)].filter(Boolean).join(' · ')}
                   </p>
-                  <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-700">
+                  <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-lg text-slate-700">
                     <span><ApplicantsCount n={j.applicants_count} /> <span aria-hidden="true">{j.applicants_count === 1 ? 'candidatura' : 'candidaturas'}</span></span>
                     {!j.vector_ready && <Analyzing />}
                   </p>

@@ -10,7 +10,7 @@ const TONES: Record<string, { box: string; dot: string }> = {
 export function JobStatusBadge({ status }: { status: string }) {
   const tone = TONES[toJobStatus(status) ?? 'closed'] ?? TONES.closed
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-sm font-semibold ${tone.box}`}>
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-lg font-semibold ${tone.box}`}>
       <span aria-hidden="true" className={`h-2 w-2 rounded-full ${tone.dot}`} />
       {statusLabel(status) || 'Sem status'}
     </span>

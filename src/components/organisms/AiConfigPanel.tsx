@@ -92,7 +92,7 @@ function ConfigRow({ it, onSaved, onAskReset }: { it: AiConfigItem; onSaved: (it
       <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
         <div className="min-w-0">
           <p className="text-lg font-bold text-slate-900">{it.rotulo}</p>
-          <p className="break-all font-mono text-sm text-slate-600">{it.chave}</p>
+          <p className="break-all font-mono text-lg text-slate-600">{it.chave}</p>
           {it.ajuda && <p className="mt-1 text-base text-slate-600">{it.ajuda}</p>}
         </div>
         <div className="flex flex-col items-start gap-1 md:items-end md:text-right">
@@ -103,9 +103,9 @@ function ConfigRow({ it, onSaved, onAskReset }: { it: AiConfigItem; onSaved: (it
           ) : (
             <p className="break-all font-mono text-lg font-semibold text-slate-900">{withUnit(it, it.valor)}</p>
           )}
-          <span className={`whitespace-nowrap rounded-full border px-2.5 py-0.5 text-sm font-bold ${src.className}`}>{it.segredo ? 'Só no ambiente' : src.label}</span>
+          <span className={`whitespace-nowrap rounded-full border px-2.5 py-0.5 text-lg font-bold ${src.className}`}>{it.segredo ? 'Só no ambiente' : src.label}</span>
           {it.origem === 'banco' && (
-            <p className="text-sm text-slate-600">
+            <p className="text-lg text-slate-600">
               No ambiente: <span className="font-mono">{withUnit(it, it.valor_ambiente)}</span>
               {it.alterado_em && <> · alterado em {formatDateTime(it.alterado_em)}</>}
             </p>
@@ -184,7 +184,7 @@ function ConfigRow({ it, onSaved, onAskReset }: { it: AiConfigItem; onSaved: (it
               Cancelar
             </Button>
           </div>
-          <p className="mt-2 text-sm text-slate-600">Vale na hora. O valor salvo aqui passa na frente do valor do ambiente.</p>
+          <p className="mt-2 text-lg text-slate-600">Vale na hora. O valor salvo aqui passa na frente do valor do ambiente.</p>
         </form>
       ) : (
         <div className="mt-3 flex flex-wrap gap-3">

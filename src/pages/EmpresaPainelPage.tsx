@@ -46,7 +46,7 @@ function PersonLine({ p, children }: { p: DashboardPerson; children?: ReactNode 
       <div className="min-w-0">
         <p className="text-base font-bold text-slate-900 break-words">{p.full_name || 'Candidato'}</p>
         {p.headline && <p className="text-base text-slate-700 break-words">{p.headline}</p>}
-        <p className="text-sm text-slate-600">{[place(p), children].filter(Boolean).map((x, i) => <span key={i}>{i > 0 && ' · '}{x}</span>)}</p>
+        <p className="text-lg text-slate-600">{[place(p), children].filter(Boolean).map((x, i) => <span key={i}>{i > 0 && ' · '}{x}</span>)}</p>
       </div>
     </div>
   )
@@ -80,7 +80,7 @@ export default function EmpresaPainelPage() {
     <RecruiterPageTemplate current="/empresa/painel">
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-slate-600">Painel da empresa</p>
+          <p className="text-lg font-semibold text-slate-600">Painel da empresa</p>
           <h1 className="mt-1 text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900 break-words" data-testid="panel-title">
             {name ? `Olá, ${name}` : 'Bem-vindo ao seu painel'}
           </h1>
@@ -123,9 +123,9 @@ export default function EmpresaPainelPage() {
               { label: 'Pausadas ou encerradas', value: inactive, hint: `${data.jobs.paused} pausada${data.jobs.paused === 1 ? '' : 's'} · ${data.jobs.closed} encerrada${data.jobs.closed === 1 ? '' : 's'}` }
             ].map(s => (
               <div key={s.label} className="min-w-0 rounded-xl border border-slate-200 bg-white px-4 py-3">
-                <dt className="text-sm font-semibold text-slate-700">{s.label}</dt>
+                <dt className="text-lg font-semibold text-slate-700">{s.label}</dt>
                 <dd className="mt-0.5 text-3xl font-bold tabular-nums text-slate-900">{s.value}</dd>
-                <dd className="text-sm text-slate-600">{s.hint}</dd>
+                <dd className="text-lg text-slate-600">{s.hint}</dd>
               </div>
             ))}
           </dl>
@@ -146,11 +146,11 @@ export default function EmpresaPainelPage() {
                     <li key={j.id} className="flex flex-col gap-3 px-4 py-4 md:px-5 sm:flex-row sm:items-center sm:justify-between">
                       <div className="min-w-0">
                         <p className="text-base font-bold text-slate-900 break-words">{j.title}</p>
-                        <p className="text-sm text-slate-600">{[modalityLabel(j.modality), j.location, formatJobDate(j.created_at)].filter(Boolean).join(' · ')}</p>
+                        <p className="text-lg text-slate-600">{[modalityLabel(j.modality), j.location, formatJobDate(j.created_at)].filter(Boolean).join(' · ')}</p>
                         <p className="mt-1 flex flex-wrap items-center gap-2 text-base text-slate-800">
                           {applicantsLabel(j.applicants_count)}
                           {j.new_applicants > 0 && (
-                            <span className="rounded-full border border-blue-300 bg-blue-50 px-2.5 py-0.5 text-sm font-semibold text-blue-900">
+                            <span className="rounded-full border border-blue-300 bg-blue-50 px-2.5 py-0.5 text-lg font-semibold text-blue-900">
                               {j.new_applicants} {j.new_applicants === 1 ? 'nova' : 'novas'}
                             </span>
                           )}
@@ -201,10 +201,10 @@ export default function EmpresaPainelPage() {
                         <PersonLine p={s} />
                         <p className="shrink-0 rounded-xl border-2 border-emerald-700 bg-emerald-50 px-2.5 py-1 text-center text-emerald-900">
                           <span className="block text-xl font-bold leading-none tabular-nums">{s.percent}%</span>
-                          <span className="text-xs font-semibold">compatível</span>
+                          <span className="text-base font-semibold">compatível</span>
                         </p>
                       </div>
-                      <p className="text-sm text-slate-700">Para a vaga <strong className="font-semibold text-slate-900">{s.job_title}</strong></p>
+                      <p className="text-lg text-slate-700">Para a vaga <strong className="font-semibold text-slate-900">{s.job_title}</strong></p>
                       <a href={profileHref(s)} className={`${primaryLink} w-full`} aria-label={`Ver perfil de ${s.full_name || 'candidato'}`}>Ver perfil</a>
                     </li>
                   ))}

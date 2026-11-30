@@ -31,13 +31,13 @@ function Field({ path, label, hint, errors, children }: FieldProps) {
         {label}
       </label>
       {hint && (
-        <p id={`${id}-dica`} className="text-sm text-slate-600">
+        <p id={`${id}-dica`} className="text-lg text-slate-600">
           {hint}
         </p>
       )}
       {children({ id, className: inputClass(error), ...(error ? { 'aria-invalid': true as const } : {}), 'aria-describedby': describedBy })}
       {error && (
-        <p id={`${id}-erro`} className="text-sm font-semibold text-red-700">
+        <p id={`${id}-erro`} className="text-lg font-semibold text-red-700">
           {error}
         </p>
       )}
@@ -218,10 +218,10 @@ export function QuestionCard({ question: q, path, index, count, open, onToggle, 
           aria-controls={panelId}
           className="flex flex-1 min-w-0 items-start gap-3 rounded-lg p-1 text-left focus:outline-none focus:ring-4 focus:ring-primary/30 cursor-pointer"
         >
-          <span className="mt-0.5 inline-flex h-7 w-7 flex-none items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-700">{index + 1}</span>
+          <span className="mt-0.5 inline-flex h-7 w-7 flex-none items-center justify-center rounded-full bg-slate-100 text-lg font-bold text-slate-700">{index + 1}</span>
           <span className="min-w-0">
             <span className={`block text-base font-semibold ${q.text.trim() ? 'text-slate-900' : 'italic text-slate-500'}`}>{q.text.trim() || 'Pergunta sem texto'}</span>
-            <span className="mt-1 flex flex-wrap gap-1.5 text-xs font-bold">
+            <span className="mt-1 flex flex-wrap gap-1.5 text-base font-bold">
               {!q.enabled && <span className="rounded-full bg-slate-200 px-2 py-0.5 text-slate-700">desativada</span>}
               {q.required && <span className="rounded-full bg-blue-100 px-2 py-0.5 text-blue-900">obrigatória</span>}
               {q.condition.trim() && <span className="rounded-full bg-violet-100 px-2 py-0.5 text-violet-900">com condição</span>}
@@ -251,7 +251,7 @@ export function QuestionCard({ question: q, path, index, count, open, onToggle, 
           <div className="flex flex-wrap items-end gap-x-6">
             <Toggle id={fieldId(`${path}.enabled`)} label="Pergunta ativa" checked={q.enabled} onChange={set('enabled')} />
             <Toggle label="Obrigatória (não pode pular)" checked={q.required} onChange={set('required')} />
-            {errors[`${path}.enabled`] && <p className="w-full text-sm font-semibold text-red-700">{errors[`${path}.enabled`]}</p>}
+            {errors[`${path}.enabled`] && <p className="w-full text-lg font-semibold text-red-700">{errors[`${path}.enabled`]}</p>}
           </div>
         </fieldset>
       )}
@@ -286,7 +286,7 @@ export function BlockCard(props: BlockCardProps) {
       <div className="flex flex-col gap-2 md:flex-row md:items-center">
         <h3 id={titleId} className="flex-1 text-xl font-bold text-slate-900">
           Bloco {index + 1}: {b.title.trim() || 'sem título'}
-          {!b.enabled && <span className="ml-2 align-middle rounded-full bg-slate-200 px-2 py-0.5 text-xs font-bold text-slate-700">desativado</span>}
+          {!b.enabled && <span className="ml-2 align-middle rounded-full bg-slate-200 px-2 py-0.5 text-base font-bold text-slate-700">desativado</span>}
         </h3>
         <MoveRemove what={`bloco ${index + 1}`} index={index} count={count} onMove={props.onMove} onRemove={props.onRemove} readOnly={readOnly} />
       </div>
@@ -311,7 +311,7 @@ export function BlockCard(props: BlockCardProps) {
       </div>
       <Toggle label="Bloco ativo" checked={b.enabled} onChange={set('enabled')} />
       </fieldset>
-      {errors[`${path}.questions`] && <p className="text-sm font-semibold text-red-700">{errors[`${path}.questions`]}</p>}
+      {errors[`${path}.questions`] && <p className="text-lg font-semibold text-red-700">{errors[`${path}.questions`]}</p>}
       <ol className="mt-3 flex flex-col gap-2" aria-label={`Perguntas do bloco ${index + 1}`}>
         {b.questions.map((q, qi) => {
           const key = props.questionKey(q)

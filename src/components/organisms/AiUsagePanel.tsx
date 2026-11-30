@@ -101,7 +101,7 @@ export function AiUsagePanel({ refreshKey = 0 }: { refreshKey?: number }) {
               type="button"
               aria-pressed={days === q.days}
               onClick={() => setDays(q.days)}
-              className={`min-h-[44px] cursor-pointer rounded-lg border px-3 text-base font-semibold focus:outline-none focus:ring-4 focus:ring-primary/30 ${
+              className={`min-h-[48px] cursor-pointer rounded-lg border px-3 text-base font-semibold focus:outline-none focus:ring-4 focus:ring-primary/30 ${
                 days === q.days ? 'border-primary bg-primary text-white' : 'border-slate-300 text-slate-800 hover:bg-slate-50'
               }`}
             >
@@ -116,7 +116,7 @@ export function AiUsagePanel({ refreshKey = 0 }: { refreshKey?: number }) {
               type="button"
               aria-pressed={group === g.value}
               onClick={() => setGroup(g.value)}
-              className={`min-h-[44px] cursor-pointer rounded-lg border px-3 text-base font-semibold focus:outline-none focus:ring-4 focus:ring-primary/30 ${
+              className={`min-h-[48px] cursor-pointer rounded-lg border px-3 text-base font-semibold focus:outline-none focus:ring-4 focus:ring-primary/30 ${
                 group === g.value ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 text-slate-800 hover:bg-slate-50'
               }`}
             >
@@ -179,7 +179,7 @@ export function AiUsagePanel({ refreshKey = 0 }: { refreshKey?: number }) {
               <div className="mt-4">
                 <DataTable caption={`Uso da IA ${GROUPS.find(g => g.value === group)?.label.toLowerCase()}`} columns={columns} rows={data.grupos} rowKey={r => r.chave} />
               </div>
-              {data.observacao && <p className="mt-2 text-sm text-slate-600">{data.observacao}</p>}
+              {data.observacao && <p className="mt-2 text-lg text-slate-600">{data.observacao}</p>}
             </>
           )}
         </div>

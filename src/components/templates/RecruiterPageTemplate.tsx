@@ -65,13 +65,13 @@ export function RecruiterPageTemplate({ children, current, onNavigate, width = '
             className="flex min-h-[48px] items-center gap-2 rounded-lg focus:outline-none focus:ring-4 focus:ring-primary/30"
           >
             <span className="text-lg font-extrabold tracking-tight text-slate-900">Conecta Sênior</span>
-            <span className="rounded-md bg-slate-900 px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide text-white">Empresas</span>
+            <span className="rounded-md bg-slate-900 px-1.5 py-0.5 text-base font-bold uppercase tracking-wide text-white">Empresas</span>
           </a>
           <nav aria-label="Navegação da empresa" className="hidden lg:flex items-center gap-1 ml-4">
             {NAV.map(item => link(item))}
           </nav>
           <div className="ml-auto flex items-center gap-3">
-            {userName && <span className="hidden lg:inline text-sm text-slate-600 truncate max-w-[16rem]">{userName}</span>}
+            {userName && <span className="hidden lg:inline text-lg text-slate-600 truncate max-w-[16rem]">{userName}</span>}
             <button
               type="button"
               onClick={() => setLogoutOpen(true)}

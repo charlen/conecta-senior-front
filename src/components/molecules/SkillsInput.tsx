@@ -92,7 +92,7 @@ export function SkillsInput({ id, value, onChange, error, ...aria }: SkillsInput
           type="button"
           onClick={() => draft.trim() && add(draft)}
           disabled={!draft.trim()}
-          className="min-h-[44px] shrink-0 rounded-xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-primary/30 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+          className="min-h-[48px] shrink-0 rounded-xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-primary/30 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
         >
           Adicionar
         </button>

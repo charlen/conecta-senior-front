@@ -10,7 +10,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   { variant = 'secondary', size = 'lg', className = '', ...props },
   ref
 ) {
-  const sizeClass = size === 'md' ? 'px-5 py-2.5 text-base rounded-xl min-h-[44px]' : 'px-8 py-4 text-xl rounded-2xl min-h-[56px]'
+  const sizeClass = size === 'md' ? 'px-5 py-2.5 text-base rounded-xl min-h-[48px]' : 'px-8 py-4 text-xl rounded-2xl min-h-[56px]'
   const base = `appearance-none ${sizeClass} font-semibold transition-all shadow-sm focus:outline-none focus:ring-4 focus:ring-[#2563eb]/30 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:active:scale-100`
   const variantClass =
     variant === 'primary'

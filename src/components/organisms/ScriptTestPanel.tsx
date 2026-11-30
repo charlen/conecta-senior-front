@@ -187,7 +187,7 @@ export function ScriptTestPanel({ scriptId, persona, blocks, voices }: Props) {
       )}
 
       <div className="rounded-xl border-2 border-primary/30 bg-blue-50 p-4">
-        <p className="text-sm font-semibold text-primary-dark">
+        <p className="text-lg font-semibold text-primary-dark">
           {history.length > 0 ? `${persona.agent_name.trim() || 'A entrevistadora'} pergunta (aprofundamento ${history.length}):` : `${persona.agent_name.trim() || 'A entrevistadora'} pergunta:`}
         </p>
         <p className="mt-1 text-lg font-bold text-slate-900" data-testid="teste-perguntado">
@@ -202,7 +202,7 @@ export function ScriptTestPanel({ scriptId, persona, blocks, voices }: Props) {
         <label htmlFor="teste-resposta" className="text-base font-semibold text-slate-800">
           Resposta do candidato (simulada)
         </label>
-        <p id="teste-resposta-dica" className="text-sm text-slate-600">
+        <p id="teste-resposta-dica" className="text-lg text-slate-600">
           Escreva como uma pessoa responderia, ou grave falando. Nada vai para nenhum perfil.
         </p>
         <textarea
@@ -218,7 +218,7 @@ export function ScriptTestPanel({ scriptId, persona, blocks, voices }: Props) {
           }}
           className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 focus:outline-none focus:ring-4 focus:ring-primary/30 disabled:bg-slate-50"
         />
-        {source === 'voice' && <p className="text-sm text-slate-600">Texto vindo da gravação. Confira e corrija se precisar.</p>}
+        {source === 'voice' && <p className="text-lg text-slate-600">Texto vindo da gravação. Confira e corrija se precisar.</p>}
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -279,7 +279,7 @@ export function ScriptTestPanel({ scriptId, persona, blocks, voices }: Props) {
             {result.next.action === 'followup' && (
               <>
                 <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-lg text-slate-900">“{result.next.followup_text}”</p>
-                <p className="mt-1 text-sm text-slate-600">
+                <p className="mt-1 text-lg text-slate-600">
                   Aprofundamento {result.next.followups_done} de {result.next.max_followups} permitidos nesta pergunta.
                   {result.evaluation?.generated_followup && result.evaluation.generated_followup !== result.next.followup_text && ' A frase da IA foi trocada pela sugestão do roteiro (era longa demais ou tocava em idade).'}
                 </p>
@@ -294,7 +294,7 @@ export function ScriptTestPanel({ scriptId, persona, blocks, voices }: Props) {
             <h3 id="teste-extracao" className="text-lg font-bold text-slate-900">
               O que iria para o perfil
             </h3>
-            <p className="text-sm text-slate-600">Sugestões que o candidato veria no fim (com um perfil vazio). Ele decide o que fica.</p>
+            <p className="text-lg text-slate-600">Sugestões que o candidato veria no fim (com um perfil vazio). Ele decide o que fica.</p>
             {!result.extraction.available ? (
               <p className="mt-2 text-base text-slate-700">A IA não respondeu a esta parte agora.</p>
             ) : result.extraction.items.length === 0 ? (
@@ -303,10 +303,10 @@ export function ScriptTestPanel({ scriptId, persona, blocks, voices }: Props) {
               <ul className="mt-2 flex flex-col gap-2">
                 {result.extraction.items.map(i => (
                   <li key={i.campo} className="rounded-xl border border-slate-200 p-3">
-                    <p className="text-sm font-bold uppercase tracking-wide text-slate-600">{campoLabel(i.campo)}</p>
+                    <p className="text-lg font-bold uppercase tracking-wide text-slate-600">{campoLabel(i.campo)}</p>
                     <p className="mt-1 text-base text-slate-900">{i.sugerido}</p>
-                    {i.explicacao && <p className="mt-1 text-sm text-slate-600">{i.explicacao}</p>}
-                    {i.bloqueada && <p className="mt-1 text-sm font-semibold text-red-800">Bloqueada pela checagem de fatos: {i.motivo_bloqueio || 'cita algo que a pessoa não disse.'}</p>}
+                    {i.explicacao && <p className="mt-1 text-lg text-slate-600">{i.explicacao}</p>}
+                    {i.bloqueada && <p className="mt-1 text-lg font-semibold text-red-800">Bloqueada pela checagem de fatos: {i.motivo_bloqueio || 'cita algo que a pessoa não disse.'}</p>}
                   </li>
                 ))}
               </ul>
@@ -318,17 +318,17 @@ export function ScriptTestPanel({ scriptId, persona, blocks, voices }: Props) {
               Ver o prompt enviado à IA (para quem ajusta o sistema)
             </summary>
             {result.provider && (
-              <p className="mt-2 text-sm text-slate-600">
+              <p className="mt-2 text-lg text-slate-600">
                 Respondido por {result.provider}
                 {result.model && ` (${result.model})`}.
               </p>
             )}
             {result.prompts.map(p => (
               <div key={p.kind} className="mt-3">
-                <p className="text-sm font-bold text-slate-800">
+                <p className="text-lg font-bold text-slate-800">
                   {p.kind === 'evaluation' ? 'Avaliação e aprofundamento' : 'Extração para o perfil'} · {p.version}
                 </p>
-                <pre className="mt-1 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-white p-2 text-xs text-slate-800 border border-slate-200">
+                <pre className="mt-1 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-white p-2 text-base text-slate-800 border border-slate-200">
                   {p.system}
                   {'\n\n---\n\n'}
                   {p.user}

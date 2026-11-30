@@ -265,7 +265,7 @@ function ScriptCard({ script, children }: { script: InterviewScript; children: R
           {blocks} {blocks === 1 ? 'bloco ativo' : 'blocos ativos'} · {active} de {total} {total === 1 ? 'pergunta ativa' : 'perguntas ativas'}
           {script.persona.agent_name && ` · entrevistadora ${script.persona.agent_name}`}
         </p>
-        <p className="text-sm text-slate-500">
+        <p className="text-lg text-slate-500">
           {script.status === 'draft' ? `Alterado em ${formatDateTime(script.updated_at)}` : `Publicado em ${formatDateTime(script.published_at)}`}
         </p>
       </div>

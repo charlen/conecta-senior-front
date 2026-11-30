@@ -342,7 +342,7 @@ export function JobForm({
   const card = 'rounded-2xl border border-slate-200 bg-white p-5 md:p-6 shadow-sm'
 
   const errorBox = formError ? (
-    <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-800">
+    <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-lg font-semibold text-red-800">
       {formError}
     </p>
   ) : null
@@ -351,7 +351,7 @@ export function JobForm({
     <div className="space-y-3">
       {errorBox}
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
-        <p className="hidden sm:block text-sm text-slate-600 mr-auto" aria-live="polite">
+        <p className="hidden sm:block text-lg text-slate-600 mr-auto" aria-live="polite">
           {dirty ? 'Alterações não salvas' : 'Nenhuma alteração pendente'}
         </p>
         {!returnToReview && (
@@ -403,7 +403,7 @@ export function JobForm({
                 placeholder={'Atividades: atender clientes por telefone e e-mail...\nRequisitos: experiência com atendimento...\nBenefícios: vale-refeição, plano de saúde...'}
                 onChange={e => set('description', e.target.value)}
                 className={`${inputClass(errors.description, 'md')} resize-y leading-relaxed`} />
-              <p id={`${jobFieldId('description')}-count`} className={`mt-1 text-sm ${descOk ? 'text-emerald-700' : 'text-slate-600'}`}>
+              <p id={`${jobFieldId('description')}-count`} className={`mt-1 text-lg ${descOk ? 'text-emerald-700' : 'text-slate-600'}`}>
                 {descLength} caracteres{descOk ? ' ✓' : ` · mínimo ${JOB_LIMITS.descriptionMin}`}
               </p>
             </div>
@@ -439,15 +439,15 @@ export function JobForm({
         </ProfileField>
         <fieldset className="space-y-3">
           <legend className="text-base font-bold text-slate-800">
-            Faixa salarial <span className="ml-1 text-sm font-normal text-slate-600">(opcional)</span>
+            Faixa salarial <span className="ml-1 text-lg font-normal text-slate-600">(opcional)</span>
           </legend>
-          <p className="text-sm text-slate-600">Vagas com faixa salarial recebem candidaturas mais alinhadas.</p>
+          <p className="text-lg text-slate-600">Vagas com faixa salarial recebem candidaturas mais alinhadas.</p>
           <label htmlFor={jobFieldId('salary_negotiable')} className="flex min-h-[48px] w-fit items-center gap-3 cursor-pointer">
             <input id={jobFieldId('salary_negotiable')} type="checkbox" checked={values.salaryNegotiable}
               onChange={e => set('salaryNegotiable', e.target.checked)}
               className="h-5 w-5 rounded border-slate-400 accent-primary focus:outline-none focus:ring-4 focus:ring-primary/30" />
             <span className="text-base font-semibold text-slate-800">A combinar</span>
-            <span className="text-sm text-slate-600">(não exibir valores)</span>
+            <span className="text-lg text-slate-600">(não exibir valores)</span>
           </label>
           <div className="grid gap-5 sm:grid-cols-2">
             <ProfileField id={jobFieldId('salary_min')} label="Mínimo" size="md" hideRequirement error={errors.salary_min}>
@@ -484,7 +484,7 @@ export function JobForm({
     <section aria-labelledby="job-preview-title" className="space-y-3">
       <div className="flex items-center justify-between gap-3">
         <h3 id="job-preview-title" className="text-base font-bold text-slate-900">Como o candidato verá</h3>
-        <span className="rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-slate-700">Prévia</span>
+        <span className="rounded-full bg-slate-200 px-2.5 py-0.5 text-base font-semibold uppercase tracking-wide text-slate-700">Prévia</span>
       </div>
       <div data-testid="job-preview">
         <JobCard job={preview} preview />
@@ -501,7 +501,7 @@ export function JobForm({
         )}
       </ProfileField>
       {values.status !== 'open' && (
-        <p className="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+        <p className="text-lg text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
           Com o status “{statusOption?.label}”, a vaga não aparece para os candidatos.
         </p>
       )}
@@ -517,7 +517,7 @@ export function JobForm({
             {summaryRows.map(row => (
               // dt/dd direto no grupo (o leitor de tela anuncia "termo/definição"); o botão fica num dd à direita.
               <div key={row.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 py-3">
-                <dt className="col-start-1 text-sm font-semibold text-slate-600">{row.label}</dt>
+                <dt className="col-start-1 text-lg font-semibold text-slate-600">{row.label}</dt>
                 <dd className="col-start-1 mt-0.5 text-base text-slate-900 break-words">{row.value}</dd>
                 <dd className="col-start-2 row-span-2 row-start-1">
                   <Button type="button" size="md" variant="secondary" onClick={() => change(row.key)}

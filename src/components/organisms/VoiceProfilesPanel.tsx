@@ -154,7 +154,7 @@ export function VoiceProfilesPanel() {
       {data && (
         <>
           <div aria-label="Voz em uso agora" role="group" className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
-            <p className="text-sm font-bold uppercase tracking-wide text-slate-500">Em uso agora</p>
+            <p className="text-lg font-bold uppercase tracking-wide text-slate-500">Em uso agora</p>
             {usingDb && active ? (
               <>
                 <p className="mt-1 text-lg font-bold text-slate-900">{active.name}</p>
@@ -186,9 +186,9 @@ export function VoiceProfilesPanel() {
                     <article aria-label={p.name} className={`rounded-xl border p-4 ${p.active ? 'border-green-400 bg-green-50/40' : 'border-slate-200'}`}>
                       <div className="flex flex-wrap items-center gap-2">
                         <h4 className="text-lg font-bold text-slate-900">{p.name}</h4>
-                        {p.active && <span className="rounded-full border border-green-300 bg-green-100 px-2.5 py-0.5 text-sm font-bold text-green-900">Em uso</span>}
+                        {p.active && <span className="rounded-full border border-green-300 bg-green-100 px-2.5 py-0.5 text-lg font-bold text-green-900">Em uso</span>}
                       </div>
-                      <p className="text-sm text-slate-600">
+                      <p className="text-lg text-slate-600">
                         {[seconds(p.duration_ms), p.created_at && `cadastrada em ${formatDateTime(p.created_at)}`, p.created_by && `por ${p.created_by}`].filter(Boolean).join(' · ')}
                       </p>
                       {isEditing && editing ? (
@@ -203,7 +203,7 @@ export function VoiceProfilesPanel() {
                             <label htmlFor={`voz-${p.id}-texto`} className="text-base font-semibold text-slate-800">
                               Texto falado no áudio
                             </label>
-                            <p id={`voz-${p.id}-texto-dica`} className="text-sm text-slate-600">
+                            <p id={`voz-${p.id}-texto-dica`} className="text-lg text-slate-600">
                               Exatamente o que foi dito no áudio de referência.
                             </p>
                             <textarea id={`voz-${p.id}-texto`} aria-describedby={`voz-${p.id}-texto-dica`} rows={3} className={inputClass} value={editing.ref_text} onChange={e => setEditing({ ...editing, ref_text: e.target.value })} />

@@ -14,7 +14,7 @@ const BADGE: Record<string, string> = {
 }
 
 function Badge({ kind, children }: { kind: keyof typeof BADGE; children: React.ReactNode }) {
-  return <span className={`inline-flex rounded-full px-2.5 py-0.5 text-sm font-bold ${BADGE[kind]}`}>{children}</span>
+  return <span className={`inline-flex rounded-full px-2.5 py-0.5 text-lg font-bold ${BADGE[kind]}`}>{children}</span>
 }
 
 function Changes({ changes }: { changes: FieldChange[] }) {
@@ -26,11 +26,11 @@ function Changes({ changes }: { changes: FieldChange[] }) {
           <dt className="text-base font-semibold text-slate-800">{c.label}</dt>
           <dd className="mt-1 grid gap-2 md:grid-cols-2">
             <p className="whitespace-pre-line rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-base text-slate-900">
-              <span className="block text-xs font-bold uppercase tracking-wide text-red-800">Antes</span>
+              <span className="block text-base font-bold uppercase tracking-wide text-red-800">Antes</span>
               {c.before}
             </p>
             <p className="whitespace-pre-line rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-base text-slate-900">
-              <span className="block text-xs font-bold uppercase tracking-wide text-green-800">Depois</span>
+              <span className="block text-base font-bold uppercase tracking-wide text-green-800">Depois</span>
               {c.after}
             </p>
           </dd>

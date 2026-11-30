@@ -72,7 +72,7 @@ function ContactBlock({ p }: { p: CompanyCandidateProfile }) {
             className={`${linkBase} bg-white border border-slate-300 text-slate-800 hover:bg-slate-50`}>LinkedIn</a>
         )}
       </div>
-      {c.email && <p className="text-sm text-slate-600 break-all">{c.email}</p>}
+      {c.email && <p className="text-lg text-slate-600 break-all">{c.email}</p>}
       {!whats && !tel && !mail && <p className="text-base text-slate-600">Esta pessoa ainda não informou um contato.</p>}
     </div>
   )
@@ -84,7 +84,7 @@ function InterestStatus({ interest }: { interest: Interest }) {
     return (
       <div role="status" className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3">
         <p className="text-base font-bold text-emerald-900">A pessoa aceitou seu interesse{job}</p>
-        <p className="text-sm text-emerald-900">Respondeu em {shortDate(interest.responded_at)}. Os dados de contato estão liberados acima.</p>
+        <p className="text-lg text-emerald-900">Respondeu em {shortDate(interest.responded_at)}. Os dados de contato estão liberados acima.</p>
       </div>
     )
   }
@@ -92,15 +92,15 @@ function InterestStatus({ interest }: { interest: Interest }) {
     return (
       <div role="status" className="rounded-xl border border-slate-300 bg-slate-50 px-4 py-3">
         <p className="text-base font-bold text-slate-900">A pessoa preferiu não seguir agora</p>
-        <p className="text-sm text-slate-700">Respondeu em {shortDate(interest.responded_at)}. Respeitamos a decisão e o contato continua protegido.</p>
+        <p className="text-lg text-slate-700">Respondeu em {shortDate(interest.responded_at)}. Respeitamos a decisão e o contato continua protegido.</p>
       </div>
     )
   }
   return (
     <div role="status" className="rounded-xl border border-blue-300 bg-blue-50 px-4 py-3">
       <p className="text-base font-bold text-blue-900">Interesse enviado{job}</p>
-      <p className="text-sm text-blue-900">Em {shortDate(interest.created_at)}. Avisamos a pessoa; quando ela aceitar, o contato aparece aqui.</p>
-      {interest.message && <p className="mt-2 text-sm text-blue-900">Sua mensagem: “{interest.message}”</p>}
+      <p className="text-lg text-blue-900">Em {shortDate(interest.created_at)}. Avisamos a pessoa; quando ela aceitar, o contato aparece aqui.</p>
+      {interest.message && <p className="mt-2 text-lg text-blue-900">Sua mensagem: “{interest.message}”</p>}
     </div>
   )
 }
@@ -157,9 +157,9 @@ function InterestForm({ profileId, defaultJobId, onSent, onCancel }: {
             className={`${inputClass(message.length > MESSAGE_MAX ? 'x' : undefined, 'md')} min-h-[96px]`} />
         )}
       </ProfileField>
-      <p className="text-sm text-slate-600" aria-live="polite">{message.length} de {MESSAGE_MAX} caracteres</p>
+      <p className="text-lg text-slate-600" aria-live="polite">{message.length} de {MESSAGE_MAX} caracteres</p>
       {error && (
-        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800">
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-lg font-semibold text-red-800">
           {error.message}
           {error.code === 'company_required' && (
             <a href="/minha-empresa" className="ml-1 underline">Cadastrar dados da empresa</a>
@@ -221,7 +221,7 @@ export default function PerfilCandidatoEmpresaPage() {
   return (
     <RecruiterPageTemplate current={jobId ? '/minhas-vagas' : '/empresa/buscar'}>
       <div className="space-y-6">
-        <a href={back.href} className="text-sm font-semibold text-primary hover:underline focus:outline-none focus:ring-4 focus:ring-primary/30 rounded">
+        <a href={back.href} className="text-lg font-semibold text-primary hover:underline focus:outline-none focus:ring-4 focus:ring-primary/30 rounded">
           {back.label}
         </a>
 
@@ -238,7 +238,7 @@ export default function PerfilCandidatoEmpresaPage() {
               <p className="text-base font-bold text-red-900">
                 {error.status === 404 ? 'Perfil não encontrado' : error.status === 403 ? 'Acesso não permitido' : 'Algo deu errado'}
               </p>
-              <p className="mt-0.5 text-sm text-red-800">{error.message}</p>
+              <p className="mt-0.5 text-lg text-red-800">{error.message}</p>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row">
               {error.status === 401 ? (
@@ -258,15 +258,15 @@ export default function PerfilCandidatoEmpresaPage() {
                 <div className="flex items-center gap-4">
                   <Avatar src={p.contact?.photo_url || null} name={name} size="md" />
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-primary">Perfil do candidato</p>
+                    <p className="text-lg font-semibold text-primary">Perfil do candidato</p>
                     <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900 break-words">{name}</h1>
                     {p.headline && <p className="text-base text-slate-700">{p.headline}</p>}
-                    {location && <p className="text-sm text-slate-600">{location}</p>}
+                    {location && <p className="text-lg text-slate-600">{location}</p>}
                   </div>
                 </div>
                 {p.match && <CompatBadge percent={p.match.percent} context={`com a vaga ${p.match.job_title}`} />}
               </div>
-              {p.match && <p className="mt-3 text-sm text-slate-600">Compatibilidade com a vaga “{p.match.job_title}”.</p>}
+              {p.match && <p className="mt-3 text-lg text-slate-600">Compatibilidade com a vaga “{p.match.job_title}”.</p>}
               {p.applied_jobs.length > 0 && (
                 <p className="mt-3 flex items-start gap-2 rounded-xl bg-emerald-100 px-4 py-2.5 text-base font-semibold text-emerald-900">
                   <span aria-hidden="true">✓</span>
@@ -281,7 +281,7 @@ export default function PerfilCandidatoEmpresaPage() {
               ) : (
                 <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3" data-testid="contact-protected">
                   <p className="text-base font-bold text-slate-900">Contato protegido</p>
-                  <p className="text-sm text-slate-700">
+                  <p className="text-lg text-slate-700">
                     E-mail, telefone e foto aparecem aqui quando a pessoa aceitar o seu interesse.
                   </p>
                 </div>
@@ -293,7 +293,7 @@ export default function PerfilCandidatoEmpresaPage() {
               {!p.interest && !p.contact_released && !formOpen && (
                 <div className="space-y-2">
                   <Button size="md" variant="primary" onClick={() => setFormOpen(true)}>Demonstrar interesse</Button>
-                  <p className="text-sm text-slate-600">A pessoa recebe um aviso e decide se quer liberar o contato para sua empresa.</p>
+                  <p className="text-lg text-slate-600">A pessoa recebe um aviso e decide se quer liberar o contato para sua empresa.</p>
                 </div>
               )}
               {!p.interest && p.contact_released && !formOpen && (
@@ -316,7 +316,7 @@ export default function PerfilCandidatoEmpresaPage() {
                   {p.experiences.map((e, i) => (
                     <li key={`${e.role}-${e.company}-${i}`} className="border-l-4 border-primary/30 pl-3 space-y-1">
                       <p className="text-base font-semibold text-slate-900">{[e.role, e.company].filter(Boolean).join(' · ')}</p>
-                      {e.period && <p className="text-sm text-slate-600">{e.period}</p>}
+                      {e.period && <p className="text-lg text-slate-600">{e.period}</p>}
                       {e.description && <p className="text-base text-slate-700 whitespace-pre-line">{e.description}</p>}
                     </li>
                   ))}
@@ -330,7 +330,7 @@ export default function PerfilCandidatoEmpresaPage() {
                   {p.education.map((e, i) => (
                     <li key={`${e.course}-${i}`}>
                       <p className="text-base font-semibold text-slate-900">{e.course}</p>
-                      <p className="text-sm text-slate-600">{[e.institution, e.end_year].filter(Boolean).join(' · ')}</p>
+                      <p className="text-lg text-slate-600">{[e.institution, e.end_year].filter(Boolean).join(' · ')}</p>
                     </li>
                   ))}
                 </ul>
@@ -340,7 +340,7 @@ export default function PerfilCandidatoEmpresaPage() {
             {p.skills.length > 0 && (
               <Section title="Habilidades">
                 <ul className="flex flex-wrap gap-2">
-                  {p.skills.map(s => <li key={s} className="px-3 py-1 rounded-full bg-slate-100 text-sm text-slate-800">{s}</li>)}
+                  {p.skills.map(s => <li key={s} className="px-3 py-1 rounded-full bg-slate-100 text-lg text-slate-800">{s}</li>)}
                 </ul>
               </Section>
             )}

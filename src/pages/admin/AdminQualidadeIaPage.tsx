@@ -107,11 +107,11 @@ function SuiteSection({ suite, reports }: { suite: string; reports: EvalReport[]
       </p>
       <div className="mt-4 flex flex-wrap gap-3">
         <div className={`rounded-2xl border px-5 py-3 ${tone(latest.nota_geral)}`}>
-          <p className="text-sm font-bold uppercase tracking-wide">Nota geral</p>
+          <p className="text-lg font-bold uppercase tracking-wide">Nota geral</p>
           <p className="text-3xl font-extrabold">{formatPct(latest.nota_geral)}</p>
         </div>
         <div className="rounded-2xl border border-slate-300 bg-white px-5 py-3 text-slate-800">
-          <p className="text-sm font-bold uppercase tracking-wide text-slate-600">Tempo de resposta</p>
+          <p className="text-lg font-bold uppercase tracking-wide text-slate-600">Tempo de resposta</p>
           <p className="text-xl font-bold">
             {seconds(latest.latencia.media_ms)} em média · {seconds(latest.latencia.p95_ms)} no pior caso comum
           </p>
@@ -141,8 +141,8 @@ function Item({ r, open, toggle }: { r: EvalReport; open: boolean; toggle: () =>
           <p className="text-base text-slate-600">{formatDateTime(r.gerado_em)}</p>
           <p className="text-lg font-semibold text-slate-900 break-words">
             {who(r)}
-            {r.tipo === 'dual' && <span className="ml-2 rounded-full bg-purple-100 px-2 py-0.5 text-sm font-bold text-purple-900">comparação</span>}
-            {r.seco && <span className="ml-2 rounded-full bg-slate-200 px-2 py-0.5 text-sm font-bold text-slate-700">simulado</span>}
+            {r.tipo === 'dual' && <span className="ml-2 rounded-full bg-purple-100 px-2 py-0.5 text-lg font-bold text-purple-900">comparação</span>}
+            {r.seco && <span className="ml-2 rounded-full bg-slate-200 px-2 py-0.5 text-lg font-bold text-slate-700">simulado</span>}
           </p>
           <p className="text-base text-slate-800">
             Nota geral <strong>{r.tipo === 'dual' ? `${formatPct(r.nota_geral)} × ${formatPct(r.nota_geral_b)}` : formatPct(r.nota_geral)}</strong> · {r.casos} casos
@@ -171,7 +171,7 @@ function Item({ r, open, toggle }: { r: EvalReport; open: boolean; toggle: () =>
               <li key={c.criterio} className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
                 <span>
                   <span className="font-semibold">{CRITERIO_LABEL[c.criterio] ?? c.criterio}</span>
-                  {c.descricao && <span className="block text-sm text-slate-600">{c.descricao}</span>}
+                  {c.descricao && <span className="block text-lg text-slate-600">{c.descricao}</span>}
                 </span>
                 <span className={`shrink-0 rounded-lg border px-2 py-0.5 font-bold ${tone(c.media)}`}>
                   {formatPct(c.media)}

@@ -187,8 +187,8 @@ export default function AdminIaVozPage() {
             </h2>
             <div className="rounded-2xl border border-slate-200 bg-white p-5 md:col-span-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm font-bold uppercase tracking-wide text-slate-500">Situação</p>
-                <p className="text-sm text-slate-600">
+                <p className="text-lg font-bold uppercase tracking-wide text-slate-500">Situação</p>
+                <p className="text-lg text-slate-600">
                   Atualiza sozinha a cada 10 segundos{readAt && <> · lida em {formatDateTime(readAt)}</>}
                 </p>
               </div>
@@ -234,7 +234,7 @@ export default function AdminIaVozPage() {
                     <p className="mt-1 text-lg text-slate-800">
                       Média <strong>{ms(l.media_ms)}</strong> · última <strong>{ms(l.ultima_ms)}</strong>
                     </p>
-                    <p className="text-sm text-slate-600">
+                    <p className="text-lg text-slate-600">
                       {l.amostras} {l.amostras === 1 ? 'resposta' : 'respostas'}
                       {l.ultimo_sucesso_em && <> · última em {formatDateTime(l.ultimo_sucesso_em)}</>}
                     </p>
@@ -291,7 +291,7 @@ export default function AdminIaVozPage() {
                 {[...b.ultimas_falhas].reverse().map((f, i) => (
                   <li key={i} className="py-2 text-base">
                     <span className="font-semibold">{formatDateTime(f.em)}</span> · {PROVIDER[f.provedor] ?? f.provedor}
-                    <span className="block break-words font-mono text-sm text-slate-700">{f.erro}</span>
+                    <span className="block break-words font-mono text-lg text-slate-700">{f.erro}</span>
                   </li>
                 ))}
               </ul>
@@ -306,7 +306,7 @@ export default function AdminIaVozPage() {
 
       <AiConfigPanel historyKey={historyKey} onChanged={it => it.grupo === 'custo_alertas' && setObsKey(k => k + 1)} />
 
-      <p className="mt-4 text-sm text-slate-600" data-testid="ia-instancia">
+      <p className="mt-4 text-lg text-slate-600" data-testid="ia-instancia">
         Situação, falhas, tempos e ações manuais ficam na memória da API. Com mais de uma instância da API, cada uma teria o seu próprio estado e a ação valeria só para a
         que atendeu. As configurações, o uso da IA e a linha do tempo ficam no banco e valem para todas.
       </p>

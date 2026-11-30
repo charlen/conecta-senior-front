@@ -104,7 +104,7 @@ export function CompanyForm({ initial, onSaved, submitLabel = 'Salvar dados da e
       </div>
       <fieldset className="space-y-5">
         <legend className="text-base font-bold text-slate-900">Contato do recrutador</legend>
-        <p className="-mt-3 text-sm text-slate-600">Quem cuida das vagas na empresa. Usamos só para falar com você sobre a conta.</p>
+        <p className="-mt-3 text-lg text-slate-600">Quem cuida das vagas na empresa. Usamos só para falar com você sobre a conta.</p>
         <div className="grid gap-5 sm:grid-cols-2">
           <ProfileField id={fieldId('recruiter_name')} label="Seu nome" size="md" error={errors.recruiter_name}>
             {a => (
@@ -121,7 +121,7 @@ export function CompanyForm({ initial, onSaved, submitLabel = 'Salvar dados da e
         </div>
       </fieldset>
       {formError && (
-        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800">{formError}</p>
+        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-lg font-semibold text-red-800">{formError}</p>
       )}
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         {secondaryAction && (

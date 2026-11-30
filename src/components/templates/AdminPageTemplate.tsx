@@ -44,7 +44,7 @@ export function AdminPageTemplate({ children, current, onNavigate }: AdminPageTe
         } ${active ? 'bg-primary/10 text-primary-dark' : 'text-slate-700 hover:bg-slate-100'}`}
       >
         <span>{compact && item.short ? item.short : item.label}</span>{' '}
-        {item.soon && !compact && <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-bold text-slate-600">em breve</span>}
+        {item.soon && !compact && <span className="rounded-full bg-slate-200 px-2 py-0.5 text-base font-bold text-slate-600">em breve</span>}
       </a>
     )
   }
@@ -65,10 +65,10 @@ export function AdminPageTemplate({ children, current, onNavigate }: AdminPageTe
             className="flex min-h-[48px] items-center gap-2 rounded-lg focus:outline-none focus:ring-4 focus:ring-primary/30"
           >
             <span className="text-lg font-extrabold tracking-tight text-slate-900">Conecta Sênior</span>
-            <span className="rounded-md bg-amber-500 px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide text-slate-950">Admin</span>
+            <span className="rounded-md bg-amber-500 px-1.5 py-0.5 text-base font-bold uppercase tracking-wide text-slate-950">Admin</span>
           </a>
           <div className="ml-auto flex items-center gap-3">
-            {(userName || userEmail) && <span className="hidden lg:inline text-sm text-slate-600 truncate max-w-[16rem]">{userName || userEmail}</span>}
+            {(userName || userEmail) && <span className="hidden lg:inline text-lg text-slate-600 truncate max-w-[16rem]">{userName || userEmail}</span>}
             <button
               type="button"
               onClick={() => setLogoutOpen(true)}
@@ -85,7 +85,7 @@ export function AdminPageTemplate({ children, current, onNavigate }: AdminPageTe
       <div className="max-w-7xl mx-auto px-4 md:px-6 py-6 md:py-8 md:grid md:grid-cols-[13rem_1fr] md:gap-8">
         <aside className="hidden md:block">
           <nav aria-label="Menu do painel" className="sticky top-24 flex flex-col gap-1">
-            <p className="px-3 pb-2 text-xs font-bold uppercase tracking-wide text-slate-500">Painel</p>
+            <p className="px-3 pb-2 text-base font-bold uppercase tracking-wide text-slate-500">Painel</p>
             {ADMIN_NAV.map(item => link(item, false))}
           </nav>
         </aside>

@@ -90,7 +90,7 @@ export function AiBreakerTimeline({ refreshKey = 0 }: { refreshKey?: number | st
                   <span className="text-base font-semibold text-slate-800">{formatDateTime(ev.em)}</span>
                 </p>
                 <p className="mt-1 text-lg text-slate-800">{ev.motivo || 'Sem motivo registrado.'}</p>
-                <p className="text-sm text-slate-600">
+                <p className="text-lg text-slate-600">
                   {ev.manual && ev.por && <>Feito por {ev.por}. </>}
                   {notice && <>{notice} </>}
                   {ev.instancia && <>Instância: {ev.instancia}.</>}

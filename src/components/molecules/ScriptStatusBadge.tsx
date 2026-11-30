@@ -10,7 +10,7 @@ const STYLE: Record<ScriptStatus, { label: string; className: string }> = {
 export function ScriptStatusBadge({ status, version }: { status: ScriptStatus; version?: number }) {
   const s = STYLE[status]
   return (
-    <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-sm font-bold ${s.className}`}>
+    <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-lg font-bold ${s.className}`}>
       {s.label}
       {version ? ` · v${version}` : ''}
     </span>

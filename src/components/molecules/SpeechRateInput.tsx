@@ -39,7 +39,7 @@ export function SpeechRateInput({ id, value, onChange, disabled, ...aria }: Prop
         disabled={disabled}
         aria-valuetext={text}
         onChange={e => onChange(Math.round(Number(e.target.value) * 100) / 100)}
-        className="h-11 min-w-[10rem] flex-1 cursor-pointer accent-primary disabled:cursor-not-allowed"
+        className="h-12 min-w-[10rem] flex-1 cursor-pointer accent-primary disabled:cursor-not-allowed"
       />
       <span aria-hidden="true" className="text-sm text-slate-600">rápido</span>
       <span className="flex basis-full flex-wrap items-center gap-3">

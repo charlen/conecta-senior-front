@@ -24,7 +24,7 @@ const expect = baseExpect.configure({ timeout: 15_000 })
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 /**
- * Targets smaller than 44px (WCAG 2.5.5; the plan asks 48px). Links inside a sentence, checkboxes
+ * Targets smaller than 48px (WCAG 2.5.5 asks 44px; the plan asks 48px). Links inside a sentence, checkboxes
  * and radios (their <label> is the target) are left out.
  * Known exception: "Não lembro minha senha atual" (PasswordChangeForm, shared with the candidate
  * screens and outside this task; reported in CS-1079).
@@ -39,13 +39,13 @@ async function smallTargets(page: Page) {
         if (!b.width || !b.height || getComputedStyle(el).visibility === 'hidden' || el.closest('.sr-only')) return false
         if (el.tagName === 'A' && getComputedStyle(el).display === 'inline') return false
         const text = (el as HTMLElement).innerText?.trim() ?? ''
-        return b.height < 44 && !exceptions.includes(text)
+        return b.height < 48 && !exceptions.includes(text)
       })
       .map(el => `${el.tagName.toLowerCase()} "${(el.getAttribute('aria-label') || (el as HTMLElement).innerText || '').trim().replace(/\s+/g, ' ').slice(0, 50)}" ${Math.round(el.getBoundingClientRect().height)}px`)
   }, SMALL_TARGET_EXCEPTIONS)
 }
 
-/** Runs axe (WCAG 2.x A/AA) and the 44px target check; fails listing each violation with its nodes. */
+/** Runs axe (WCAG 2.x A/AA) and the 48px target check; fails listing each violation with its nodes. */
 async function audit(page: Page, info: TestInfo, label: string) {
   // Transitions (focus ring, hover) half-way changed the measured colors between runs.
   await page.mouse.move(0, 0)
@@ -61,7 +61,7 @@ async function audit(page: Page, info: TestInfo, label: string) {
   const report = violations.map(v => `[${v.id}] ${v.help}\n${v.nodes.map(n => `   - ${n.target.join(' ')}: ${n.failureSummary?.replace(/\n/g, ' ')}`).join('\n')}`)
   await info.attach(`axe-${label}`, { body: JSON.stringify(violations, null, 2), contentType: 'application/json' })
   expect.soft(report, `axe: ${label} (${info.project.name})`).toEqual([])
-  expect.soft(await smallTargets(page), `alvos menores que 44px: ${label} (${info.project.name})`).toEqual([])
+  expect.soft(await smallTargets(page), `alvos menores que 48px: ${label} (${info.project.name})`).toEqual([])
 }
 
 const h1 = (page: Page, name: string | RegExp) => page.getByRole('heading', { level: 1, name })
