@@ -146,8 +146,10 @@ export const profiles: Record<string, CandidateProfile> = {
 export const company: Company = {
   id: 'c0ffee00-0000-4000-8000-000000000001',
   company_name: 'Padaria Bom Dia',
-  cnpj: '12.345.678/0001-90',
-  website: 'https://padariabomdia.example.com'
+  cnpj: '12.345.678/0001-95',
+  website: 'https://padariabomdia.example.com',
+  recruiter_name: 'Carla Mendes',
+  recruiter_phone: '11987650000'
 }
 
 export const companies: Record<string, Company> = { [COMPANY_USER_ID]: company }

@@ -15,9 +15,10 @@ const FILTERS = [
   { value: 80, label: '80% ou mais' }
 ]
 
-/** Reads the job id from /vagas/:id/candidatos. */
+/** Reads the job id from /vagas/:id/candidatos (or the alias /empresa/vagas/:id/candidatos). */
 function jobIdFromPath(path: string): string {
-  return decodeURIComponent(path.split('/')[2] ?? '')
+  const m = /^\/(?:empresa\/)?vagas\/([^/]+)\/candidatos\/?$/.exec(path)
+  return m ? decodeURIComponent(m[1]) : ''
 }
 
 function countLabel(n: number): string {
@@ -55,6 +56,10 @@ export default function CandidatosVagaPage() {
     () => (data?.candidates ?? []).filter(c => c.percent >= minPercent && (!onlyApplied || c.applied)),
     [data, minPercent, onlyApplied]
   )
+  // Overall rank (the API returns the list from the most compatible to the least)
+  const rank = useMemo(() => new Map((data?.candidates ?? []).map((c, i) => [c.profile_id, i + 1])), [data])
+  const applied = visible.filter(c => c.applied)
+  const suggested = visible.filter(c => !c.applied)
   const jobTitle = data?.job.title || 'Vaga'
   const jobMeta = [data?.job.location, modalityLabel(data?.job.modality)].filter(Boolean).join(' · ')
 
@@ -152,9 +157,28 @@ export default function CandidatosVagaPage() {
                 Só quem se candidatou
               </Button>
             </div>
-            {visible.map((c, i) => (
-              <CandidateMatchCard key={c.profile_id} candidate={c} jobTitle={jobTitle} position={i + 1} jobId={jobId} />
-            ))}
+            {/* CS-1081: two groups, each from the most compatible to the least */}
+            {applied.length > 0 && (
+              <section aria-labelledby="grupo-candidataram" className="space-y-4" data-testid="group-applied">
+                <h2 id="grupo-candidataram" className="pt-2 text-xl font-bold text-slate-900">
+                  Quem se candidatou ({applied.length})
+                </h2>
+                {applied.map(c => (
+                  <CandidateMatchCard key={c.profile_id} candidate={c} jobTitle={jobTitle} position={rank.get(c.profile_id) ?? 0} jobId={jobId} />
+                ))}
+              </section>
+            )}
+            {suggested.length > 0 && (
+              <section aria-labelledby="grupo-sugeridos" className="space-y-4" data-testid="group-suggested">
+                <h2 id="grupo-sugeridos" className="pt-2 text-xl font-bold text-slate-900">
+                  Sugeridos pelo sistema ({suggested.length})
+                </h2>
+                <p className="-mt-2 text-base text-slate-600">Pessoas com perfil parecido com a vaga que ainda não se candidataram.</p>
+                {suggested.map(c => (
+                  <CandidateMatchCard key={c.profile_id} candidate={c} jobTitle={jobTitle} position={rank.get(c.profile_id) ?? 0} jobId={jobId} />
+                ))}
+              </section>
+            )}
             {visible.length === 0 && (
               <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center space-y-3">
                 <p className="text-lg font-bold text-slate-900">

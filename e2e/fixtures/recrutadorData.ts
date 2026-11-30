@@ -84,7 +84,7 @@ export function backendCompanyErrors(body: { company_name?: string; cnpj?: strin
   if (n === 0) out.push({ field: 'company_name', message: 'Informe o nome da empresa.' })
   else if (n < 2) out.push({ field: 'company_name', message: 'O nome da empresa precisa ter pelo menos 2 letras.' })
   else if (n > 120) out.push({ field: 'company_name', message: 'O nome da empresa pode ter no máximo 120 caracteres.' })
-  if (cnpj && cnpj.length !== 14) out.push({ field: 'cnpj', message: 'O CNPJ precisa ter 14 números, por exemplo 12.345.678/0001-90.' })
+  if (cnpj && cnpj.length !== 14) out.push({ field: 'cnpj', message: 'O CNPJ precisa ter 14 números, por exemplo 12.345.678/0001-95.' })
   if (website) {
     const ok = (() => {
       try {
