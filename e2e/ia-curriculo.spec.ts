@@ -38,7 +38,7 @@ test.describe('Melhorar meu currículo com IA', () => {
     const cta = page.getByRole('region', { name: 'Melhore seu currículo com ajuda da IA' })
     await expect(cta).toBeVisible()
     await expect(page.getByText('Vagas ordenadas da mais compatível')).toBeVisible()
-    await shot(page, info, '90-ia-entrada-vagas', 'IA no currículo: cartão "Melhore seu currículo com ajuda da IA" no painel de vagas')
+    await shot(page, info, '90-ia-entrada-vagas', 'IA no currículo: cartão "Melhore seu currículo com ajuda da IA" no painel de vagas', { change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda). Os cartões de vaga ganharam o link “Destacar minha experiência para esta vaga” (ajuda da IA focada na vaga, CS-0968). Cada vaga ganhou o link “Adaptar currículo e carta para esta vaga”, que leva para a preparação da candidatura.' })
 
     await page.goto('/meu-perfil')
     await expect(cta).toBeVisible()
@@ -72,7 +72,7 @@ test.describe('Melhorar meu currículo com IA', () => {
     await expect(page.getByText('“treinamento de analistas”')).toBeVisible()
     await expect(page.getByText('Da sua experiência como Contadora sênior em Indústria Metalúrgica Paulista')).toBeVisible()
     await expect(page.getByText('Carregando versões…')).toHaveCount(0)
-    await shot(page, info, '92-ia-seu-perfil-hoje', 'IA no currículo: seu perfil hoje (nota, o que falta, o que as vagas pedem, habilidades que você já tem)')
+    await shot(page, info, '92-ia-seu-perfil-hoje', 'IA no currículo: seu perfil hoje (nota, o que falta, o que as vagas pedem, habilidades que você já tem)', { change: 'Abaixo do que as vagas pedem, um link para ver cursos gratuitos dessas habilidades em /aprender.' })
 
     // The job link lands on the job card in /vagas
     await page.getByRole('link', { name: 'Ver vaga: Auxiliar administrativo' }).first().click()
@@ -380,7 +380,7 @@ test.describe('Melhorar meu currículo com IA', () => {
     await loginAs(page, 'company')
     useAiResume(api)
     await page.goto('/melhorar-curriculo')
-    await expect(page).toHaveURL(/\/minhas-vagas$/)
+    await expect(page).toHaveURL(/\/empresa\/painel$/)
     expect(api.calls.filter(c => c.includes('/ai/') || c.includes('/versoes'))).toEqual([])
   })
 })

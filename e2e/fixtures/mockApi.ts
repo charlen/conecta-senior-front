@@ -31,12 +31,15 @@
 import type { Page, Request } from '@playwright/test'
 import type { CandidateProfile } from '../../src/types/candidate'
 import type { CompanyJob } from '../../src/types/companyJob'
+import type { JobCandidate } from '../../src/types/jobCandidates'
 import { claimsOf, tokenFor } from './auth'
+import { LANGUAGE_GUIDE } from './etarismoData'
 import { FIXED_NOW, VALID_CODE, emptyProfile, missingFields, profileResponse, seed, type MockUser, type Seed } from './data'
 
 export const API = 'http://api.test'
 
-export type MockReply = { status?: number; body?: unknown; headers?: Record<string, string> }
+/** `raw`: body sent as is (e.g. a PDF), instead of JSON */
+export type MockReply = { status?: number; body?: unknown; headers?: Record<string, string>; raw?: string | Buffer }
 export type MockRequest = {
   method: string
   path: string
@@ -148,7 +151,8 @@ const routes: Default[] = [
     if (denied) return denied
     const profile = req.body as CandidateProfile
     state.profiles[req.user!.id] = profile
-    return { body: profileResponse(req.user!, profile, profileIdOf(req.user!.id)) }
+    // CS-1076: the backend recalculates the matching vector during the save (false = pending, retried later)
+    return { body: { ...profileResponse(req.user!, profile, profileIdOf(req.user!.id)), matching_updated: true } }
   }],
   ['POST /profiles/me/photo/upload-url', req => needRole(req, 'candidate') ?? { body: { upload_url: `${API}/upload/photo`, key: 'photos/e2e.jpg' } }],
   ['PUT /profiles/me/photo', req => needRole(req, 'candidate') ?? { body: { photo_version: 1, photo_url: '' } }],
@@ -160,6 +164,8 @@ const routes: Default[] = [
   ['POST /voice/talk', req => needAuth(req) ?? { body: { response: 'Obrigado! Anotamos sua experiência.' } }],
 
   // ---- candidate jobs (match_me.go, application_handler.go) ----
+  // ---- interesses recebidos (candidate_search_handler.go, CS-1073); empresa-candidatos.spec.ts sobrescreve com dados ----
+  ['GET /profiles/me/interests', req => needRole(req, 'candidate') ?? { body: { pending_count: 0, total: 0, interests: [] } }],
   ['GET /match/me', (req, { state }) => {
     const denied = needRole(req, 'candidate')
     if (denied) return denied
@@ -173,20 +179,36 @@ const routes: Default[] = [
     if (denied) return denied
     const job = state.matchedJobs.find(j => j.id === req.params.id)
     if (!job) return err(404, 'Vaga não encontrada.')
-    if (job.status !== 'open') return err(409, 'Esta vaga não está mais recebendo candidaturas.')
+    if (job.status === 'paused') return err(409, 'Esta vaga está pausada pela empresa e não recebe candidaturas no momento.', { status: 'paused' })
+    if (job.status !== 'open') return err(409, 'Esta vaga foi encerrada e não recebe mais candidaturas.', { status: 'closed' })
     const missing = missingFields(state.profiles[req.user!.id] ?? emptyProfile)
     if (missing.length) {
       return err(422, 'Complete seu perfil antes de se candidatar. As empresas precisam dessas informações para entrar em contato.', { missing })
     }
     job.applied = true
-    return { body: { applied: true, applied_at: FIXED_NOW.toISOString() } }
+    job.applied_at ??= FIXED_NOW.toISOString()
+    return { body: { applied: true, applied_at: job.applied_at } }
   }],
   ['DELETE /jobs/:id/apply', (req, { state }) => {
     const denied = needRole(req, 'candidate')
     if (denied) return denied
     const job = state.matchedJobs.find(j => j.id === req.params.id)
-    if (job) job.applied = false
+    if (job) {
+      job.applied = false
+      delete job.applied_at
+    }
     return { body: { applied: false } }
+  }],
+  // CS-1070: GET /applications/me = the applied jobs of state.matchedJobs (any status), newest first
+  ['GET /applications/me', (req, { state }) => {
+    const denied = needRole(req, 'candidate')
+    if (denied) return denied
+    const applications = state.matchedJobs
+      .filter(j => j.applied)
+      .map(j => ({ job_id: j.id, title: j.title, company: j.company, location: j.location, modality: j.modality,
+        job_type: j.job_type ?? '', job_status: j.status || 'open', applied_at: j.applied_at ?? FIXED_NOW.toISOString() }))
+      .sort((a, b) => b.applied_at.localeCompare(a.applied_at))
+    return { body: { applications } }
   }],
 
   // ---- company (company_handler.go, job_handler.go, job_candidates_handler.go) ----
@@ -207,6 +229,58 @@ const routes: Default[] = [
     return { body: company }
   }],
   ['GET /companies/me/jobs', (req, { state }) => needRole(req, 'company') ?? { body: { jobs: state.companyJobs } }],
+  // company_dashboard.go: derived from companyJobs + jobCandidates, like the backend
+  ['GET /companies/me/dashboard', (req, { state }) => {
+    const denied = needRole(req, 'company')
+    if (denied) return denied
+    const company = state.companies[req.user!.id]
+    const since = new Date(FIXED_NOW.getTime() - 7 * 86400000)
+    const jobs = state.companyJobs
+    const count = (st: string) => jobs.filter(j => j.status === st).length
+    const open = jobs.filter(j => j.status === 'open')
+    const person = (c: JobCandidate, j: CompanyJob) => ({
+      profile_id: c.profile_id, full_name: c.full_name, headline: c.headline, city: c.city, state: c.state, photo_url: c.photo_url, job_id: j.id, job_title: j.title
+    })
+    const applied = jobs.flatMap(j => (state.jobCandidates[j.id] ?? []).filter(c => c.applied && c.applied_at).map(c => ({ ...person(c, j), applied_at: c.applied_at! })))
+      .sort((a, b) => b.applied_at.localeCompare(a.applied_at))
+    const isNew = (iso: string) => new Date(iso) > since
+    const best = new Map<string, ReturnType<typeof person> & { percent: number }>()
+    for (const j of open) {
+      for (const c of state.jobCandidates[j.id] ?? []) {
+        if (c.applied || c.percent < 50) continue
+        const cur = best.get(c.profile_id)
+        if (!cur || cur.percent < c.percent) best.set(c.profile_id, { ...person(c, j), percent: c.percent })
+      }
+    }
+    const totalApps = jobs.reduce((n, j) => n + (j.applicants_count || 0), 0)
+    return {
+      body: {
+        company: company ? { id: company.id, company_name: company.company_name } : null,
+        jobs: { total: jobs.length, open: open.length, paused: count('paused'), closed: count('closed') },
+        applications: { total: Math.max(totalApps, applied.length), new: applied.filter(a => isNew(a.applied_at)).length, new_since: since.toISOString() },
+        open_jobs: open.slice(0, 5).map(j => ({
+          id: j.id, title: j.title, location: j.location, modality: j.modality, applicants_count: j.applicants_count,
+          new_applicants: applied.filter(a => a.job_id === j.id && isNew(a.applied_at)).length, vector_ready: j.vector_ready, created_at: j.created_at
+        })),
+        recent_applications: applied.slice(0, 5),
+        suggested_candidates: [...best.values()].sort((a, b) => b.percent - a.percent).slice(0, 5)
+      }
+    }
+  }],
+  ['PATCH /jobs/:id/status', (req, { state }) => {
+    const denied = needRole(req, 'company')
+    if (denied) return denied
+    const job = state.companyJobs.find(j => j.id === req.params.id)
+    if (!job) return err(404, 'job not found')
+    const to = (req.body as { status?: string })?.status ?? ''
+    const fail = (message: string) => err(422, 'validation failed', { fields: [{ field: 'status', message }] })
+    if (!['open', 'paused', 'closed'].includes(to)) return fail('Situação inválida. Use aberta, pausada ou encerrada.')
+    if (job.status === 'closed' && to === 'paused') return fail('Uma vaga encerrada não pode ser pausada. Para voltar a receber candidaturas, reabra a vaga.')
+    const previous = job.status
+    job.status = to as CompanyJob['status']
+    job.updated_at = FIXED_NOW.toISOString()
+    return { body: { id: job.id, status: to, previous_status: previous } }
+  }],
   ['GET /jobs/:id/candidates', (req, { state }) => {
     const denied = needAuth(req)
     if (denied) return denied
@@ -226,6 +300,9 @@ const routes: Default[] = [
       }
     }
   }],
+  // ---- guia de linguagem (linguagem_handler.go, CS-0969); smarter lint: etarismoData.useLanguageLint ----
+  ['GET /guia-linguagem', () => ({ body: LANGUAGE_GUIDE })],
+  ['POST /jobs/lint-linguagem', req => needAuth(req) ?? { body: { versao: LANGUAGE_GUIDE.versao, achados: [] } }],
   ['GET /jobs/:id', (req, { state }) => {
     const denied = needAuth(req)
     if (denied) return denied
@@ -253,8 +330,22 @@ const routes: Default[] = [
     Object.assign(job, req.body, { updated_at: FIXED_NOW.toISOString() })
     return { body: { id: job.id } }
   }],
-  ['GET /jobs', req => needAuth(req) ?? { body: { jobs: [] } }]
+  ['GET /jobs', req => needAuth(req) ?? { body: { jobs: [] } }],
+  // Public limits and retention of the voice interview (CS-1044/1063): /privacidade and /comecar/entrevista read it.
+  ['GET /interview/limits', () => ({ body: INTERVIEW_LIMITS })]
 ]
+
+/** Backend defaults of GET /interview/limits (internal/service/interview_limits.go). */
+export const INTERVIEW_LIMITS = {
+  max_answer_seconds: 180,
+  max_upload_mb: 15,
+  max_sessions_per_day: 3,
+  max_total_minutes: 45,
+  max_turns: 60,
+  max_followups_total: 15,
+  audio_retention_hours: 0,
+  transcript_retention_days: 365
+}
 
 /** Minimal version of the backend job validation (title/description/modality). */
 function jobErrors(j: Partial<CompanyJob>) {
@@ -341,7 +432,7 @@ export async function mockApi(page: Page): Promise<MockApi> {
     return route.fulfill({
       status: reply.status ?? 200,
       headers: { ...CORS, 'content-type': 'application/json', ...reply.headers },
-      body: reply.status === 204 ? '' : JSON.stringify(reply.body ?? {})
+      body: reply.raw ?? (reply.status === 204 ? '' : JSON.stringify(reply.body ?? {}))
     })
   })
   return api

@@ -1,19 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Button } from '../components/atoms/Button'
 import { Spinner } from '../components/atoms/Spinner'
+import { JobStatusActions } from '../components/molecules/JobStatusActions'
 import { JobStatusBadge } from '../components/molecules/JobStatusBadge'
 import { RecruiterPageTemplate } from '../components/templates/RecruiterPageTemplate'
-import { companyJobsApi } from '../services/companyJobsApi'
+import { companyJobsApi, CompanyApiError } from '../services/companyJobsApi'
 import type { Company, CompanyJob, JobStatus } from '../types/companyJob'
 import { formatJobDate, jobTypeLabel, modalityLabel } from '../utils/jobLabels'
+import type { JobStatusAction } from '../utils/jobStatus'
 
 type Filter = 'all' | JobStatus
 
 const FILTERS: { value: Filter; label: string }[] = [
   { value: 'all', label: 'Todas' },
   { value: 'open', label: 'Abertas' },
-  { value: 'freeze', label: 'Congeladas' },
-  { value: 'close', label: 'Fechadas' }
+  { value: 'paused', label: 'Pausadas' },
+  { value: 'closed', label: 'Encerradas' }
 ]
 
 const go = (href: string) => (window.location.href = href)
@@ -54,6 +56,20 @@ export default function MinhasVagasPage() {
   const [error, setError] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [flash, setFlash] = useState(flashFromQuery)
+  const [statusError, setStatusError] = useState('')
+
+  const changeStatus = async (job: CompanyJob, to: JobStatus, action: JobStatusAction) => {
+    setStatusError('')
+    setFlash('')
+    try {
+      const res = await companyJobsApi.setJobStatus(job.id, to)
+      setJobs(prev => prev.map(j => (j.id === job.id ? { ...j, status: res.status } : j)))
+      setFlash(`${action.done} (“${job.title}”)`)
+    } catch (err) {
+      const fieldMsg = err instanceof CompanyApiError ? err.fields.find(f => f.field === 'status')?.message : ''
+      setStatusError(fieldMsg || (err instanceof Error ? err.message : 'Não conseguimos mudar a situação da vaga.'))
+    }
+  }
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -76,7 +92,7 @@ export default function MinhasVagasPage() {
   }, [load])
 
   const counts = useMemo(() => {
-    const c: Record<Filter, number> = { all: jobs.length, open: 0, freeze: 0, close: 0 }
+    const c: Record<Filter, number> = { all: jobs.length, open: 0, paused: 0, closed: 0 }
     for (const j of jobs) if (j.status in c) c[j.status as JobStatus]++
     return c
   }, [jobs])
@@ -87,7 +103,7 @@ export default function MinhasVagasPage() {
     <RecruiterPageTemplate current="/minhas-vagas">
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-slate-600">Painel da empresa</p>
+          <a href="/empresa/painel" className="text-sm font-semibold text-primary hover:underline focus:outline-none focus:ring-4 focus:ring-primary/30 rounded">← Painel da empresa</a>
           <h1 className="mt-1 text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900 break-words" data-testid="company-title">
             {loading ? 'Minhas vagas' : company?.company_name || 'Minhas vagas'}
           </h1>
@@ -107,6 +123,14 @@ export default function MinhasVagasPage() {
           <span>{flash}</span>
           <button type="button" onClick={() => setFlash('')} aria-label="Fechar aviso"
             className="-my-1 h-8 w-8 shrink-0 rounded-lg text-lg leading-none hover:bg-emerald-100 focus:outline-none focus:ring-2 focus:ring-emerald-700 cursor-pointer">×</button>
+        </div>
+      )}
+
+      {statusError && (
+        <div role="alert" className="mt-6 flex items-start justify-between gap-3 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-base font-semibold text-red-800">
+          <span>{statusError}</span>
+          <button type="button" onClick={() => setStatusError('')} aria-label="Fechar aviso"
+            className="-my-1 h-8 w-8 shrink-0 rounded-lg text-lg leading-none hover:bg-red-100 focus:outline-none focus:ring-2 focus:ring-red-700 cursor-pointer">×</button>
         </div>
       )}
 
@@ -198,7 +222,12 @@ export default function MinhasVagasPage() {
                         {!j.vector_ready && <Analyzing />}
                       </div>
                     </td>
-                    <td className="px-3 py-3 align-top"><JobStatusBadge status={j.status} /></td>
+                    <td className="px-3 py-3 align-top">
+                      <JobStatusBadge status={j.status} />
+                      <div className="mt-2">
+                        <JobStatusActions status={j.status} jobTitle={j.title} onChange={(to, a) => changeStatus(j, to, a)} />
+                      </div>
+                    </td>
                     <td className="px-3 py-3 align-top text-slate-700">{modalityLabel(j.modality) || '—'}</td>
                     <td className="px-3 py-3 align-top whitespace-nowrap text-slate-700">{formatJobDate(j.created_at) || '—'}</td>
                     <td className="px-3 py-3 align-top text-right text-base"><ApplicantsCount n={j.applicants_count} /></td>
@@ -243,6 +272,9 @@ export default function MinhasVagasPage() {
                       className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 focus:outline-none focus:ring-4 focus:ring-primary/30">
                       Editar
                     </a>
+                  </div>
+                  <div className="mt-2">
+                    <JobStatusActions status={j.status} jobTitle={j.title} layout="grid" onChange={(to, a) => changeStatus(j, to, a)} />
                   </div>
                 </li>
               ))}

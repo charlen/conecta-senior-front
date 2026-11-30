@@ -115,7 +115,7 @@ export function backendJobErrors(j: Partial<CompanyJob>): FieldError[] {
   if (!j.modality) add('modality', 'Escolha a modalidade: presencial, remoto ou híbrido.')
   else if (!['presencial', 'remoto', 'hibrido'].includes(j.modality)) add('modality', 'Modalidade inválida. Escolha presencial, remoto ou híbrido.')
   if (!['', 'clt', 'pj', 'temporario', 'voluntario'].includes(j.job_type ?? '')) add('job_type', 'Tipo de contratação inválido. Escolha CLT, PJ, temporário ou voluntário.')
-  if (!['open', 'freeze', 'close'].includes(j.status ?? '')) add('status', 'Situação inválida. Use aberta, pausada ou encerrada.')
+  if (!['open', 'paused', 'closed'].includes(j.status ?? '')) add('status', 'Situação inválida. Use aberta, pausada ou encerrada.')
   if (j.salary_min != null && j.salary_min < 0) add('salary_min', 'O salário mínimo não pode ser negativo.')
   if (j.salary_max != null && j.salary_max < 0) add('salary_max', 'O salário máximo não pode ser negativo.')
   else if (j.salary_min != null && j.salary_max != null && j.salary_min > j.salary_max) add('salary_max', 'O salário máximo precisa ser maior ou igual ao mínimo.')

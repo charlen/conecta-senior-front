@@ -2,12 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Button } from '../components/atoms/Button'
 import { Spinner } from '../components/atoms/Spinner'
 import { ConfirmModal } from '../components/molecules/ConfirmModal'
+import { JobStatusActions } from '../components/molecules/JobStatusActions'
 import { JobStatusBadge } from '../components/molecules/JobStatusBadge'
 import { JobForm } from '../components/organisms/JobForm'
 import { RecruiterPageTemplate } from '../components/templates/RecruiterPageTemplate'
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard'
 import { companyJobsApi, CompanyApiError } from '../services/companyJobsApi'
-import type { CompanyJob, JobInput } from '../types/companyJob'
+import type { CompanyJob, JobInput, JobStatus } from '../types/companyJob'
+import type { JobStatusAction } from '../utils/jobStatus'
 import { applicantsLabel, formatJobDate } from '../utils/jobLabels'
 import { clearJobDraft } from '../utils/jobSteps'
 import { jobToForm } from '../utils/jobValidation'
@@ -24,6 +26,9 @@ export default function EditarVagaPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<{ message: string; status: number } | null>(null)
   const [dirty, setDirty] = useState(false)
+  // Status changes apply at once (PATCH) and are kept apart from the form values
+  const [status, setStatus] = useState<JobStatus>('open')
+  const [statusMsg, setStatusMsg] = useState<{ tone: 'ok' | 'erro'; text: string } | null>(null)
   const draftKey = `conecta.vaga.rascunho.${jobId}`
   const guard = useUnsavedChangesGuard(dirty, () => clearJobDraft(draftKey))
 
@@ -40,6 +45,7 @@ export default function EditarVagaPage() {
         return
       }
       setJob(job)
+      setStatus(job.status)
       setCompanyName(company?.company_name ?? '')
     } catch (err) {
       const status = err instanceof CompanyApiError ? err.status : 0
@@ -55,8 +61,20 @@ export default function EditarVagaPage() {
 
   const initial = useMemo(() => (job ? jobToForm(job) : null), [job])
 
+  const changeStatus = async (to: JobStatus, action: JobStatusAction) => {
+    setStatusMsg(null)
+    try {
+      const res = await companyJobsApi.setJobStatus(jobId, to)
+      setStatus(res.status)
+      setStatusMsg({ tone: 'ok', text: action.done })
+    } catch (err) {
+      const fieldMsg = err instanceof CompanyApiError ? err.fields.find(f => f.field === 'status')?.message : ''
+      setStatusMsg({ tone: 'erro', text: fieldMsg || (err instanceof Error ? err.message : 'Não conseguimos mudar a situação da vaga.') })
+    }
+  }
+
   const submit = async (input: JobInput) => {
-    await companyJobsApi.updateJob(jobId, input)
+    await companyJobsApi.updateJob(jobId, { ...input, status })
     guard.leave(`/minhas-vagas?salva=${encodeURIComponent(jobId)}`)
   }
 
@@ -75,7 +93,7 @@ export default function EditarVagaPage() {
           </h1>
           {job && (
             <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
-              <JobStatusBadge status={job.status} />
+              <JobStatusBadge status={status} />
               {job.created_at && <span>Publicada em {formatJobDate(job.created_at)}</span>}
               <span>{applicantsLabel(job.applicants_count)}</span>
             </p>
@@ -87,6 +105,28 @@ export default function EditarVagaPage() {
           </Button>
         )}
       </div>
+
+      {job && !error && (
+        <section aria-labelledby="job-status-title" className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 md:p-5 shadow-sm" data-testid="job-status-panel">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div className="min-w-0">
+              <h2 id="job-status-title" className="text-base font-bold text-slate-900">Situação da vaga</h2>
+              <p className="mt-1 text-base text-slate-700">
+                {status === 'open' && 'Aberta: aparece para os candidatos e recebe candidaturas.'}
+                {status === 'paused' && 'Pausada: não aparece nas buscas e não recebe candidaturas. Quem já se candidatou continua na lista.'}
+                {status === 'closed' && 'Encerrada: não recebe mais candidaturas. Quem se candidatou vê a vaga como encerrada.'}
+              </p>
+            </div>
+            <JobStatusActions status={status} jobTitle={job.title} onChange={changeStatus} />
+          </div>
+          {statusMsg && (
+            <p role={statusMsg.tone === 'erro' ? 'alert' : 'status'}
+              className={`mt-3 rounded-xl border px-3 py-2 text-base font-semibold ${statusMsg.tone === 'erro' ? 'border-red-300 bg-red-50 text-red-800' : 'border-emerald-200 bg-emerald-50 text-emerald-900'}`}>
+              {statusMsg.text}
+            </p>
+          )}
+        </section>
+      )}
 
       {loading && (
         <div className="flex items-center gap-3 py-16 justify-center text-base text-slate-700"><Spinner /> Carregando vaga…</div>
@@ -115,6 +155,7 @@ export default function EditarVagaPage() {
           startAtReview
           draftKey={draftKey}
           draftBase={job?.updated_at ?? ''}
+          showStatus={false}
         />
       )}
       <ConfirmModal {...guard.modal} />

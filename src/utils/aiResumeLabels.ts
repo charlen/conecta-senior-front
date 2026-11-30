@@ -70,6 +70,7 @@ export function formatDateTime(iso: string): string {
 }
 
 const FIELD_LABELS: Record<string, string> = {
+  experiences_order: 'Ordem das experiências',
   summary: 'Resumo',
   resumo: 'Resumo',
   headline: 'Profissão',

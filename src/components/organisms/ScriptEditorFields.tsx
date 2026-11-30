@@ -174,7 +174,7 @@ export function PersonaFields({ persona, onChange, errors, voiceProfiles = null,
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <TextField path="persona.agent_name" label="Nome da entrevistadora" errors={errors} value={persona.agent_name} onChange={set('agent_name')} />
-      <TextField path="persona.tone" label="Tom de voz" hint="Como ela fala. Ex.: acolhedor, simples, respeitoso." errors={errors} value={persona.tone} onChange={set('tone')} />
+      <TextField path="persona.tone" label="Tom de voz" hint="Como ela fala. A IA usa este tom ao criar perguntas extras. Ex.: acolhedor, simples, respeitoso." errors={errors} value={persona.tone} onChange={set('tone')} />
       <div className="md:col-span-2">
         <TextField path="persona.greeting" label="Saudação (primeira fala)" rows={3} errors={errors} value={persona.greeting} onChange={set('greeting')} />
       </div>

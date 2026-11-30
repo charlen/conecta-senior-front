@@ -88,6 +88,24 @@ describe('aiResumeApi chamadas', () => {
     expect(JSON.parse(String(calls[1].init?.body))).toEqual({ tipos: ['resumo'] })
   })
 
+  it('gerar para uma vaga manda vaga_id; 404 job_not_found tem mensagem própria (CS-0968)', async () => {
+    reply(201, { sessao_id: 's', sugestoes: [] })
+    await aiResumeApi.generate(undefined, 'vaga-1')
+    expect(JSON.parse(String(calls[0].init?.body))).toEqual({ vaga_id: 'vaga-1' })
+    reply(404, { error: 'job_not_found' })
+    const err = await aiResumeApi.generate(undefined, 'x').catch(e => e)
+    expect(err.status).toBe(404)
+    expect(err.message).toContain('Não encontramos esta vaga')
+  })
+
+  it('jobTitle lê o título da vaga e devolve vazio quando falha', async () => {
+    reply(200, { job: { title: 'Comprador(a)' }, owned: false })
+    expect(await aiResumeApi.jobTitle('j1')).toBe('Comprador(a)')
+    expect(calls[0].url).toMatch(/\/jobs\/j1$/)
+    reply(404, { error: 'job not found' })
+    expect(await aiResumeApi.jobTitle('j2')).toBe('')
+  })
+
   it.each([
     [403, { error: 'consent_required' }, 'consent_required'],
     [503, { error: 'ai_unavailable' }, 'ai_unavailable'],

@@ -5,6 +5,7 @@ import { JobCard } from '../molecules/JobCard'
 import { ProfileField, inputClass } from '../molecules/ProfileField'
 import { SkillsInput } from '../molecules/SkillsInput'
 import { StepProgress } from '../molecules/StepProgress'
+import { AgeBiasNotice } from './AgeBiasNotice'
 import { CompanyApiError } from '../../services/companyJobsApi'
 import type { JobField, JobInput, JobStatus, JobType } from '../../types/companyJob'
 import type { MatchedJob } from '../../types/job'
@@ -59,6 +60,8 @@ type JobFormProps = {
   draftKey: string
   /** Version the draft belongs to (job `updated_at`); a draft of another version is ignored */
   draftBase?: string
+  /** false hides the "Situação da vaga" field (Editar vaga changes status with its own buttons) */
+  showStatus?: boolean
 }
 
 const STEP_INTRO: Record<JobStepKey, string> = {
@@ -136,7 +139,8 @@ export function JobForm({
   companyStep,
   startAtReview,
   draftKey,
-  draftBase = ''
+  draftBase = '',
+  showStatus = true
 }: JobFormProps) {
   const [values, setValues] = useState<JobFormValues>(() => loadJobDraft(draftKey, draftBase) ?? initial)
   const [errors, setErrors] = useState<JobErrors>({})
@@ -405,6 +409,10 @@ export function JobForm({
             </div>
           )}
         </ProfileField>
+        <AgeBiasNotice fields={[
+          { key: 'title', label: 'Título', value: values.title, onChange: v => set('title', v) },
+          { key: 'description', label: 'Descrição da vaga', value: values.description, onChange: v => set('description', v) }
+        ]} />
       </>
     ),
     requisitos: (
@@ -521,7 +529,7 @@ export function JobForm({
           </dl>
         </section>
         {!isDesktop && previewPanel}
-        {statusPanel}
+        {showStatus && statusPanel}
         {actions}
       </div>
       {isDesktop && <aside className="sticky top-24 min-w-0" aria-label="Prévia da vaga">{previewPanel}</aside>}

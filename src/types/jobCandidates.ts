@@ -25,10 +25,16 @@ export type JobCandidate = {
   /** Compatibility 0–100 */
   percent: number
   score: number
+  /** Contact (e-mail, phone, photo) is only sent after the person applied to a job of the company or accepted its interest (CS-1077) */
+  contact_released: boolean
+  /** '' | pending | accepted | declined: interest of the company in this person */
+  interest_status: string
   /** Candidate applied to this job */
   applied: boolean
   /** ISO date of the application, when applied */
   applied_at?: string
+  /** The applicant sent an adapted résumé and/or a cover letter (GET /jobs/:id/candidates/:profileId/material) */
+  material_enviado?: boolean
 }
 
 export type JobCandidatesJob = {

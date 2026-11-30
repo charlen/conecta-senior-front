@@ -4,7 +4,8 @@
  *
  *   GET/PUT /profiles/me/ai/consentimento
  *   GET     /profiles/me/ai/diagnostico
- *   POST    /profiles/me/ai/sugestoes                  201 | 403 consent_required | 503 ai_unavailable
+ *   POST    /profiles/me/ai/sugestoes  {tipos?, vaga_id?}  201 | 403 consent_required | 404 job_not_found | 503 ai_unavailable
+ *   GET     /jobs/:id                                  (title of the job of ?vaga=)
  *   POST    /profiles/me/ai/sugestoes/:id/decisao      200 | 409 already decided
  *   GET     /profiles/me/versoes
  *   POST    /profiles/me/versoes/:id/restaurar
@@ -58,6 +59,7 @@ const DETAIL: Record<string, (itens: string) => string> = {
   suggestion_blocked: () => 'Esta sugestão não pode ser aplicada porque trazia uma informação que você não nos contou.',
   info_required: () => 'Escreva a informação pedida para continuar. Se não souber, recuse a sugestão.',
   texto_required: () => 'O texto não pode ficar vazio.',
+  job_not_found: () => 'Não encontramos esta vaga. Ela pode ter sido encerrada. Você pode gerar sugestões para o currículo todo.',
 }
 
 /** Maps an HTTP error to a typed error with a plain pt-BR message. */
@@ -174,8 +176,20 @@ export const aiResumeApi = {
     return toDiagnosis(await getJson('/profiles/me/ai/diagnostico', 'Não conseguimos analisar seu currículo agora. Tente novamente em instantes.'))
   },
 
-  async generate(tipos?: SuggestionType[]): Promise<SuggestionSession> {
-    return toSession(await sendJson('POST', '/profiles/me/ai/sugestoes', tipos?.length ? { tipos } : {}, 'Não conseguimos criar as sugestões agora. Tente novamente em instantes.'))
+  /** `vagaId` (CS-0968): the experience order suggestion puts first what is related to that job. */
+  async generate(tipos?: SuggestionType[], vagaId?: string): Promise<SuggestionSession> {
+    const body = { ...(tipos?.length ? { tipos } : {}), ...(vagaId ? { vaga_id: vagaId } : {}) }
+    return toSession(await sendJson('POST', '/profiles/me/ai/sugestoes', body, 'Não conseguimos criar as sugestões agora. Tente novamente em instantes.'))
+  },
+
+  /** Title of a job (GET /jobs/:id), '' when it can't be read. */
+  async jobTitle(id: string): Promise<string> {
+    try {
+      const data = (await getJson(`/jobs/${encodeURIComponent(id)}`, '')) as { job?: { title?: unknown } }
+      return str(data.job?.title)
+    } catch {
+      return ''
+    }
   },
 
   async decide(id: string, decisao: SuggestionDecision, texto?: string): Promise<DecisionResult> {

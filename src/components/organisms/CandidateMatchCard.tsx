@@ -1,4 +1,5 @@
 import { Avatar } from '../atoms/Avatar'
+import { SentMaterial } from '../molecules/SentMaterial'
 import type { JobCandidate } from '../../types/jobCandidates'
 import { mailtoHref, telHref, whatsappHref } from '../../utils/contact'
 
@@ -6,6 +7,8 @@ type CandidateMatchCardProps = {
   candidate: JobCandidate
   jobTitle: string
   position: number
+  /** Job of the list: the profile opens with the compatibility with it and links back */
+  jobId?: string
 }
 
 const MAX_SKILLS = 8
@@ -20,7 +23,7 @@ const linkBase =
   'inline-flex items-center justify-center gap-2 px-4 py-2 text-base font-semibold rounded-xl min-h-[44px] shadow-sm transition-all focus:outline-none focus:ring-4 focus:ring-[#2563eb]/30'
 
 /** Candidate card on the company side: who they are, how compatible, and how to reach them. */
-export function CandidateMatchCard({ candidate: c, jobTitle, position }: CandidateMatchCardProps) {
+export function CandidateMatchCard({ candidate: c, jobTitle, position, jobId }: CandidateMatchCardProps) {
   const tone = matchTone(c.percent)
   const name = c.full_name || 'Candidato sem nome'
   const location = [c.city, c.state].filter(Boolean).join(' / ')
@@ -92,9 +95,30 @@ export function CandidateMatchCard({ candidate: c, jobTitle, position }: Candida
         </section>
       )}
 
+      <a
+        href={`/empresa/candidatos/${encodeURIComponent(c.profile_id)}${jobId ? `?vaga=${encodeURIComponent(jobId)}` : ''}`}
+        className="inline-flex text-base font-semibold text-primary underline hover:no-underline focus:outline-none focus:ring-4 focus:ring-primary/30 rounded"
+        aria-label={`Ver perfil completo de ${name}`}
+      >
+        Ver perfil completo
+      </a>
+
+      {c.applied && c.material_enviado && jobId && <SentMaterial jobId={jobId} profileId={c.profile_id} name={name} />}
+
       <section className="space-y-2 border-t border-slate-100 pt-4">
         <h3 className="text-sm font-bold uppercase tracking-wide text-slate-600">Entrar em contato</h3>
-        {mail || tel || whats ? (
+        {!c.contact_released ? (
+          <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3" data-testid="contact-protected">
+            <p className="text-base font-semibold text-slate-900">Contato liberado após candidatura ou aceite</p>
+            <p className="text-sm text-slate-700">
+              {c.interest_status === 'pending'
+                ? 'Você já demonstrou interesse. O contato aparece quando a pessoa aceitar.'
+                : c.interest_status === 'declined'
+                  ? 'A pessoa preferiu não seguir agora.'
+                  : 'Abra o perfil completo e use “Demonstrar interesse”: se a pessoa aceitar, e-mail, telefone e foto aparecem aqui.'}
+            </p>
+          </div>
+        ) : mail || tel || whats ? (
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             {whats && (
               <a href={whats} target="_blank" rel="noopener noreferrer" className={`${linkBase} bg-[#15803d] text-white hover:brightness-95`}

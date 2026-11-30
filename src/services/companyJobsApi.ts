@@ -1,5 +1,6 @@
 import type { JobCandidate, JobCandidatesResponse } from '../types/jobCandidates'
-import type { Company, CompanyInput, CompanyJob, FieldError, JobInput } from '../types/companyJob'
+import type { Company, CompanyDashboard, CompanyInput, CompanyJob, FieldError, JobInput, JobStatus } from '../types/companyJob'
+import { toJobStatus } from '../utils/jobLabels'
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://senior-api.zoryuz.com'
 
@@ -39,8 +40,12 @@ function normalizeCandidate(c: Partial<JobCandidate>): JobCandidate {
     photo_url: c.photo_url ?? '',
     percent: c.percent ?? 0,
     score: c.score ?? 0,
+    // Older backends had no contact_released and always sent the contact.
+    contact_released: c.contact_released ?? Boolean(c.email || c.phone),
+    interest_status: c.interest_status ?? '',
     applied: Boolean(c.applied),
-    applied_at: c.applied_at
+    applied_at: c.applied_at,
+    material_enviado: Boolean(c.material_enviado) && Boolean(c.applied)
   }
 }
 
@@ -92,7 +97,7 @@ function normalizeJob(j: Partial<CompanyJob>): CompanyJob {
     salary_min: j.salary_min ?? null,
     salary_max: j.salary_max ?? null,
     salary_negotiable: Boolean(j.salary_negotiable),
-    status: j.status ?? 'open',
+    status: toJobStatus(j.status) ?? 'open',
     created_at: j.created_at ?? '',
     updated_at: j.updated_at ?? '',
     applicants_count: j.applicants_count ?? 0,
@@ -142,6 +147,29 @@ export const companyJobsApi = {
       { method: 'PUT', body: JSON.stringify(input) },
       'Não conseguimos salvar a vaga. Tente novamente.'
     )
+  },
+
+  /** Opens, pauses or closes a job (422 `fields` when the change is not allowed, e.g. closed → paused). */
+  async setJobStatus(id: string, status: JobStatus): Promise<{ id: string; status: JobStatus; previous_status: JobStatus }> {
+    const data = await request<{ id?: string; status?: string; previous_status?: string }>(
+      `/jobs/${encodeURIComponent(id)}/status`,
+      { method: 'PATCH', body: JSON.stringify({ status }) },
+      'Não conseguimos mudar a situação da vaga. Tente novamente.'
+    )
+    return { id: data.id ?? id, status: toJobStatus(data.status) ?? status, previous_status: toJobStatus(data.previous_status) ?? 'open' }
+  },
+
+  /** Home panel of the company (`GET /companies/me/dashboard`). */
+  async getDashboard(): Promise<CompanyDashboard> {
+    const d = await request<Partial<CompanyDashboard>>('/companies/me/dashboard', { method: 'GET' }, 'Não conseguimos carregar o painel agora.')
+    return {
+      company: d.company ?? null,
+      jobs: { total: 0, open: 0, paused: 0, closed: 0, ...d.jobs },
+      applications: { total: 0, new: 0, new_since: '', ...d.applications },
+      open_jobs: d.open_jobs ?? [],
+      recent_applications: d.recent_applications ?? [],
+      suggested_candidates: d.suggested_candidates ?? []
+    }
   },
 
   /** Candidates of a job ordered by compatibility (only for the company that owns the job). */
