@@ -5,6 +5,7 @@ import AdminIaVozPage from './AdminIaVozPage'
 import AdminMetricasPage from './AdminMetricasPage'
 import AdminEntrevistasPage from './AdminEntrevistasPage'
 import AdminEntrevistaDetalhePage from './AdminEntrevistaDetalhePage'
+import AdminQualidadeIaPage from './AdminQualidadeIaPage'
 
 /** Sub-routes of /admin (CS-1053). App.tsx only sends /admin and /admin/* here. */
 export default function AdminApp() {
@@ -22,6 +23,7 @@ export default function AdminApp() {
   const entrevista = /^\/admin\/entrevistas\/(\d+)$/.exec(path)
   if (entrevista) return <AdminEntrevistaDetalhePage id={Number(entrevista[1])} />
   if (path === '/admin/metricas') return <AdminMetricasPage />
+  if (path === '/admin/qualidade') return <AdminQualidadeIaPage />
   return <EmBreve current="" title="Página não encontrada" text="Este endereço não existe no painel. Use o menu para continuar." />
 }
 

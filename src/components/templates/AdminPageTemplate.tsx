@@ -2,13 +2,15 @@ import { useState, type ReactNode } from 'react'
 import { ConfirmModal } from '../molecules/ConfirmModal'
 import { useAuth } from '../../contexts/AuthContext'
 
-type NavItem = { href: string; label: string; soon?: boolean }
+/** `short`: label of the one-row mobile menu (the accessible name stays `label`). */
+type NavItem = { href: string; label: string; short?: string; soon?: boolean }
 
 export const ADMIN_NAV: NavItem[] = [
   { href: '/admin/roteiros', label: 'Roteiros' },
   { href: '/admin/ia', label: 'IA e voz' },
   { href: '/admin/entrevistas', label: 'Entrevistas' },
-  { href: '/admin/metricas', label: 'Métricas' }
+  { href: '/admin/metricas', label: 'Métricas' },
+  { href: '/admin/qualidade', label: 'Qualidade da IA', short: 'Qualidade' }
 ]
 
 type AdminPageTemplateProps = {
@@ -32,15 +34,18 @@ export function AdminPageTemplate({ children, current, onNavigate }: AdminPageTe
         key={item.href}
         href={item.href}
         aria-current={active ? 'page' : undefined}
+        aria-label={compact && item.short ? item.label : undefined}
+        // one-row mobile menu scrolls sideways: keep the current page visible
+        ref={compact && active ? el => el?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }) : undefined}
         onClick={e => {
           e.preventDefault()
           go(item.href)
         }}
         className={`flex min-h-[48px] items-center justify-between gap-2 rounded-lg font-semibold focus:outline-none focus:ring-4 focus:ring-primary/30 ${
-          compact ? 'px-1 py-2 text-base justify-center text-center' : 'px-3 py-2.5 text-base'
+          compact ? 'flex-1 shrink-0 px-2 py-2 text-base justify-center text-center whitespace-nowrap' : 'px-3 py-2.5 text-base'
         } ${active ? 'bg-primary/10 text-primary-dark' : 'text-slate-700 hover:bg-slate-100'}`}
       >
-        <span>{item.label}</span>{' '}
+        <span>{compact && item.short ? item.short : item.label}</span>{' '}
         {item.soon && !compact && <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-bold text-slate-600">em breve</span>}
       </a>
     )
@@ -75,7 +80,7 @@ export function AdminPageTemplate({ children, current, onNavigate }: AdminPageTe
             </button>
           </div>
         </div>
-        <nav aria-label="Menu do painel" className="md:hidden grid grid-cols-4 gap-1 border-t border-slate-100 px-2 py-1.5">
+        <nav aria-label="Menu do painel" className="md:hidden flex gap-1 overflow-x-auto border-t border-slate-100 px-2 py-1.5">
           {ADMIN_NAV.map(item => link(item, true))}
         </nav>
       </header>
