@@ -639,3 +639,9 @@ Comentários do usuário nos prints, repassados como tarefas com critérios: cam
 **O que foi entregue:** `AdminIaVozPage` (polling de 10 s, estados explicados, latência, ações), `AiConfigPanel`, `AdminEntrevistasPage` e `AdminEntrevistaDetalhePage`; funções novas em `services/adminApi.ts`; "Voz da entrevistadora" intacta.
 **Validação:** `npm run lint`, `npm run build`, vitest e E2E (Playwright no Docker) desktop e mobile.
 
+## 2026-11-30 CS-1080: estados de carregando, vazio e erro em todas as telas + README (Claude Code, agente estados-readme)
+
+**O que foi pedido:** inventário de todas as telas com estados de carregando, vazio e erro com "Tentar de novo", responsividade no celular e no tablet, e README de como rodar o projeto.
+**Como foi pedido:** agente Claude Code (Opus) em paralelo com os agentes de acessibilidade; worktree próprio na branch `feat/estados-readme` (backend: mesma branch, só README); sem merge.
+**O que foi entregue:** `docs/estados-das-telas.md`; correções pequenas e locais com os padrões existentes (Spinner, caixa `role="alert"` com "Tentar de novo"), sem componente novo; projeto `tablet` e fumaça de rolagem horizontal; README do front e passo a passo de primeiro uso no backend.
+**Validação:** `npm run lint`, `npm run build`, vitest e e2e via Docker (specs próprios e suíte completa).

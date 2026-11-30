@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added (CS-1080: estados de carregando, vazio e erro + README)
+- "Tentar de novo" nas telas que mostravam o erro sem saída: `/vagas` (vagas sugeridas), `/meu-perfil` e `/comecar/revisao` (`useCandidateProfile().reload`), `/admin/metricas` (por parte), `/admin/roteiros/:id` (exceto roteiro inexistente), `/admin/ia` (sem leitura anterior), `/verificar` e `/confirm` (com "Ir para Entrar" e mensagem em pt-BR simples)
+- `/vagas`: spinner no carregando e busca sem resultado com "Ver todas as vagas"
+- Responsividade no tablet (768 px): menu do topo da empresa e tabela de `/minhas-vagas` só a partir de 1024 px; seletor de versão em `/admin/metricas` não estoura a largura
+- Projeto Playwright `tablet` e `e2e/responsivo.spec.ts` (todas as telas, sem rolagem horizontal, desktop/mobile/tablet); `e2e/estados.spec.ts` (prints j01–j06)
+- `docs/estados-das-telas.md` (página × carregando × vazio × erro × responsivo) e README com como rodar, e2e, capturas, galeria, `VITE_*`, papéis e pastas
 ### Added (#971 #972 #974: preparar candidatura)
 - `/vagas/:id/preparar`: o que a vaga pede × perfil, currículo adaptado à vaga (diff, aceitar/editar/manter, bloqueadas, `[?]`, ordem das habilidades), carta de apresentação no tom escolhido e PDF acessível; nada altera o perfil base; "enviar junto com a candidatura" opcional
 - Link "Adaptar currículo e carta para esta vaga" no `JobCard` (prop `prepareHref`) e bloco "Baixar meu currículo" em `/meu-perfil`

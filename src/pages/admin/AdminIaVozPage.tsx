@@ -162,6 +162,11 @@ export default function AdminIaVozPage() {
             {error}
             {status && <span className="block text-base">Mostrando a última leitura. Tentamos de novo em 10 segundos.</span>}
           </Alerta>
+          {!status && (
+            <Button size="md" variant="primary" className="mt-4" disabled={loading} onClick={() => load()}>
+              Tentar de novo
+            </Button>
+          )}
         </div>
       )}
       {loading && !status && (
