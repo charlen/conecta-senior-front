@@ -9,6 +9,8 @@ import {
   maskCNPJ,
   serverFieldErrors,
   validateCompany,
+  isValidCNPJ,
+  maskPhone,
   normalizeWebsite,
   validateJob,
   type JobFormValues
@@ -103,7 +105,7 @@ describe('empresa', () => {
     expect(validateCompany({ company_name: '', cnpj: '', website: '' }).company_name).toBeDefined()
     expect(validateCompany({ company_name: 'ACME', cnpj: '123', website: '' }).cnpj).toBeDefined()
     expect(validateCompany({ company_name: 'ACME', cnpj: '', website: 'acme' }).website).toBeDefined()
-    expect(validateCompany({ company_name: 'ACME', cnpj: '12.345.678/0001-99', website: 'https://acme.com.br' })).toEqual({})
+    expect(validateCompany({ company_name: 'ACME', cnpj: '12.345.678/0001-95', website: 'https://acme.com.br' })).toEqual({})
     expect(validateCompany({ company_name: 'ACME', cnpj: '', website: 'www.acme.com.br' })).toEqual({})
     expect(validateCompany({ company_name: 'ACME', cnpj: '', website: 'ftp://acme.com.br' }).website).toBeDefined()
   })
@@ -114,5 +116,24 @@ describe('empresa', () => {
     expect(normalizeWebsite('acme.com.br/vagas')).toBe('https://acme.com.br/vagas')
     expect(normalizeWebsite('http://acme.com.br')).toBe('http://acme.com.br')
     expect(normalizeWebsite('HTTPS://acme.com.br')).toBe('HTTPS://acme.com.br')
+  })
+})
+
+describe('CNPJ e contato do recrutador (CS-1081)', () => {
+  it('confere os dígitos verificadores', () => {
+    expect(isValidCNPJ('12.345.678/0001-95')).toBe(true)
+    expect(isValidCNPJ('11222333000181')).toBe(true)
+    expect(isValidCNPJ('12.345.678/0001-99')).toBe(false)
+    expect(isValidCNPJ('11.111.111/1111-11')).toBe(false)
+    expect(isValidCNPJ('123')).toBe(false)
+    expect(validateCompany({ company_name: 'ACME', cnpj: '12.345.678/0001-99', website: '' }).cnpj).toMatch(/não existe/)
+  })
+  it('telefone do recrutador opcional, com DDD quando informado', () => {
+    expect(maskPhone('11987654321')).toBe('(11) 98765-4321')
+    expect(maskPhone('1134567890')).toBe('(11) 3456-7890')
+    expect(maskPhone('11')).toBe('(11')
+    expect(validateCompany({ company_name: 'ACME', cnpj: '', website: '', recruiter_name: 'Ana', recruiter_phone: '' })).toEqual({})
+    expect(validateCompany({ company_name: 'ACME', cnpj: '', website: '', recruiter_phone: '(11) 9876' }).recruiter_phone).toBeDefined()
+    expect(validateCompany({ company_name: 'ACME', cnpj: '', website: '', recruiter_name: 'a'.repeat(121) }).recruiter_name).toBeDefined()
   })
 })

@@ -34,7 +34,7 @@ test.describe('Páginas públicas', () => {
     await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible()
     await expect(page.locator('img[src="/assets/hero.jpg"]')).toHaveJSProperty('complete', true)
     await expect(page.getByText('Feito com carinho para a geração 60+')).toBeVisible()
-    await shot(page, info, '01-landing', 'Página inicial (boas-vindas)', { change: 'Rodapé ganhou o link "Ajuda", para a nova página de perguntas frequentes.' })
+    await shot(page, info, '01-landing', 'Página inicial (boas-vindas)', { change: 'Ganhou o link “Sou empresa e quero contratar”, para a nova página /empresas, abaixo do botão principal.' })
   })
 
   test('política de privacidade e termos de uso', async ({ page }, info) => {

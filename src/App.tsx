@@ -13,6 +13,7 @@ import { DashboardPage } from './pages/DashboardPage'
 import { ConfirmPage } from './pages/ConfirmPage'
 import DevComponentes from './pages/DevComponentes'
 import CadastroPage from './pages/CadastroPage'
+import EmpresasPage from './pages/EmpresasPage'
 import ConfirmaEmailPage from './pages/ConfirmaEmailPage'
 import EntrarPage from './pages/EntrarPage'
 import VerificarPage from './pages/VerificarPage'
@@ -111,6 +112,13 @@ function AppRoutes() {
   if (path === '/cadastro') {
     return <CadastroPage />
   }
+  // Recruiters' entry (CS-1081): public page and sign-up already as company
+  if (path === '/empresas') {
+    return <EmpresasPage />
+  }
+  if (path === '/empresas/cadastro') {
+    return <CadastroPage tipoInicial="empresa" />
+  }
   if (path === '/confira-seu-email') {
     return <ConfirmaEmailPage />
   }
@@ -153,7 +161,7 @@ function AppRoutes() {
   if (path === '/empresa/painel') {
     return <EmpresaPainelPage />
   }
-  if (path === '/minhas-vagas') {
+  if (path === '/minhas-vagas' || path === '/empresa/vagas') {
     return <MinhasVagasPage />
   }
   if (path === '/minha-empresa') {
@@ -168,7 +176,7 @@ function AppRoutes() {
   if (/^\/vagas\/[^/]+\/preparar\/?$/.test(path)) {
     return <PreparoCandidaturaPage />
   }
-  if (/^\/vagas\/[^/]+\/candidatos\/?$/.test(path)) {
+  if (/^\/(empresa\/)?vagas\/[^/]+\/candidatos\/?$/.test(path)) {
     return <CandidatosVagaPage />
   }
   if (path === '/empresa/buscar') {

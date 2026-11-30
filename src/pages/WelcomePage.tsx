@@ -87,6 +87,12 @@ export function WelcomePage() {
             >
               Começar minha jornada
             </Button>
+            <p className="mt-5 text-center md:text-left text-lg text-slate-700">
+              É recrutador?{' '}
+              <a href="/empresas" className="inline-flex items-center min-h-[48px] rounded font-semibold text-primary underline underline-offset-4 hover:text-blue-800 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                Sou empresa e quero contratar
+              </a>
+            </p>
           </div>
         </div>
 

@@ -646,3 +646,20 @@ Comentários do usuário nos prints, repassados como tarefas com critérios: cam
 **Como foi pedido:** agente Claude Code (Opus) em paralelo; worktree próprio na branch `feat/observabilidade-ia`, backend na branch de mesmo nome; sem merge.
 **O que foi entregue:** `AiUsagePanel` (cartões, atalhos de período, agrupamento e tabela; "não configurado" sem preço), `AiBreakerTimeline` (linha do tempo com motivo, quem fez e aviso enviado), seção "Custo e alertas" no `AiConfigPanel` (grupo `custo_alertas`), `getAiUsage`/`getBreakerEvents` em `services/adminApi.ts`, mocks em `e2e/fixtures/adminIaData.ts` e `e2e/admin-ia-obs.spec.ts` (prints a80–a82).
 **Validação:** `npm run lint`, `npm run build`, vitest e E2E (Playwright no Docker) desktop e mobile.
+
+## 2026-11-30 CS-984/986/1059: impacto das melhorias no painel (Claude Code, agente impacto)
+
+**O que foi pedido:** mostrar no painel se quem aceita melhorias da IA ou termina a entrevista tem matching melhor e mais retorno das empresas, deixando claro que é correlação e escondendo grupos pequenos.
+**Como foi pedido:** agente Claude Code (Opus) em paralelo; worktree próprio na branch `feat/metricas-impacto` (front e backend); sem merge.
+**O que foi entregue:** `ImpactSection` (nova seção no fim de `AdminMetricasPage`, mudança de 2 linhas na página), `getImpactMetrics` e mocks e2e.
+**Validação:** `npm run lint`, `npm run build`, vitest e E2E (Playwright no Docker) desktop e mobile.
+
+
+---
+
+## 2026-11-30 - Lacunas das jornadas da empresa e do sênior, CS-1081/1082 (Claude Code, agente lacunas-jornadas)
+
+**O que foi pedido:** conferir os critérios das Tarefas 9 a 12 (764–767) contra o que existe e fechar o que faltar.
+**Como foi pedido:** agente Claude Code (Opus) em paralelo com outros; worktree próprio na branch `feat/lacunas-jornadas` (front e backend); sem merge.
+**O que foi entregue:** `EmpresasPage` (/empresas), `CadastroPage` com `tipoInicial` (/empresas/cadastro), `isValidCNPJ`/`maskPhone` e contato do recrutador no `CompanyForm`, grupos na tela de candidatos da vaga, aliases `/empresa/vagas*`. Nenhum dado novo vai para modelos de IA.
+**Validação:** `npm run lint`, `npm run build`, vitest e E2E (Playwright no Docker) desktop e mobile dos grupos empresa, recrutador e público.
