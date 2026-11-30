@@ -17,6 +17,8 @@ export function useCandidateProfile(seed?: (saved: CandidateProfile) => Candidat
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
   /** From the last save: were the suggested jobs recalculated? (undefined = older API) */
   const [matchingUpdated, setMatchingUpdated] = useState<boolean | undefined>(undefined)
+  /** Bumped by reload() after a failed first load ("Tentar de novo"). */
+  const [loadKey, setLoadKey] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -37,7 +39,13 @@ export function useCandidateProfile(seed?: (saved: CandidateProfile) => Candidat
     return () => {
       active = false
     }
-    // seed is intentionally read only on first load (no deps)
+    // seed is intentionally read only on load (not a dependency)
+  }, [loadKey])
+
+  const reload = useCallback(() => {
+    setMessage(null)
+    setStatus('loading')
+    setLoadKey(k => k + 1)
   }, [])
 
   const save = useCallback(async (next?: CandidateProfile): Promise<boolean> => {
@@ -78,5 +86,5 @@ export function useCandidateProfile(seed?: (saved: CandidateProfile) => Candidat
     setStatus(s => (s === 'saved' ? 'ready' : s))
   }, [])
 
-  return { profile, setProfile, errors, status, message, save, clearFeedback, profileId, photoUrl, setPhotoUrl, matchingUpdated }
+  return { profile, setProfile, errors, status, message, save, clearFeedback, profileId, photoUrl, setPhotoUrl, matchingUpdated, reload }
 }
