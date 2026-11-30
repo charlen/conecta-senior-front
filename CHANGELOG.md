@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added (CS-1054: voz sem deploy)
+- `/admin/ia`, seção "Voz: transcrição e fala": endereços do Whisper e do OmniVoice, idioma (pt/en/es) e modo da voz em lista fechada, voz descrita, velocidade padrão, tempo máximo e cache, com origem, validação, histórico e "voltar ao valor do ambiente"; trocar um endereço pede confirmação
+- "Teste rápido da voz" (`VoiceQuickTest`): transcrever um arquivo curto (texto e tempo), ouvir uma frase (toca e mostra o tempo) e testar os dois serviços de uma vez (`GET /admin/voice/health`, com latência e erro de cada um)
+- `AiConfigItem` ganha `grupo: 'voz'`, `tipo: 'opcao' | 'frase'`, `opcoes` e `confirmar`; `getVoiceHealth` (+ vitest); E2E `e2e/admin-voz-config.spec.ts` (prints a90–a92) e `seedVoiceConfig` em `fixtures/adminIaData.ts`
+
 ### Added (#971 #972 #974: preparar candidatura)
 - `/vagas/:id/preparar`: o que a vaga pede × perfil, currículo adaptado à vaga (diff, aceitar/editar/manter, bloqueadas, `[?]`, ordem das habilidades), carta de apresentação no tom escolhido e PDF acessível; nada altera o perfil base; "enviar junto com a candidatura" opcional
 - Link "Adaptar currículo e carta para esta vaga" no `JobCard` (prop `prepareHref`) e bloco "Baixar meu currículo" em `/meu-perfil`

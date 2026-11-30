@@ -30,6 +30,7 @@
  *   GET    /admin/voice/profiles/:id/audio       -> reference WAV
  *   POST   /admin/voice/preview                  { text, profile_id?, speech_rate? } -> audio
  *   POST   /admin/voice/transcribe               multipart audio -> { text }
+ *   GET    /admin/voice/health                   ?texto -> VoiceHealth (CS-1054: TTS speaks a phrase, STT transcribes it)
  *
  * Errors follow `{ error, message, details? }`. The `to*` mappers fill defaults so the
  * screens never branch on undefined (the backend is built in parallel).
@@ -464,17 +465,44 @@ export function transcribeVoiceReference(audio: Blob, fileName: string): Promise
   return request('POST', '/admin/voice/transcribe', raw => ({ text: str((raw as { text?: unknown } | null)?.text).trim() }), 'Não foi possível transcrever o áudio.', form)
 }
 
+/* ---------- Teste rápido da voz (CS-1054) ---------- */
+
+export type VoiceHealthPart = { ok: boolean; url: string; latencia_ms: number; erro: string; detalhe: string }
+export type VoiceHealth = { ok: boolean; stt: VoiceHealthPart; tts: VoiceHealthPart; idioma: string; modo: string; tempo_maximo_segundos: number }
+
+const toHealthPart = (raw: unknown): VoiceHealthPart => {
+  const r = (raw ?? {}) as Record<string, unknown>
+  return { ok: r.ok === true, url: str(r.url), latencia_ms: num(r.latencia_ms, 0), erro: str(r.erro), detalhe: str(r.detalhe) }
+}
+
+export function toVoiceHealth(raw: unknown): VoiceHealth {
+  const r = (raw ?? {}) as Record<string, unknown>
+  const stt = toHealthPart(r.stt)
+  const tts = toHealthPart(r.tts)
+  return { ok: stt.ok && tts.ok, stt, tts, idioma: str(r.idioma), modo: str(r.modo), tempo_maximo_segundos: num(r.tempo_maximo_segundos, 0) }
+}
+
+/** Generates a short phrase on the TTS and transcribes it on the STT, with the settings in use. Nothing is saved. */
+export function getVoiceHealth(texto?: string): Promise<VoiceHealth> {
+  const q = texto && texto.trim() ? `?texto=${encodeURIComponent(texto.trim())}` : ''
+  return request('GET', `/admin/voice/health${q}`, toVoiceHealth, 'Não foi possível testar os serviços de voz.')
+}
+
 /* ---------- IA sem deploy: configuração, histórico e ações (CS-1008, CS-1009) ---------- */
 
 export type AiConfigSource = 'banco' | 'ambiente' | 'padrao'
 export type AiConfigItem = {
   chave: string
-  /** 'ia' (modelo e breaker) | 'entrevista' (limites e privacidade da entrevista) */
-  grupo: 'ia' | 'entrevista'
+  /** 'ia' (modelo e breaker) | 'entrevista' (limites e privacidade da entrevista) | 'voz' (STT/TTS, CS-1054) */
+  grupo: 'ia' | 'entrevista' | 'voz'
   rotulo: string
   ajuda: string
-  tipo: 'url' | 'texto' | 'inteiro' | 'decimal' | 'segredo'
+  tipo: 'url' | 'texto' | 'inteiro' | 'decimal' | 'segredo' | 'opcao' | 'frase'
   unidade: string
+  /** Accepted values when tipo is 'opcao'. */
+  opcoes: string[]
+  /** Ask before saving (service addresses). */
+  confirmar: boolean
   minimo?: number
   maximo?: number
   valor: string
@@ -490,7 +518,13 @@ export type AiConfig = { itens: AiConfigItem[]; cache_segundos: number }
 export type AiHistoryItem = { id: number; chave: string; acao: string; antes: string; depois: string; quem: string; em: string }
 export type AiAction = 'forcar_ollama' | 'forcar_externo' | 'resetar'
 
-const TIPOS = ['url', 'texto', 'inteiro', 'decimal', 'segredo'] as const
+const TIPOS = ['url', 'texto', 'inteiro', 'decimal', 'segredo', 'opcao', 'frase'] as const
+const groupOf = (r: Record<string, unknown>): AiConfigItem['grupo'] => {
+  const chave = str(r.chave)
+  if (r.grupo === 'voz' || chave.startsWith('VOICE_')) return 'voz'
+  if (r.grupo === 'entrevista' || chave.startsWith('INTERVIEW_')) return 'entrevista'
+  return 'ia'
+}
 const ORIGENS: AiConfigSource[] = ['banco', 'ambiente', 'padrao']
 
 export function toAiConfigItem(raw: unknown): AiConfigItem {
@@ -499,11 +533,13 @@ export function toAiConfigItem(raw: unknown): AiConfigItem {
   const segredo = r.segredo === true || tipo === 'segredo'
   return {
     chave: str(r.chave),
-    grupo: r.grupo === 'entrevista' || str(r.chave).startsWith('INTERVIEW_') ? 'entrevista' : 'ia',
+    grupo: groupOf(r),
     rotulo: str(r.rotulo) || str(r.chave),
     ajuda: str(r.ajuda),
     tipo,
     unidade: str(r.unidade),
+    opcoes: strList(r.opcoes),
+    confirmar: r.confirmar === true,
     minimo: typeof r.minimo === 'number' ? r.minimo : undefined,
     maximo: typeof r.maximo === 'number' ? r.maximo : undefined,
     // A secret never leaves this mapper in clear text, whatever the API sends.
