@@ -188,7 +188,7 @@ test.describe('Onboarding do candidato novo', () => {
 
     await page.getByRole('button', { name: 'Concluir' }).click()
     await expect(page).toHaveURL(/\/comecar\/confirmado$/)
-    await expect(h2(page, 'Perfil confirmado!')).toBeVisible()
+    await expect(h1(page, 'Perfil confirmado!')).toBeVisible()
     const body = api.lastBody('PUT /profiles/me') as CandidateProfile
     expect(body).toMatchObject({
       full_name: 'João Batista Pereira',
@@ -221,7 +221,7 @@ test.describe('Onboarding do candidato novo', () => {
     await loginAs(page, 'newCandidate')
     useResumeUpload(api)
     await page.goto('/comecar/curriculo')
-    await expect(h2(page, 'Enviar currículo em PDF')).toBeVisible()
+    await expect(h1(page, 'Enviar currículo em PDF')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Enviar' })).toBeDisabled()
 
     await page.locator('#fileInput').setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: photoPng() })

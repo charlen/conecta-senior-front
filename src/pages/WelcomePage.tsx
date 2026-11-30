@@ -30,7 +30,7 @@ export function WelcomePage() {
         {/* Conteúdo flutuando sobre a imagem */}
         <div className="relative z-10 space-y-6 md:space-y-8">
           <div>
-            <span className="text-base font-bold uppercase tracking-wider bg-white/10 backdrop-blur-md px-4 py-2 rounded-full inline-block mb-4 border border-white/20">
+            <span className="text-base font-bold uppercase tracking-wider bg-slate-950/70 backdrop-blur-md px-4 py-2 rounded-full inline-block mb-4 border border-white/20">
               Plataforma Inclusiva
             </span>
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight leading-none drop-shadow-md">

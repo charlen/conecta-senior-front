@@ -77,6 +77,11 @@ const EXCEPTIONS: string[] = []
 async function axe(page: Page, info: TestInfo, label: string) {
   // The fixture freezes the clock; axe-core waits on timers, so time has to run while it checks.
   await page.clock.resume()
+  // Colors caught half-way through a `transition-all` (e.g. a button leaving `disabled:opacity-50`)
+  // gave false contrast failures: wait for transitions, as shots.ts does.
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished.catch(() => undefined)))
+  )
   const results = await new AxeBuilder({ page }).withTags(TAGS).disableRules(EXCEPTIONS).analyze()
   const found = results.violations.map(v => ({
     id: v.id,
@@ -463,5 +468,42 @@ test.describe('A11y: teclado (desktop)', () => {
     await page.keyboard.press('Enter')
     await expect(page.getByText('Sugestão 2 de 7', { exact: true })).toBeVisible()
     await expect(page.getByRole('heading', { level: 4, name: 'Experiência: Contadora sênior' })).toBeFocused()
+  })
+})
+
+test.describe('A11y: reflow em 320 px (WCAG 1.4.10, equivale a 400% de zoom)', () => {
+  test.skip(({ isMobile }) => isMobile, 'uma vez basta: a largura é forçada')
+
+  test('nenhuma tela pede rolagem horizontal', async ({ page, api }) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    const overflow = async (path: string) => {
+      await page.goto(path)
+      await expect(page.locator('h1').first()).toBeAttached()
+      await expect(page.getByText(/Carregando/)).toHaveCount(0)
+      return page.evaluate(() => {
+        const width = document.documentElement.clientWidth
+        const wide = Array.from(document.querySelectorAll('body *'))
+          .filter(el => el.getBoundingClientRect().right > width + 1 && getComputedStyle(el).position !== 'fixed' && !el.closest('.sr-only'))
+          .map(el => `${el.tagName.toLowerCase()}.${String(el.className).split(' ').slice(0, 3).join('.')}`)
+        return document.documentElement.scrollWidth > width ? wide.slice(0, 5) : []
+      })
+    }
+    const problems: Record<string, string[]> = {}
+    for (const path of ['/', '/entrar', '/cadastro', '/ajuda', '/privacidade', '/termos', '/guia-linguagem', '/empresas']) {
+      const wide = await overflow(path)
+      if (wide.length) problems[path] = wide
+    }
+    await loginAs(page, 'candidate')
+    useInterview(api, { consent: true })
+    useAiResume(api, { consent: true })
+    useAprender(api)
+    const store = useCandidateSearchLikeBackend(api)
+    seedReceived(store)
+    usePreparo(api, { consent: true, saved: true, letter: true })
+    for (const path of ['/vagas', '/meu-perfil', '/minhas-candidaturas', '/interesses', '/aprender', '/melhorar-curriculo', `/vagas/${JOB_IDS.auxiliar}/preparar`, '/comecar/metodo', '/comecar/passo/3', '/comecar/entrevista']) {
+      const wide = await overflow(path)
+      if (wide.length) problems[path] = wide
+    }
+    expect(problems).toEqual({})
   })
 })
