@@ -7,8 +7,10 @@ import { ResumePdfButton } from "../components/molecules/ResumePdfButton";
 import { IconDocument, IconKeyboard, IconMic } from "../components/atoms/icons";
 import { LearnCta } from "../components/molecules/LearnCta";
 import { ApagarRespostasEntrevista } from "../components/organisms/ApagarRespostasEntrevista";
+import { useFeatures } from "../hooks/useFeatures";
 
 export default function PerfilPage() {
+  const { entrevista } = useFeatures(); // CS-1019: sem "Responder falando" com a entrevista desligada
   return (
     <PageTemplate>
       <div className="space-y-8">
@@ -35,7 +37,7 @@ export default function PerfilPage() {
               <div className="flex flex-col gap-4">
                 <CartaoOpcao titulo="Enviar currículo em PDF" descricao="Nós lemos o arquivo e você confere antes de salvar" icone={<IconDocument size={30} />} seta onClick={() => (window.location.href = "/comecar/curriculo")} />
                 <CartaoOpcao titulo="Responder digitando" descricao="Perguntas passo a passo" icone={<IconKeyboard size={30} />} seta onClick={() => (window.location.href = "/comecar/passo/1")} />
-                <CartaoOpcao titulo="Responder falando" descricao="Ouça as perguntas e responda falando, como numa conversa" icone={<IconMic size={30} />} seta onClick={() => (window.location.href = "/comecar/entrevista")} />
+                {entrevista && <CartaoOpcao titulo="Responder falando" descricao="Ouça as perguntas e responda falando, como numa conversa" icone={<IconMic size={30} />} seta onClick={() => (window.location.href = "/comecar/entrevista")} />}
               </div>
             </section>
             <section aria-labelledby="baixar-curriculo" className="space-y-4 border-t-2 border-slate-100 pt-8">

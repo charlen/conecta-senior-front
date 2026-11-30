@@ -280,6 +280,26 @@ export function AiConfigPanel({ historyKey = 0, onChanged }: { historyKey?: numb
 
   return (
     <>
+      {config && config.itens.some(i => i.grupo === 'funcionalidades') && (
+        <section aria-labelledby="ia-config-funcionalidades" className="mt-6 rounded-2xl border-2 border-amber-500 bg-white p-5">
+          <h2 id="ia-config-funcionalidades" className="text-xl font-bold text-slate-900">
+            Funcionalidades: ligar e desligar
+          </h2>
+          <p className="text-base text-slate-600">
+            Plano de reversão: se a IA ou a voz derem problema, escolha &quot;desligado&quot;. Os botões somem do site e o resto (perfil, vagas, compatibilidade)
+            continua funcionando. Vale na hora para quem abrir ou recarregar a página.
+          </p>
+          {noticeFor('funcionalidades')}
+          <ul className="mt-2 divide-y divide-slate-100" aria-label="Ligar e desligar funcionalidades">
+            {config.itens
+              .filter(i => i.grupo === 'funcionalidades')
+              .map(it => (
+                <ConfigRow key={it.chave} it={it} onSaved={saved} onAskReset={setResetItem} />
+              ))}
+          </ul>
+        </section>
+      )}
+
       <section aria-labelledby="ia-config" className="mt-6 rounded-2xl border border-slate-200 bg-white p-5">
         <h2 id="ia-config" className="text-xl font-bold text-slate-900">Configurações da IA</h2>
         <p className="text-base text-slate-600">

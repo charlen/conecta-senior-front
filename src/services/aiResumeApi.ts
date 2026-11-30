@@ -66,6 +66,8 @@ const DETAIL: Record<string, (itens: string) => string> = {
 export async function aiErrorFrom(res: Response, fallback: string): Promise<AiResumeError> {
   const body = (await res.json().catch(() => ({}))) as { error?: string; itens?: unknown }
   const code = body.error ?? ''
+  // CS-1019: IA desligada pela configuração enquanto a tela estava aberta
+  if (code === 'ai_disabled') return new AiResumeError('A ajuda da IA foi desligada no momento. Seu currículo não foi alterado.', 'ai_unavailable', res.status)
   let kind: AiErrorKind = 'other'
   if (code === 'consent_required' || (res.status === 403 && !code)) kind = 'consent_required'
   else if (code === 'ai_unavailable' || res.status === 503) kind = 'ai_unavailable'

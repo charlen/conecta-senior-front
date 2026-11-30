@@ -1,7 +1,10 @@
 import { Button } from '../atoms/Button'
+import { useFeatures } from '../../hooks/useFeatures'
 
 /** Entrada para "Aprender algo novo" (Titan #977): cursos gratuitos para o que as vagas pedem. */
 export function LearnCta({ className = '' }: { className?: string }) {
+  const { assistente_ia } = useFeatures() // CS-1019: some com a IA desligada
+  if (!assistente_ia) return null
   return (
     <section aria-labelledby="aprender-cta" className={`rounded-3xl border-2 border-green-700 bg-green-50 p-6 md:flex md:items-center md:gap-8 md:p-8 ${className}`}>
       <div className="flex-1">

@@ -1,4 +1,5 @@
 import { Button } from '../atoms/Button'
+import { useFeatures } from '../../hooks/useFeatures'
 
 export const AI_RESUME_PATH = '/melhorar-curriculo'
 
@@ -8,8 +9,10 @@ type Props = {
   className?: string
 }
 
-/** Entry point to "Melhorar meu currículo com IA" (Titan CS-0955). */
+/** Entry point to "Melhorar meu currículo com IA" (Titan CS-0955). Hidden when the AI is switched off (CS-1019). */
 export function AiResumeCta({ layout = 'wide', className = '' }: Props) {
+  const { assistente_ia } = useFeatures()
+  if (!assistente_ia) return null
   const wide = layout === 'wide'
   return (
     <section

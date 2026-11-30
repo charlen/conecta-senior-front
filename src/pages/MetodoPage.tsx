@@ -3,10 +3,12 @@ import { Button } from '../components/atoms/Button'
 import { IconDocument, IconKeyboard, IconMic } from '../components/atoms/icons'
 import { OnboardingTemplate } from '../components/templates/OnboardingTemplate'
 import { useRascunhoPerfil } from '../hooks/useRascunhoPerfil'
+import { useFeatures } from '../hooks/useFeatures'
 
 export default function MetodoPage() {
   const { rascunho, setMetodo, setProgresso } = useRascunhoPerfil()
   const metodo = rascunho.metodo
+  const { entrevista } = useFeatures() // CS-1019: sem a opção de voz com a entrevista desligada
 
   const escolher = (m: 'pdf' | 'manual' | 'voz') => {
     setMetodo(m)
@@ -41,14 +43,14 @@ export default function MetodoPage() {
           selecionado={metodo === 'manual'}
           onClick={() => escolher('manual')}
         />
-        <CartaoOpcao
+        {entrevista && <CartaoOpcao
           titulo="Responder falando"
           descricao="Ouça as perguntas e responda falando, como numa conversa"
           icone={<IconMic size={30} />}
           seta
           selecionado={metodo === 'voz'}
           onClick={() => escolher('voz')}
-        />
+        />}
       </div>
     </OnboardingTemplate>
   )

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added (CS-1019: plano de reversão)
+- Interruptores da IA: `services/featuresApi.ts` lê `GET /features` uma vez (`{assistente_ia, entrevista}`; erro, 404 ou API antiga = tudo ligado) e `hooks/useFeatures`. Com a ajuda da IA desligada somem o cartão "Melhore seu currículo", "Aprenda algo novo", os links por vaga ("Destacar minha experiência", "Adaptar currículo e carta") e "Ver/editar currículo e carta enviados"; com a entrevista desligada some "Responder falando" (perfil e `/comecar/metodo`). `/melhorar-curriculo`, `/aprender`, `/vagas/:id/preparar`, `/comecar/entrevista` e `/comecar/voz` passam por `FeatureGate` (aviso curto com links que funcionam, sem chamar a API desligada). `503 ai_disabled`/`interview_disabled` com a tela aberta viram mensagem clara
+- Painel `/admin/ia`: seção "Funcionalidades: ligar e desligar" no topo (grupo `funcionalidades`, `AI_ASSISTANT_ENABLED` e `INTERVIEW_ENABLED`)
+- E2E `e2e/reversao.spec.ts` (prints r01–r05): estados desligados sem chamadas às rotas desligadas e sem erro no console; vitest de `featuresApi`
+
 ### Fixed (CS-1083: reenviar e-mail de confirmação)
 - `/confira-seu-email`: "Reenviar e-mail" chama `POST /users/resend-confirmation` (`authApi.resendConfirmation`), com espera de 60 s entre reenvios (botão desabilitado com a contagem), aviso de sucesso (`role=status`) ou erro (`role=alert`) que recebe o foco, e-mail lido de `?email=` (sem ele, campo de e-mail validado) e link "Já tenho o código: entrar"; o texto fala em código (o backend envia um código de 6 números)
 - vitest de `authApi.resendConfirmation` e `utils/confirmEmail`; E2E em `public-auth.spec.ts` (prints 16b–16d) e axe dos novos estados em `a11y-candidato.spec.ts`

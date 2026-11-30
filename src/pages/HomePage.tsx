@@ -12,6 +12,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { jobsApi, ApplyError } from '../services/jobsApi'
 import { Alerta } from '../components/molecules/Alerta'
 import { AiResumeCta } from '../components/molecules/AiResumeCta'
+import { useFeatures } from '../hooks/useFeatures'
 import { InteressesAviso } from '../components/molecules/InteressesAviso'
 import type { Profile } from '../types/profile'
 import type { MatchedJob } from '../types/job'
@@ -26,6 +27,7 @@ export function HomePage() {
   /** Bumped by "Tentar de novo" to load the jobs again. */
   const [jobsLoadKey, setJobsLoadKey] = useState(0)
   const { token, role } = useAuth()
+  const { assistente_ia } = useFeatures() // CS-1019: sem links da IA quando desligada
   const [pendingApply, setPendingApply] = useState<{ job: MatchedJob; action: 'apply' | 'withdraw' } | null>(null)
   const [busyJobId, setBusyJobId] = useState<string | null>(null)
   const [applyFeedback, setApplyFeedback] = useState<{ tone: 'sucesso' | 'erro'; text: string; completeProfile?: boolean } | null>(null)
@@ -204,8 +206,8 @@ export function HomePage() {
                 key={j.id}
                 job={j}
                 busy={busyJobId === j.id}
-                prepareHref={role !== 'company' ? `/vagas/${encodeURIComponent(j.id)}/preparar` : undefined}
-                highlightLink={role !== 'company'}
+                prepareHref={role !== 'company' && assistente_ia ? `/vagas/${encodeURIComponent(j.id)}/preparar` : undefined}
+                highlightLink={role !== 'company' && assistente_ia}
                 onApply={job => setPendingApply({ job, action: 'apply' })}
                 onWithdraw={job => setPendingApply({ job, action: 'withdraw' })}
               />

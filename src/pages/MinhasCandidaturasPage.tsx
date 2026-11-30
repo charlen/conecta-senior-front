@@ -6,6 +6,7 @@ import { Alerta } from '../components/molecules/Alerta'
 import { ConfirmModal } from '../components/molecules/ConfirmModal'
 import { CandidateHeader } from '../components/organisms/CandidateHeader'
 import { jobsApi } from '../services/jobsApi'
+import { useFeatures } from '../hooks/useFeatures'
 import type { MyApplication } from '../types/job'
 import { APPLICATION_STATUS_TEXT, applicationJobState, appliedOn, type ApplicationJobState } from '../utils/applicationStatus'
 import { modalityLabel, uniqueTags } from '../utils/jobLabels'
@@ -18,6 +19,7 @@ const STATE_TONE: Record<ApplicationJobState, { box: string; dot: string }> = {
 
 /** /minhas-candidaturas (CS-1070): vagas em que a pessoa se candidatou, situação da vaga e desistir. */
 export default function MinhasCandidaturasPage() {
+  const { assistente_ia } = useFeatures() // CS-1019: material por vaga some com a IA desligada
   const [apps, setApps] = useState<MyApplication[] | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [pending, setPending] = useState<MyApplication | null>(null)
@@ -128,12 +130,14 @@ export default function MinhasCandidaturasPage() {
                       )}
                       {date && <p className="text-xl text-slate-800">Você se candidatou em <strong>{date}</strong>.</p>}
                       <p className="text-xl text-slate-700 leading-relaxed">{text.detail}</p>
-                      <a
-                        href={`/vagas/${encodeURIComponent(app.job_id)}/preparar`}
-                        className="inline-flex min-h-[56px] items-center text-xl font-semibold text-[#1d4ed8] underline underline-offset-4 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#2563eb]/40 rounded"
-                      >
-                        Ver/editar currículo e carta enviados
-                      </a>
+                      {assistente_ia && (
+                        <a
+                          href={`/vagas/${encodeURIComponent(app.job_id)}/preparar`}
+                          className="inline-flex min-h-[56px] items-center text-xl font-semibold text-[#1d4ed8] underline underline-offset-4 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#2563eb]/40 rounded"
+                        >
+                          Ver/editar currículo e carta enviados
+                        </a>
+                      )}
                       <Button
                         variant="secondary"
                         className="w-full md:w-auto"

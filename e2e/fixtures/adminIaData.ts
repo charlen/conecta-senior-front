@@ -29,7 +29,7 @@ function needAdmin(req: MockRequest): MockReply | undefined {
 
 type Item = {
   chave: string
-  grupo?: 'ia' | 'entrevista' | 'voz' | 'custo_alertas'
+  grupo?: 'ia' | 'entrevista' | 'voz' | 'custo_alertas' | 'funcionalidades'
   rotulo: string
   ajuda: string
   tipo: string

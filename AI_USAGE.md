@@ -704,3 +704,11 @@ Em linguagem natural, com prioridade para hemo-conecta e conecta-senior; o plano
 
 **O que foi entregue**
 `.github/workflows/deploy.yml`: build com `VITE_API_URL=https://senior-api.zoryuz.com`, lint e testes antes, publicação no bucket `conecta-senior-front-static-site` pela role OIDC do repo, cache imutável em `assets/`, `index.html` com `no-cache` e invalidação do `index.html`. A virada do DNS de `conecta-senior.zoryuz.com` e `senior-conecta.zoryuz.com` fica no zoryuz-iac, depois da apresentação de 01/12.
+
+## 2026-11-30 - Plano de reversão: esconder a IA quando desligada, CS-1019 (Claude Code)
+
+**O que foi pedido:** desligar a funcionalidade de IA por configuração (flag) se algo der errado na apresentação, sem deploy, mantendo o resto do produto funcionando.
+**Como foi pedido:** tarefa do Titan Tasks repassada pelo orquestrador a um agente Claude Code (Opus) em worktree próprio (`feat/reversao-flags`), junto com o backend (chaves `AI_ASSISTANT_ENABLED`/`INTERVIEW_ENABLED`, `GET /features` e `docs/REVERSAO.md` no repositório do backend).
+**O que foi entregue:** `featuresApi` + `useFeatures`, `FeatureGate`/`FeatureOffNotice`, entradas escondidas quando desligado, seção do painel e `e2e/reversao.spec.ts`.
+**Validação:** `npm run lint`, `npm test`, `npm run build`, `npm run e2e:typecheck` e E2E completo (Playwright no Docker, desktop, mobile e tablet). Prints não publicados na galeria.
+

@@ -42,6 +42,7 @@ import AprenderPage from './pages/AprenderPage'
 import BuscarCandidatosPage from './pages/BuscarCandidatosPage'
 import PerfilCandidatoEmpresaPage from './pages/PerfilCandidatoEmpresaPage'
 import InteressesPage from './pages/InteressesPage'
+import { FeatureGate } from './components/molecules/FeatureOff'
 import AdminApp from './pages/admin/AdminApp'
 import { useFlow } from './hooks/useFlow'
 import { afterLoginPath, isProtectedPath, redirectFor } from './utils/roles'
@@ -129,10 +130,10 @@ function AppRoutes() {
     return <MetodoPage />
   }
   if (path === '/comecar/voz') {
-    return <VozPage />
+    return <FeatureGate feature="entrevista"><VozPage /></FeatureGate>
   }
   if (path === '/comecar/entrevista') {
-    return <EntrevistaPage />
+    return <FeatureGate feature="entrevista"><EntrevistaPage /></FeatureGate>
   }
   if (path === '/comecar/curriculo') {
     return <CurriculoPage />
@@ -153,10 +154,10 @@ function AppRoutes() {
     return <MinhasCandidaturasPage />
   }
   if (path === '/melhorar-curriculo') {
-    return <MelhorarCurriculoPage />
+    return <FeatureGate feature="assistente_ia"><MelhorarCurriculoPage /></FeatureGate>
   }
   if (path === '/aprender') {
-    return <AprenderPage />
+    return <FeatureGate feature="assistente_ia"><AprenderPage /></FeatureGate>
   }
   if (path === '/empresa/painel') {
     return <EmpresaPainelPage />
@@ -174,7 +175,7 @@ function AppRoutes() {
     return <EditarVagaPage />
   }
   if (/^\/vagas\/[^/]+\/preparar\/?$/.test(path)) {
-    return <PreparoCandidaturaPage />
+    return <FeatureGate feature="assistente_ia"><PreparoCandidaturaPage /></FeatureGate>
   }
   if (/^\/(empresa\/)?vagas\/[^/]+\/candidatos\/?$/.test(path)) {
     return <CandidatosVagaPage />
