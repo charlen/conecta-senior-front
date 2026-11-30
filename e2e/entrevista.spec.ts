@@ -78,6 +78,16 @@ test.describe('Entrevista por voz', () => {
   })
 
   test('responder falando: gravar, conferir, gravar de novo, corrigir, enviar e o aprofundamento', async ({ page, api }, info) => {
+    // CS-1128: records the cache mode of each turn audio fetch (routing disables the HTTP cache in the test)
+    await page.addInitScript(() => {
+      const w = window as unknown as { __turnAudioCache: string[] }
+      w.__turnAudioCache = []
+      const original = window.fetch.bind(window)
+      window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+        if (String(input).includes('/turn/audio')) w.__turnAudioCache.push(init?.cache ?? 'default')
+        return original(input, init)
+      }
+    })
     await fakeSpeaker(page)
     await fakeMicrophone(page)
     await loginAs(page, 'newCandidate')
@@ -140,6 +150,10 @@ test.describe('Entrevista por voz', () => {
     await expect(pergunta(page, 2)).toBeVisible()
     await expect(page.getByRole('progressbar', { name: 'Andamento da entrevista' })).toHaveAttribute('aria-valuetext', '1 de 3 perguntas respondidas')
     expect(iv.answers.map(a => [a.kind, a.source])).toEqual([['question', 'voice'], ['followup', 'voice']])
+    // CS-1128: every turn fetches its own audio, bypassing the browser cache (same URL on every turn)
+    await expect.poll(() => iv.spoken.at(-1)).toBe(INTERVIEW_QUESTIONS[1].text)
+    expect(iv.turnAudios).toBe(2)
+    expect(await page.evaluate(() => (window as unknown as { __turnAudioCache: string[] }).__turnAudioCache)).toEqual(['no-store', 'no-store'])
   })
 
   test('digitar a qualquer momento, pular uma pergunta e, no fim, revisar as sugestões', async ({ page, api }, info) => {
