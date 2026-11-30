@@ -4,6 +4,16 @@
 
 ### Added (CS-1012/1013: observabilidade da IA)
 - "IA e voz": "Uso da IA" com chamadas, erros, tempo típico (p50) e nos piores casos (p95), tokens e custo estimado do externo, por provedor, tipo de uso ou dia (`GET /admin/ai/usage`); "Linha do tempo da IA" com cada troca de provedor, motivo e aviso enviado (`GET /admin/ai/breaker/events`); seção "Custo e alertas" (preço do externo por milhão de tokens, aviso por e-mail)
+### Added (CS-1079: acessibilidade das telas da empresa e do admin)
+- `e2e/a11y-empresa-admin.spec.ts` com `@axe-core/playwright` (WCAG 2.0/2.1/2.2 A e AA) em todas as telas da empresa (`/empresa/painel`, `/empresa/buscar`, `/empresa/candidatos/:id`, `/minhas-vagas` e `/empresa/vagas`, `/vagas/nova`, `/vagas/editar/:id`, `/vagas/:id/candidatos` e `/empresa/vagas/:id/candidatos`, `/minha-empresa`, `/empresas`, `/empresas/cadastro`) e do admin (roteiros, comparar, editor, testar, publicar, arquivada, IA e voz, voz da entrevistadora, entrevistas, métricas com as tabelas alternativas), em desktop e celular, com estados de carregando, vazio e erro; alvos menores que 44px também reprovam
+- Fluxos só com teclado: criar vaga, mudar status, buscar e demonstrar interesse, editar e publicar roteiro, ações manuais da IA; diálogos prendem o foco, Esc cancela e o foco volta ao botão
+
+### Fixed (CS-1079)
+- Revisão da vaga: `<dl>` com `dt`/`dd` direto no grupo (o botão "Alterar" fica num `dd`)
+- Nome acessível começa pelo texto visível (WCAG 2.5.3): "Ligar (11) … para Nome", "Ver na vaga: candidatos de …", "Comparar com outra versão: a versão N", "Usar como base a versão N (cria um rascunho)", "Ouvir referência de …"
+- Tabelas das métricas: a área com rolagem lateral recebe foco (setas) e tem nome
+- Avatar com iniciais: texto azul mais escuro (contraste 4,48 → acima de 7)
+- Alvos de 48px nos menus da empresa e do admin (inclusive no celular, agora com fonte de 16px), "Sair", filtros e ações de Minhas vagas, links do painel, "Ver perfil completo", campos e botões do editor de roteiro, "Voltar ao normal" da velocidade da fala
 
 ### Added (CS-1054: voz sem deploy)
 - `/admin/ia`, seção "Voz: transcrição e fala": endereços do Whisper e do OmniVoice, idioma (pt/en/es) e modo da voz em lista fechada, voz descrita, velocidade padrão, tempo máximo e cache, com origem, validação, histórico e "voltar ao valor do ambiente"; trocar um endereço pede confirmação

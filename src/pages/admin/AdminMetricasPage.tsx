@@ -115,7 +115,7 @@ export default function AdminMetricasPage() {
               key={d}
               type="button"
               onClick={() => quick(d)}
-              className="min-h-[44px] rounded-lg border border-slate-300 px-3 text-base font-semibold text-slate-800 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-primary/30 cursor-pointer"
+              className="min-h-[48px] rounded-lg border border-slate-300 px-3 text-base font-semibold text-slate-800 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-primary/30 cursor-pointer"
             >
               Últimos {d} dias
             </button>
@@ -327,7 +327,7 @@ function SuggestionsSection({ state, onRetry }: { state: State<SuggestionMetrics
                   {ORIGENS.map(o => (
                     <label
                       key={o.value}
-                      className={`flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border px-3 text-base font-semibold focus-within:ring-4 focus-within:ring-primary/30 ${
+                      className={`flex min-h-[48px] cursor-pointer items-center gap-2 rounded-lg border px-3 text-base font-semibold focus-within:ring-4 focus-within:ring-primary/30 ${
                         origem === o.value ? 'border-primary bg-primary/10 text-primary-dark' : 'border-slate-300 bg-white text-slate-800'
                       }`}
                     >

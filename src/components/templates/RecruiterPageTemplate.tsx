@@ -40,7 +40,7 @@ export function RecruiterPageTemplate({ children, current, onNavigate, width = '
           e.preventDefault()
           go(item.href)
         }}
-        className={`whitespace-nowrap rounded-lg font-semibold text-center ${compact ? 'px-2 py-2 text-sm' : 'px-3 py-2 text-base'} focus:outline-none focus:ring-4 focus:ring-primary/30 ${
+        className={`inline-flex min-h-[48px] items-center justify-center whitespace-nowrap rounded-lg font-semibold text-center ${compact ? 'px-1 py-2 text-base' : 'px-3 py-2 text-base'} focus:outline-none focus:ring-4 focus:ring-primary/30 ${
           active ? 'bg-primary/10 text-primary-dark' : 'text-slate-700 hover:bg-slate-100'
         }`}
       >
@@ -62,7 +62,7 @@ export function RecruiterPageTemplate({ children, current, onNavigate, width = '
               e.preventDefault()
               go('/empresa/painel')
             }}
-            className="flex items-center gap-2 rounded-lg focus:outline-none focus:ring-4 focus:ring-primary/30"
+            className="flex min-h-[48px] items-center gap-2 rounded-lg focus:outline-none focus:ring-4 focus:ring-primary/30"
           >
             <span className="text-lg font-extrabold tracking-tight text-slate-900">Conecta Sênior</span>
             <span className="rounded-md bg-slate-900 px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide text-white">Empresas</span>
@@ -75,7 +75,7 @@ export function RecruiterPageTemplate({ children, current, onNavigate, width = '
             <button
               type="button"
               onClick={() => setLogoutOpen(true)}
-              className="min-h-[40px] rounded-lg border border-slate-300 px-3 text-base font-semibold text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-primary/30 cursor-pointer"
+              className="min-h-[48px] rounded-lg border border-slate-300 px-3 text-base font-semibold text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-primary/30 cursor-pointer"
             >
               Sair
             </button>
