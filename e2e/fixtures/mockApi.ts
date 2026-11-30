@@ -335,7 +335,9 @@ const routes: Default[] = [
   }],
   ['GET /jobs', req => needAuth(req) ?? { body: { jobs: [] } }],
   // Public limits and retention of the voice interview (CS-1044/1063): /privacidade and /comecar/entrevista read it.
-  ['GET /interview/limits', () => ({ body: INTERVIEW_LIMITS })]
+  ['GET /interview/limits', () => ({ body: INTERVIEW_LIMITS })],
+  // Interruptores da IA (CS-1019): tudo ligado por padrão; desligue por teste com api.on('GET /features', ...).
+  ['GET /features', () => ({ body: { assistente_ia: true, entrevista: true } })]
 ]
 
 /** Backend defaults of GET /interview/limits (internal/service/interview_limits.go). */

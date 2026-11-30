@@ -95,6 +95,8 @@ function errorFor(status: number, code: string, message: string): InterviewError
   if (status === 401) return new InterviewError('session_expired', status)
   if (code === 'consent_required' || status === 412) return new InterviewError('consent_required', status)
   if (code === 'no_script') return new InterviewError('no_script', status)
+  // CS-1019: entrevista desligada pela configuração; a tela trata como "não disponível agora"
+  if (code === 'interview_disabled') return new InterviewError('no_script', status, 'A entrevista por voz foi desligada no momento. Você pode preencher seu perfil digitando.')
   if (code === 'required') return new InterviewError('required', status)
   if (code === 'daily_limit' || status === 429) return new InterviewError('daily_limit', status)
   // Backend pt-BR message when it sent one (e.g. 422), else our generic text.

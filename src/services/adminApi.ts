@@ -496,7 +496,7 @@ export type AiConfigSource = 'banco' | 'ambiente' | 'padrao'
 export type AiConfigItem = {
   chave: string
   /** 'ia' (modelo e breaker) | 'entrevista' (limites e privacidade da entrevista) | 'voz' (STT/TTS, CS-1054) | 'custo_alertas' (preço do externo e aviso por e-mail, CS-1012/1013) */
-  grupo: 'ia' | 'entrevista' | 'voz' | 'custo_alertas'
+  grupo: 'ia' | 'entrevista' | 'voz' | 'custo_alertas' | 'funcionalidades'
   rotulo: string
   ajuda: string
   tipo: 'url' | 'texto' | 'inteiro' | 'decimal' | 'segredo' | 'opcao' | 'frase'
@@ -523,6 +523,8 @@ export type AiAction = 'forcar_ollama' | 'forcar_externo' | 'resetar'
 const TIPOS = ['url', 'texto', 'inteiro', 'decimal', 'segredo', 'opcao', 'frase'] as const
 const groupOf = (r: Record<string, unknown>): AiConfigItem['grupo'] => {
   const chave = str(r.chave)
+  // CS-1019: interruptores AI_ASSISTANT_ENABLED e INTERVIEW_ENABLED
+  if (r.grupo === 'funcionalidades' || chave === 'AI_ASSISTANT_ENABLED' || chave === 'INTERVIEW_ENABLED') return 'funcionalidades'
   if (r.grupo === 'voz' || chave.startsWith('VOICE_')) return 'voz'
   if (r.grupo === 'entrevista' || chave.startsWith('INTERVIEW_')) return 'entrevista'
   if (r.grupo === 'custo_alertas' || /^AI_(ALERT_|FALLBACK_PRICE_)/.test(chave)) return 'custo_alertas'

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added (CS-1019: plano de reversão)
+- Interruptores da IA: `services/featuresApi.ts` lê `GET /features` uma vez (`{assistente_ia, entrevista}`; erro, 404 ou API antiga = tudo ligado) e `hooks/useFeatures`. Com a ajuda da IA desligada somem o cartão "Melhore seu currículo", "Aprenda algo novo", os links por vaga ("Destacar minha experiência", "Adaptar currículo e carta") e "Ver/editar currículo e carta enviados"; com a entrevista desligada some "Responder falando" (perfil e `/comecar/metodo`). `/melhorar-curriculo`, `/aprender`, `/vagas/:id/preparar`, `/comecar/entrevista` e `/comecar/voz` passam por `FeatureGate` (aviso curto com links que funcionam, sem chamar a API desligada). `503 ai_disabled`/`interview_disabled` com a tela aberta viram mensagem clara
+- Painel `/admin/ia`: seção "Funcionalidades: ligar e desligar" no topo (grupo `funcionalidades`, `AI_ASSISTANT_ENABLED` e `INTERVIEW_ENABLED`)
+- E2E `e2e/reversao.spec.ts` (prints r01–r05): estados desligados sem chamadas às rotas desligadas e sem erro no console; vitest de `featuresApi`
+
 ### Fixed (CS-1128: áudio do aprofundamento na entrevista)
 - `/comecar/entrevista`: no aprofundamento, a voz repetia a primeira pergunta. O áudio do turno vem sempre da mesma URL e o navegador reaproveitava o que tinha guardado. `interviewApi.turnAudio` agora busca com `cache: 'no-store'`; o backend também passou a responder `no-store`. O e2e confere que cada turno busca o próprio áudio, sem cache.
 
