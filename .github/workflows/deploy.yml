@@ -1,0 +1,59 @@
+name: Deploy (S3 + CloudFront)
+
+# Publica o front no bucket da zoryuz (zoryuz-iac, módulo spa_site) a cada push na main.
+# Variáveis do repositório: AWS_DEPLOY_ROLE_ARN, AWS_S3_BUCKET e AWS_CLOUDFRONT_DISTRIBUTION_ID
+# (saída "golive_fronts" do terraform). A role só aceita a main deste repositório (OIDC).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+
+      - name: Build
+        run: npm run build
+        env:
+          VITE_API_URL: https://senior-api.zoryuz.com
+
+      - name: Credenciais AWS (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+
+      # assets/ tem hash no nome: cache de um ano. Arquivos antigos ficam no bucket para quem ainda
+      # está com o index.html anterior aberto. index.html sempre revalida, então o deploy aparece na hora.
+      - name: Publicar no S3
+        env:
+          BUCKET: ${{ vars.AWS_S3_BUCKET }}
+        run: |
+          if [ -d dist/assets ]; then
+            aws s3 sync dist/assets "s3://$BUCKET/assets" --cache-control "public, max-age=31536000, immutable"
+          fi
+          aws s3 sync dist "s3://$BUCKET" --delete --exclude "assets/*" --exclude "index.html" --cache-control "public, max-age=3600"
+          aws s3 cp dist/index.html "s3://$BUCKET/index.html" --cache-control "no-cache"
+
+      - name: Invalidar o index.html no CloudFront
+        run: aws cloudfront create-invalidation --distribution-id "${{ vars.AWS_CLOUDFRONT_DISTRIBUTION_ID }}" --paths "/index.html"

@@ -694,3 +694,13 @@ Comentários do usuário nos prints, repassados como tarefas com critérios: cam
 **Como foi pedido:** agente Claude Code (Opus) em paralelo com o agente do candidato; worktree próprio na branch `feat/a11y-empresa-admin`; sem merge. O `qwen3-vl:8b` local olhou as capturas; os achados foram conferidos (medição no navegador e axe) antes de mudar.
 **O que foi entregue:** `e2e/a11y-empresa-admin.spec.ts` (axe + alvos + teclado), correções de nome acessível, lista de definição, rolagem com foco nas tabelas, contraste do avatar e alvos de 48px.
 **Validação:** `npm run lint`, `npm run build`, vitest e E2E (Playwright no Docker) desktop e mobile.
+## Golive dos fronts na AWS (Titan GOL-1105)
+
+**O que foi pedido**
+Plano de golive na org zoryuz começando pelos fronts: S3 via IaC, OIDC, GitHub Actions, subir as alterações e trocar o apontamento do subdomínio no Cloudflare, do mesmo jeito do zoryuzsite.
+
+**Como foi pedido**
+Em linguagem natural, com prioridade para hemo-conecta e conecta-senior; o plano inteiro registrado no titan-tasks (projeto GOL).
+
+**O que foi entregue**
+`.github/workflows/deploy.yml`: build com `VITE_API_URL=https://senior-api.zoryuz.com`, lint e testes antes, publicação no bucket `conecta-senior-front-static-site` pela role OIDC do repo, cache imutável em `assets/`, `index.html` com `no-cache` e invalidação do `index.html`. A virada do DNS de `conecta-senior.zoryuz.com` e `senior-conecta.zoryuz.com` fica no zoryuz-iac, depois da apresentação de 01/12.

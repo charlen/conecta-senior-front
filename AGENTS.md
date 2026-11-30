@@ -120,6 +120,10 @@ Playwright 1.65.1 com API simulada no próprio Playwright (`page.route` em `http
 - Voz (CS-1029): chamadas só via `services/voiceApi.ts` (`POST ${API_URL}/voice/transcribe` multipart campo `audio`; `POST /voice/talk` JSON `{prompt}`, opcional na tela); nunca `/api/*` relativo (o nginx do front não tem proxy). Erros `VoiceError` por `kind`; 401 fica na tela (`keepPageOnSessionExpiry`) e mostra o link de login com `voltar=/comecar/voz`; sem token o microfone fica desabilitado com o mesmo aviso. No E2E use `fakeMicrophone(page, tipos)` da spec do candidato
 - Rotas onboarding: `/comecar/metodo`, `/comecar/voz`, `/comecar/curriculo`, `/comecar/passo/:n`, `/comecar/revisao`, `/comecar/confirmado`
 
+## Deploy
+- Produção na AWS (Titan GOL): `.github/workflows/deploy.yml` publica a cada push na `main` no S3 `conecta-senior-front-static-site` atrás do CloudFront (zoryuz-iac, módulo `spa_site`; fallback da SPA por CloudFront Function). Credenciais por OIDC; variáveis do repo `AWS_DEPLOY_ROLE_ARN`, `AWS_S3_BUCKET`, `AWS_CLOUDFRONT_DISTRIBUTION_ID`. `VITE_API_URL` vai no passo de build do workflow
+- O DNS (`conecta-senior.zoryuz.com`, `senior-conecta.zoryuz.com`) vira no zoryuz-iac (`dns_target = "cloudfront"`; rollback `"tunnel"`). Até lá o container no titan (titan-pipelines) segue servindo o domínio
+
 ## Governança de artefatos
 - Após cada pedido/entrega, atualizar `AGENTS.md`, `CHANGELOG.md` e `AI_USAGE.md`
 - `AGENTS.md` deve refletir convenções, estrutura atual e padrões de nomenclatura
