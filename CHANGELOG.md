@@ -6,6 +6,16 @@
 - `/admin/ia`, seção "Voz: transcrição e fala": endereços do Whisper e do OmniVoice, idioma (pt/en/es) e modo da voz em lista fechada, voz descrita, velocidade padrão, tempo máximo e cache, com origem, validação, histórico e "voltar ao valor do ambiente"; trocar um endereço pede confirmação
 - "Teste rápido da voz" (`VoiceQuickTest`): transcrever um arquivo curto (texto e tempo), ouvir uma frase (toca e mostra o tempo) e testar os dois serviços de uma vez (`GET /admin/voice/health`, com latência e erro de cada um)
 - `AiConfigItem` ganha `grupo: 'voz'`, `tipo: 'opcao' | 'frase'`, `opcoes` e `confirmar`; `getVoiceHealth` (+ vitest); E2E `e2e/admin-voz-config.spec.ts` (prints a90–a92) e `seedVoiceConfig` em `fixtures/adminIaData.ts`
+### Added (CS-984 / CS-986 / CS-1059: impacto das melhorias)
+- Seção "Impacto" em `/admin/metricas` (`ImpactSection`, busca `GET /admin/metrics/impact` com o período da página): compatibilidade com as vagas antes da primeira melhoria e hoje (top 10, mesmas vagas e posição média) e comparação de quem aceitou melhorias ou terminou a entrevista com quem não (candidaturas, interesses recebidos e aceitos, perfil aberto por empresas, aparições em busca), com o n de cada grupo, aviso "correlação, não causa", grupos com menos de 5 pessoas escondidos, tabela alternativa aos gráficos e estados de carregando, vazio e erro
+- `getImpactMetrics`/`toImpactMetrics` em `services/adminMetricsApi.ts` (+ vitest); E2E em `admin-metricas.spec.ts`, prints a63 e a63b
+
+### Added (CS-1081/1082: lacunas das jornadas da empresa e do sênior)
+- `/empresas`: página pública para recrutadores (como funciona, por que contratar, chamada para o cadastro); link "Sou empresa e quero contratar" na página inicial
+- `/empresas/cadastro`: cadastro que já começa como empresa (pula a escolha do tipo; "Voltar" mostra a escolha com "Quero contratar" marcado)
+- Dados da empresa: CNPJ conferido pelos dígitos verificadores e bloco "Contato do recrutador" (nome e telefone com DDD, opcionais) em `/minha-empresa` e no passo 1 da nova vaga
+- Candidatos da vaga separados em "Quem se candidatou" e "Sugeridos pelo sistema", cada grupo do mais compatível para o menos (a posição "Nº mais compatível" continua geral)
+- Caminhos `/empresa/vagas` (Minhas vagas) e `/empresa/vagas/:id/candidatos` (candidatos da vaga), além dos atuais
 
 ### Added (#971 #972 #974: preparar candidatura)
 - `/vagas/:id/preparar`: o que a vaga pede × perfil, currículo adaptado à vaga (diff, aceitar/editar/manter, bloqueadas, `[?]`, ordem das habilidades), carta de apresentação no tom escolhido e PDF acessível; nada altera o perfil base; "enviar junto com a candidatura" opcional

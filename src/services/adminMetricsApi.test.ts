@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { formatSeconds, getSuggestionMetrics, isoDaysAgo, toInterviewMetrics, toProfileStrength } from './adminMetricsApi'
+import { formatSeconds, getImpactMetrics, getSuggestionMetrics, isoDaysAgo, toImpactMetrics, toInterviewMetrics, toProfileStrength } from './adminMetricsApi'
 
 describe('adminMetricsApi', () => {
   beforeEach(() => localStorage.setItem('token', 'x.e30.sig'))
@@ -29,5 +29,17 @@ describe('adminMetricsApi', () => {
     expect(formatSeconds(125)).toBe('2 min 5 s')
     expect(formatSeconds(120)).toBe('2 min')
     expect(isoDaysAgo(new Date(2026, 11, 1, 9), 29)).toBe('2026-11-02')
+  })
+
+  it('impacto: padrões seguros (grupo sem marca fica escondido) e rota com período', async () => {
+    const m = toImpactMetrics({ comparacoes: [{ criterio: 'melhorias', grupos: [{ grupo: 'com', n: 3 }, { grupo: 'sem', n: 9, oculto: false, metricas: [{ chave: 'candidaturas', total: 4 }] }] }] })
+    expect(m.min_grupo).toBe(5)
+    expect(m.matching).toMatchObject({ oculto: true, top_n: 10, com_foto: 0 })
+    expect(m.comparacoes[0].grupos[0]).toMatchObject({ oculto: true, metricas: [] })
+    expect(m.comparacoes[0].grupos[1].metricas[0]).toMatchObject({ chave: 'candidaturas', total: 4, taxa_perfis: 0 })
+    const fetch = vi.spyOn(window, 'fetch').mockResolvedValue(new Response(JSON.stringify({ matching: { oculto: false, comparaveis: 6 } }), { status: 200 }))
+    const r = await getImpactMetrics({ de: '2026-11-01', ate: '2026-11-30' })
+    expect(String(fetch.mock.calls[0][0])).toContain('/admin/metrics/impact?de=2026-11-01&ate=2026-11-30')
+    expect(r.matching).toMatchObject({ oculto: false, comparaveis: 6 })
   })
 })

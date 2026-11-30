@@ -11,9 +11,12 @@ export type Company = {
   company_name: string
   cnpj: string
   website: string
+  /** Contact of the recruiter responsible for the account (CS-1081); phone as digits */
+  recruiter_name?: string
+  recruiter_phone?: string
 }
 
-export type CompanyInput = Pick<Company, 'company_name' | 'cnpj' | 'website'>
+export type CompanyInput = Pick<Company, 'company_name' | 'cnpj' | 'website' | 'recruiter_name' | 'recruiter_phone'>
 
 /** Body of `POST /jobs` and `PUT /jobs/:id` */
 export type JobInput = {

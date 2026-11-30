@@ -221,10 +221,13 @@ const routes: Default[] = [
   ['PUT /companies/me', (req, { state }) => {
     const denied = needRole(req, 'company')
     if (denied) return denied
-    const input = req.body as { company_name?: string; cnpj?: string; website?: string }
+    const input = req.body as { company_name?: string; cnpj?: string; website?: string; recruiter_name?: string; recruiter_phone?: string }
     if (!input.company_name?.trim()) return err(422, 'validation failed', { fields: [{ field: 'company_name', message: 'Informe o nome da empresa.' }] })
     const prev = state.companies[req.user!.id]
-    const company = { id: prev?.id ?? 'c0ffee00-0000-4000-8000-0000000000ff', company_name: input.company_name, cnpj: input.cnpj ?? '', website: input.website ?? '' }
+    const company = {
+      id: prev?.id ?? 'c0ffee00-0000-4000-8000-0000000000ff', company_name: input.company_name, cnpj: input.cnpj ?? '', website: input.website ?? '',
+      recruiter_name: input.recruiter_name ?? '', recruiter_phone: input.recruiter_phone ?? ''
+    }
     state.companies[req.user!.id] = company
     return { body: company }
   }],
