@@ -5,12 +5,66 @@ Frontend seguindo Atomic Design e princípios do Titan Ecosystem.
 ## Contribuindo
 Mais pessoas vão começar a contribuir. Por favor, siga o `AGENTS.md` e mantenha o código alinhado com o padrão do projeto.
 
-## Estrutura
-- `src/components/atoms/`
-- `src/components/molecules/`
-- `src/components/organisms/`
-- `src/components/templates/`
-- `src/pages/`
+Plataforma de vagas para pessoas 60+. Público com letra e botões grandes, contraste alto, linguagem simples e estados claros de carregando, vazio e erro (tabela por tela em [`docs/estados-das-telas.md`](docs/estados-das-telas.md)).
+
+## Como rodar
+
+Requisitos: Node 20.19+ (Vite 7) e npm; Docker para o e2e. A API é o `conecta-senior-backend` (veja o README dele para subir o banco, o migrator e criar um admin).
+
+```bash
+npm ci
+VITE_API_URL=http://localhost:8080 npm run dev      # http://localhost:5173
+```
+
+> Sem `VITE_API_URL`, o front usa a API de produção (`https://senior-api.zoryuz.com`). Em desenvolvimento, sempre aponte para a sua API local.
+
+| O quê | Comando |
+|---|---|
+| Servidor de desenvolvimento | `npm run dev` |
+| Build de produção (`dist/`) | `npm run build` (e `npm run preview` para abrir) |
+| Lint | `npm run lint` |
+| Testes unitários (Vitest, `src/**/*.test.ts`) | `npm test` (ou `npm run test:watch`) |
+| E2E (Playwright no Docker, API simulada) | `npm run e2e:docker` (ou `bash e2e/docker-run.sh e2e/<arquivo>.spec.ts --project=mobile`) |
+| E2E + capturas para a galeria | `npm run e2e:shots` → `e2e/shots/<desktop\|mobile>/*.png` e `e2e/shots/index.html` |
+| Publicar as capturas na galeria (titan-gallery) | `npm run e2e:publish -- "<rótulo>" "<notas>"` |
+| Checar tipos dos specs | `npm run e2e:typecheck` |
+
+### E2E e capturas
+- Rodam no container `mcr.microsoft.com/playwright` (mesma versão de `@playwright/test`), com `node_modules` próprio em `.e2e-node_modules/` (refeito com `npm ci` só quando o `package-lock.json` muda).
+- Não há backend: o app é construído com `VITE_API_URL=http://api.test` e `e2e/fixtures/mockApi.ts` responde as rotas, com o relógio parado em 01/12/2026 09:00. O teste falha se o front chamar uma rota sem mock ou um host externo.
+- Projetos do `playwright.config.ts`: `desktop` (1440×900), `mobile` (iPhone 13, 390 px) e `tablet` (768 px, só `e2e/responsivo.spec.ts`, que abre todas as telas e confere que não há rolagem horizontal).
+- Capturas: `shot(page, info, '<prefixo>NN-slug', 'Título', { change: 'o que mudou' })` (regras de nome e faixas por arquivo em `e2e/fixtures/shots.ts`). Nome repetido entre specs falha.
+- A publicação na galeria usa SSH via `cloudflared` para o servidor da galeria (variáveis `GALLERY_SSH`, `GALLERY_REMOTE_DIR` e `GALLERY_PROJECT` em `e2e/publish-remote.sh`). Publique só capturas aprovadas.
+- Os specs Cypress antigos (`e2e/cypress`, `npm run cypress:run`) testam o site publicado e não fazem parte do fluxo acima.
+
+## Papéis e áreas
+
+O papel vem do JWT (`role`), e `src/utils/roles.ts` manda cada um para a sua área. Quem abre uma tela de outro papel volta para a sua página inicial. Quem abre uma tela protegida sem sessão vai para `/entrar?voltar=...`.
+
+| Papel | Página inicial | Telas |
+|---|---|---|
+| Sem login | `/` | `/entrar`, `/cadastro`, `/empresas` e `/empresas/cadastro` (entrada do recrutador), `/confira-seu-email`, `/privacidade`, `/termos`, `/ajuda`, `/guia-linguagem`, `/comecar/*` (exceto a entrevista por voz) |
+| Candidato (`candidate`) | `/vagas` | `/meu-perfil`, `/minhas-candidaturas`, `/melhorar-curriculo`, `/aprender`, `/interesses`, `/vagas/:id/preparar`, `/comecar/*` |
+| Empresa (`company`) | `/empresa/painel` | `/minhas-vagas` (ou `/empresa/vagas`), `/minha-empresa`, `/vagas/nova`, `/vagas/editar/:id`, `/vagas/:id/candidatos` (ou `/empresa/vagas/:id/candidatos`), `/empresa/buscar`, `/empresa/candidatos/:id` |
+| Admin (`admin`) | `/admin` → `/admin/roteiros` | `/admin/roteiros[/:id]`, `/admin/ia`, `/admin/entrevistas[/:id]`, `/admin/metricas`. Não há cadastro de admin: o migrator do backend promove os e-mails de `ADMIN_EMAILS` |
+
+## Estrutura de pastas
+
+```
+src/
+  App.tsx              rotas (por window.location.pathname, sem roteador); /admin/* vai para pages/admin/AdminApp.tsx
+  components/          Atomic Design
+    atoms/             Button, Input, Spinner, Heading...
+    molecules/         Alerta, Card, ConfirmModal, JobCard...
+    organisms/         formulários e painéis (ProfileReviewFlow, JobForm, MetricsCharts...)
+    templates/         moldura de cada área (PageTemplate, RecruiterPageTemplate, AdminPageTemplate...)
+  pages/               uma tela por arquivo; pages/admin/ para o painel
+  services/            chamadas à API (fetch + mensagens de erro em pt-BR), com testes *.test.ts
+  hooks/ contexts/     sessão (AuthContext), perfil (useCandidateProfile), gravação de voz...
+  utils/ types/ content/  regras puras (com testes), tipos do contrato e textos (ajuda, termos)
+e2e/                   Playwright: *.spec.ts, fixtures/ (mockApi, dados, sessões, shot)
+docs/                  API.md, DESIGN.md (tokens), estados-das-telas.md
+```
 
 ## Melhorar meu currículo com IA
 Diferencial do produto, em `/melhorar-curriculo` (só candidato). Entradas: cartão "Melhore seu currículo com ajuda da IA" em `/vagas` e em `/meu-perfil`.
@@ -40,8 +94,9 @@ Chamadas em `src/services/jobPrepApi.ts` (contrato `/profiles/me/vagas/:id/prepa
 
 Chamadas em `src/services/candidateSearchApi.ts` (contrato no README do backend).
 
-## Variáveis de build
-- `VITE_API_URL`: URL da API
+## Variáveis de build (`VITE_*`)
+O Vite grava as variáveis no build; mudar depois exige um build novo.
+- `VITE_API_URL`: URL da API. Padrão: `https://senior-api.zoryuz.com` (produção). Local: `http://localhost:8080`. No e2e: `http://api.test`. A imagem Docker não recebe `VITE_API_URL` como `--build-arg`, então o `environment` do `docker-compose.yaml` não muda o build e ela usa o padrão.
 - `VITE_CONTACT_EMAIL`: e-mail de contato da página `/ajuda` (opcional; sem ele, usa o da Política de Privacidade). No Docker: `--build-arg VITE_CONTACT_EMAIL=...`
 
 ## Tecnologias
@@ -50,7 +105,7 @@ TypeScript strict, TailwindCSS 4, tokens via `@theme`
 ## Rede
 `conecta-senior-network`
 
-## Como subir
+## Como subir (Docker)
 ```bash
-docker compose up -d
+docker compose up -d front    # nginx servindo o build em http://localhost:8050
 ```

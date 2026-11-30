@@ -199,7 +199,7 @@ export default function MinhasVagasPage() {
         {!loading && !error && visible.length > 0 && (
           <>
             {/* Desktop: table */}
-            <table className="hidden md:table w-full text-left text-sm" data-testid="jobs-table">
+            <table className="hidden lg:table w-full text-left text-sm" data-testid="jobs-table">
               <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
                 <tr>
                   <th scope="col" className="px-5 py-2.5">Vaga</th>
@@ -249,7 +249,7 @@ export default function MinhasVagasPage() {
             </table>
 
             {/* Mobile: list */}
-            <ul className="md:hidden divide-y divide-slate-100" data-testid="jobs-list">
+            <ul className="lg:hidden divide-y divide-slate-100" data-testid="jobs-list">
               {visible.map(j => (
                 <li key={j.id} className="px-4 py-4">
                   <div className="flex items-start justify-between gap-3">

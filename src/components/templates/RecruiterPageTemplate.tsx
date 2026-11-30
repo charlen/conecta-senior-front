@@ -67,7 +67,7 @@ export function RecruiterPageTemplate({ children, current, onNavigate, width = '
             <span className="text-lg font-extrabold tracking-tight text-slate-900">Conecta Sênior</span>
             <span className="rounded-md bg-slate-900 px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide text-white">Empresas</span>
           </a>
-          <nav aria-label="Navegação da empresa" className="hidden md:flex items-center gap-1 ml-4">
+          <nav aria-label="Navegação da empresa" className="hidden lg:flex items-center gap-1 ml-4">
             {NAV.map(item => link(item))}
           </nav>
           <div className="ml-auto flex items-center gap-3">
@@ -81,7 +81,7 @@ export function RecruiterPageTemplate({ children, current, onNavigate, width = '
             </button>
           </div>
         </div>
-        <nav aria-label="Navegação da empresa" className="md:hidden grid grid-cols-5 gap-1 border-t border-slate-100 px-2 py-1.5">
+        <nav aria-label="Navegação da empresa" className="lg:hidden grid grid-cols-5 gap-1 border-t border-slate-100 px-2 py-1.5">
           {NAV.map(item => link(item, true))}
         </nav>
       </header>

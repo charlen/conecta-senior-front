@@ -37,6 +37,8 @@ const snapshot = (d: Draft) => JSON.stringify(plain(d))
 
 type Removal = { block: number; question?: number }
 
+const NOT_FOUND = 'Este roteiro não existe ou foi excluído.'
+
 /** /admin/roteiros/:id: edits a draft (CS-1035); published/archived versions are read-only. */
 export default function AdminRoteiroEditorPage({ id }: { id: number }) {
   const [script, setScript] = useState<InterviewScript | null>(null)
@@ -74,7 +76,9 @@ export default function AdminRoteiroEditorPage({ id }: { id: number }) {
   const dirty = !!draft && !readOnly && snapshot(draft) !== saved
   const guard = useUnsavedChangesGuard(dirty)
 
+  const [loadKey, setLoadKey] = useState(0)
   useEffect(() => {
+    setLoadError('')
     getScript(id)
       .then(s => {
         const d = withKeys(s)
@@ -82,8 +86,8 @@ export default function AdminRoteiroEditorPage({ id }: { id: number }) {
         setDraft(d)
         setSaved(snapshot(d))
       })
-      .catch(e => setLoadError(e instanceof AdminApiError && e.status === 404 ? 'Este roteiro não existe ou foi excluído.' : e.message))
-  }, [id])
+      .catch(e => setLoadError(e instanceof AdminApiError && e.status === 404 ? NOT_FOUND : e.message))
+  }, [id, loadKey])
   // Voice profiles for the "Voz da entrevistadora" select (CS-1069); the editor works without them.
   useEffect(() => {
     listVoiceProfiles()
@@ -247,9 +251,14 @@ export default function AdminRoteiroEditorPage({ id }: { id: number }) {
             <Alerta tipo="erro" titulo="Não foi possível abrir o roteiro">
               {loadError}
             </Alerta>
+            {loadError !== NOT_FOUND && (
+              <Button size="md" variant="primary" className="mt-4" onClick={() => setLoadKey(k => k + 1)}>
+                Tentar de novo
+              </Button>
+            )}
           </div>
         ) : (
-          <div className="mt-10 flex items-center gap-3 text-lg text-slate-600">
+          <div className="mt-10 flex items-center gap-3 text-lg text-slate-600" role="status">
             <Spinner /> Carregando roteiro…
           </div>
         )}

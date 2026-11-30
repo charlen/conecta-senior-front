@@ -640,6 +640,27 @@ Comentários do usuário nos prints, repassados como tarefas com critérios: cam
 **Validação:** `npm run lint`, `npm run build`, vitest e E2E (Playwright no Docker) desktop e mobile.
 
 
+## 2026-11-30 CS-1054: voz (STT e TTS) configurável sem deploy (Claude Code)
+
+**O que foi pedido:** trocar no painel os endereços do Whisper e do OmniVoice, idioma, voz, velocidade, tempo máximo e cache da voz (ambiente como base, banco prevalece, cache de 5 min), com confirmação ao trocar endereço, histórico e um teste rápido de transcrição e fala na tela.
+**Como foi pedido:** agente Claude Code (Opus) em paralelo com outros; worktree próprio na branch `feat/voz-config`, backend na branch de mesmo nome; sem merge.
+**O que foi entregue:** grupo "Voz: transcrição e fala" no `AiConfigPanel` (lista fechada para idioma e modo, confirmação para endereços), componente `VoiceQuickTest` (transcrever um arquivo, ouvir uma frase, testar os dois serviços via `GET /admin/voice/health`) e `getVoiceHealth` em `services/adminApi.ts`. `AdminIaVozPage` não foi alterada.
+**Validação:** `npm run lint`, `npm run build`, vitest e E2E (`e2e/admin-voz-config.spec.ts`, prints a90–a92) desktop e mobile.
+
+## 2026-11-30 CS-984/986/1059: impacto das melhorias no painel (Claude Code, agente impacto)
+
+**O que foi pedido:** mostrar no painel se quem aceita melhorias da IA ou termina a entrevista tem matching melhor e mais retorno das empresas, deixando claro que é correlação e escondendo grupos pequenos.
+**Como foi pedido:** agente Claude Code (Opus) em paralelo; worktree próprio na branch `feat/metricas-impacto` (front e backend); sem merge.
+**O que foi entregue:** `ImpactSection` (nova seção no fim de `AdminMetricasPage`, mudança de 2 linhas na página), `getImpactMetrics` e mocks e2e.
+**Validação:** `npm run lint`, `npm run build`, vitest e E2E (Playwright no Docker) desktop e mobile.
+## 2026-11-30 CS-1080: estados de carregando, vazio e erro em todas as telas + README (Claude Code, agente estados-readme)
+
+**O que foi pedido:** inventário de todas as telas com estados de carregando, vazio e erro com "Tentar de novo", responsividade no celular e no tablet, e README de como rodar o projeto.
+**Como foi pedido:** agente Claude Code (Opus) em paralelo com os agentes de acessibilidade; worktree próprio na branch `feat/estados-readme` (backend: mesma branch, só README); sem merge.
+**O que foi entregue:** `docs/estados-das-telas.md`; correções pequenas e locais com os padrões existentes (Spinner, caixa `role="alert"` com "Tentar de novo"), sem componente novo; projeto `tablet` e fumaça de rolagem horizontal; README do front e passo a passo de primeiro uso no backend.
+**Validação:** `npm run lint`, `npm run build`, vitest e e2e via Docker (specs próprios e suíte completa).
+
+
 ---
 
 ## 2026-11-30 - Lacunas das jornadas da empresa e do sênior, CS-1081/1082 (Claude Code, agente lacunas-jornadas)
