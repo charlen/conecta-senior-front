@@ -4,11 +4,13 @@
  *   GET /admin/metrics/interview?de=&ate=        -> funnel per question and script version
  *   GET /admin/metrics/profile-strength?de=&ate= -> profile score before/after the interview
  *   GET /admin/metrics/suggestions?de=&ate=      -> accepted/edited/refused per type and origin
+ *   GET /admin/metrics/impact?de=&ate=           -> matching before/after the 1st improvement and groups with × without
  * 400 invalid_period when `de` is after `ate`. Aggregates only: no personal data.
  *
  * HOW TO EXTEND
  * - `useAdminMetrics(api)` after `useAdminPanel(api)`; pass `{ empty: true }` for a period with no data.
  * - Override one endpoint with `api.on(...)` (the last registered wins), e.g. a 500.
+ * - Impact: `{ impact: 'small' }` returns groups under 5 people (numbers hidden by the backend).
  */
 import type { MockApi, MockReply, MockRequest } from './mockApi'
 
@@ -133,13 +135,83 @@ export const SUGGESTION_METRICS = {
   por_tipo_e_origem: CROSS
 }
 
+const metric = (chave: string, rotulo: string, total: number, n: number, comAlgum: number) => ({
+  chave,
+  rotulo,
+  total,
+  media_por_perfil: Math.round((100 * total) / n) / 100,
+  perfis_com_algum: comAlgum,
+  taxa_perfis: Math.round((1000 * comAlgum) / n) / 10
+})
+const group = (grupo: string, rotulo: string, n: number, v: [number, number][]) => ({
+  grupo,
+  rotulo,
+  n,
+  oculto: false,
+  taxa_aceite_interesse: v[1][0] ? Math.round((1000 * v[2][0]) / v[1][0]) / 10 : 0,
+  metricas: [
+    metric('candidaturas', 'Candidaturas enviadas', v[0][0], n, v[0][1]),
+    metric('interesses_recebidos', 'Interesses de empresas recebidos', v[1][0], n, v[1][1]),
+    metric('interesses_aceitos', 'Interesses aceitos pela pessoa', v[2][0], n, v[2][1]),
+    metric('visualizacoes', 'Perfil aberto por empresas', v[3][0], n, v[3][1]),
+    metric('aparicoes_busca', 'Aparições em buscas de empresas', v[4][0], n, v[4][1])
+  ]
+})
+const hidden = (grupo: string, rotulo: string, n: number) => ({ grupo, rotulo, n, oculto: true, taxa_aceite_interesse: 0, metricas: [] })
+const AVISO = 'Isto mostra correlação, não causa: quem usa as melhorias pode ser quem já está mais ativo na busca por vaga.'
+
+export const IMPACT_METRICS = {
+  min_grupo: 5,
+  aviso: AVISO,
+  visualizacoes_desde: '2026-11-30',
+  matching: {
+    top_n: 10, com_foto: 38, comparaveis: 34, oculto: false, media_antes: 61.4, media_depois: 68.9, variacao: 7.5,
+    mesmas_vagas: 212, mesmas_media_antes: 63.2, mesmas_media_depois: 69.7, posicao_media_antes: 5.6, posicao_media_depois: 3.9,
+    melhoraram: 26, iguais: 5, pioraram: 3, desde: '2026-11-30'
+  },
+  comparacoes: [
+    {
+      criterio: 'melhorias',
+      titulo: 'Aceitou melhorias da IA no perfil',
+      grupos: [
+        group('com', 'Aceitou ou editou melhorias', 64, [[71, 38], [22, 17], [13, 11], [140, 45], [512, 58]]),
+        group('sem', 'Não aceitou melhorias', 182, [[96, 51], [19, 15], [8, 7], [205, 70], [930, 121]])
+      ]
+    },
+    {
+      criterio: 'entrevista',
+      titulo: 'Terminou a entrevista por voz',
+      grupos: [
+        group('com', 'Terminou a entrevista', 29, [[40, 20], [12, 10], [8, 7], [77, 22], [260, 27]]),
+        group('sem', 'Não terminou a entrevista', 217, [[127, 69], [29, 22], [13, 11], [268, 93], [1182, 152]])
+      ]
+    }
+  ]
+}
+
+const IMPACT_SMALL = {
+  min_grupo: 5,
+  aviso: AVISO,
+  visualizacoes_desde: '',
+  matching: { ...IMPACT_METRICS.matching, com_foto: 3, comparaveis: 3, oculto: true, desde: '2026-11-30' },
+  comparacoes: [
+    { criterio: 'melhorias', titulo: 'Aceitou melhorias da IA no perfil', grupos: [hidden('com', 'Aceitou ou editou melhorias', 3), group('sem', 'Não aceitou melhorias', 41, [[9, 6], [2, 2], [1, 1], [0, 0], [0, 0]])] },
+    { criterio: 'entrevista', titulo: 'Terminou a entrevista por voz', grupos: [hidden('com', 'Terminou a entrevista', 2), group('sem', 'Não terminou a entrevista', 42, [[9, 6], [2, 2], [1, 1], [0, 0], [0, 0]])] }
+  ]
+}
+
 const EMPTY = {
   interview: { iniciadas: 0, concluidas: 0, em_andamento: 0, abandonadas: 0, versoes: [] },
   strength: { concluidas: 0, com_medicao: 0, media_antes: 0, media_depois: 0, ganho_medio: 0, melhoraram: 0, iguais: 0, pioraram: 0, secoes: [] },
-  suggestions: { geral: rate('', '', 0, 0, 0), por_tipo: [], por_origem: [], por_tipo_e_origem: [] }
+  suggestions: { geral: rate('', '', 0, 0, 0), por_tipo: [], por_origem: [], por_tipo_e_origem: [] },
+  impact: {
+    min_grupo: 5, aviso: AVISO, visualizacoes_desde: '',
+    matching: { ...IMPACT_METRICS.matching, com_foto: 0, comparaveis: 0, oculto: true, desde: '' },
+    comparacoes: IMPACT_METRICS.comparacoes.map(c => ({ ...c, grupos: c.grupos.map(g => hidden(g.grupo, g.rotulo, 0)) }))
+  }
 }
 
-export function useAdminMetrics(api: MockApi, opts: { empty?: boolean } = {}) {
+export function useAdminMetrics(api: MockApi, opts: { empty?: boolean; impact?: 'small' } = {}) {
   const reply = (body: object) => (req: MockRequest) => {
     const denied = needAdmin(req)
     if (denied) return denied
@@ -150,4 +222,5 @@ export function useAdminMetrics(api: MockApi, opts: { empty?: boolean } = {}) {
   api.on('GET /admin/metrics/interview', reply(opts.empty ? EMPTY.interview : INTERVIEW_METRICS))
   api.on('GET /admin/metrics/profile-strength', reply(opts.empty ? EMPTY.strength : PROFILE_STRENGTH))
   api.on('GET /admin/metrics/suggestions', reply(opts.empty ? EMPTY.suggestions : SUGGESTION_METRICS))
+  api.on('GET /admin/metrics/impact', reply(opts.empty ? EMPTY.impact : opts.impact === 'small' ? IMPACT_SMALL : IMPACT_METRICS))
 }

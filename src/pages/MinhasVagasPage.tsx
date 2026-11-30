@@ -103,12 +103,12 @@ export default function MinhasVagasPage() {
     <RecruiterPageTemplate current="/minhas-vagas">
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="min-w-0">
-          <a href="/empresa/painel" className="text-sm font-semibold text-primary hover:underline focus:outline-none focus:ring-4 focus:ring-primary/30 rounded">← Painel da empresa</a>
+          <a href="/empresa/painel" className="inline-flex min-h-[48px] items-center text-base font-semibold text-primary hover:underline focus:outline-none focus:ring-4 focus:ring-primary/30 rounded">← Painel da empresa</a>
           <h1 className="mt-1 text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900 break-words" data-testid="company-title">
             {loading ? 'Minhas vagas' : company?.company_name || 'Minhas vagas'}
           </h1>
           {!loading && (
-            <a href="/minha-empresa" className="mt-1 inline-block text-sm font-semibold text-primary hover:underline focus:outline-none focus:ring-4 focus:ring-primary/30 rounded">
+            <a href="/minha-empresa" className="inline-flex min-h-[48px] items-center text-base font-semibold text-primary hover:underline focus:outline-none focus:ring-4 focus:ring-primary/30 rounded">
               {company ? 'Editar dados da empresa' : 'Cadastrar dados da empresa'}
             </a>
           )}
@@ -160,7 +160,7 @@ export default function MinhasVagasPage() {
                   type="button"
                   aria-pressed={filter === f.value}
                   onClick={() => setFilter(f.value)}
-                  className={`min-h-[36px] whitespace-nowrap rounded-lg px-3 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer ${
+                  className={`min-h-[48px] whitespace-nowrap rounded-lg px-3 text-base font-semibold focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer ${
                     filter === f.value ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -199,7 +199,7 @@ export default function MinhasVagasPage() {
         {!loading && !error && visible.length > 0 && (
           <>
             {/* Desktop: table */}
-            <table className="hidden md:table w-full text-left text-sm" data-testid="jobs-table">
+            <table className="hidden lg:table w-full text-left text-sm" data-testid="jobs-table">
               <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
                 <tr>
                   <th scope="col" className="px-5 py-2.5">Vaga</th>
@@ -234,11 +234,11 @@ export default function MinhasVagasPage() {
                     <td className="px-5 py-3 align-top">
                       <div className="flex justify-end gap-2">
                         <a href={candidatesHref(j.id)} aria-label={`Ver candidatos de ${j.title}`}
-                          className="inline-flex min-h-[36px] items-center whitespace-nowrap rounded-lg bg-primary px-3 text-sm font-semibold text-white hover:brightness-95 focus:outline-none focus:ring-4 focus:ring-primary/30">
+                          className="inline-flex min-h-[48px] items-center whitespace-nowrap rounded-lg bg-primary px-3 text-base font-semibold text-white hover:brightness-95 focus:outline-none focus:ring-4 focus:ring-primary/30">
                           Ver candidatos
                         </a>
                         <a href={editHref(j.id)} aria-label={`Editar ${j.title}`}
-                          className="inline-flex min-h-[36px] items-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-primary/30">
+                          className="inline-flex min-h-[48px] items-center rounded-lg border border-slate-300 bg-white px-3 text-base font-semibold text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-primary/30">
                           Editar
                         </a>
                       </div>
@@ -249,7 +249,7 @@ export default function MinhasVagasPage() {
             </table>
 
             {/* Mobile: list */}
-            <ul className="md:hidden divide-y divide-slate-100" data-testid="jobs-list">
+            <ul className="lg:hidden divide-y divide-slate-100" data-testid="jobs-list">
               {visible.map(j => (
                 <li key={j.id} className="px-4 py-4">
                   <div className="flex items-start justify-between gap-3">
@@ -265,11 +265,11 @@ export default function MinhasVagasPage() {
                   </p>
                   <div className="mt-3 grid grid-cols-2 gap-2">
                     <a href={candidatesHref(j.id)} aria-label={`Ver candidatos de ${j.title}`}
-                      className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-primary px-3 text-sm font-semibold text-white focus:outline-none focus:ring-4 focus:ring-primary/30">
+                      className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-primary px-3 text-base font-semibold text-white focus:outline-none focus:ring-4 focus:ring-primary/30">
                       Ver candidatos
                     </a>
                     <a href={editHref(j.id)} aria-label={`Editar ${j.title}`}
-                      className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 focus:outline-none focus:ring-4 focus:ring-primary/30">
+                      className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-slate-300 bg-white px-3 text-base font-semibold text-slate-700 focus:outline-none focus:ring-4 focus:ring-primary/30">
                       Editar
                     </a>
                   </div>

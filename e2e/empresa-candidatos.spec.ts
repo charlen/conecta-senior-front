@@ -119,7 +119,7 @@ test.describe('Empresa: perfil do candidato e Demonstrar interesse', () => {
     store.interests[0].responded_at = '2026-12-01T12:00:00.000Z'
     await page.reload()
     await expect(page.getByTestId('contact-block')).toBeVisible()
-    await expect(page.getByRole('link', { name: /Ligar para José Carlos Almeida/ })).toBeVisible()
+    await expect(page.getByRole('link', { name: /Ligar .* para José Carlos Almeida/ })).toBeVisible()
     await expect(page.getByText('jose.almeida@example.com')).toBeVisible()
     await shot(page, info, 'c08-perfil-contato-liberado', 'Perfil do candidato: a pessoa aceitou e o contato foi liberado',
       'Com o aceite, aparecem WhatsApp, telefone e e-mail do candidato.')

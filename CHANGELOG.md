@@ -2,6 +2,41 @@
 
 ## [Unreleased]
 
+### Added (CS-1012/1013: observabilidade da IA)
+- "IA e voz": "Uso da IA" com chamadas, erros, tempo típico (p50) e nos piores casos (p95), tokens e custo estimado do externo, por provedor, tipo de uso ou dia (`GET /admin/ai/usage`); "Linha do tempo da IA" com cada troca de provedor, motivo e aviso enviado (`GET /admin/ai/breaker/events`); seção "Custo e alertas" (preço do externo por milhão de tokens, aviso por e-mail)
+### Added (CS-1079: acessibilidade das telas da empresa e do admin)
+- `e2e/a11y-empresa-admin.spec.ts` com `@axe-core/playwright` (WCAG 2.0/2.1/2.2 A e AA) em todas as telas da empresa (`/empresa/painel`, `/empresa/buscar`, `/empresa/candidatos/:id`, `/minhas-vagas` e `/empresa/vagas`, `/vagas/nova`, `/vagas/editar/:id`, `/vagas/:id/candidatos` e `/empresa/vagas/:id/candidatos`, `/minha-empresa`, `/empresas`, `/empresas/cadastro`) e do admin (roteiros, comparar, editor, testar, publicar, arquivada, IA e voz, voz da entrevistadora, entrevistas, métricas com as tabelas alternativas), em desktop e celular, com estados de carregando, vazio e erro; alvos menores que 44px também reprovam
+- Fluxos só com teclado: criar vaga, mudar status, buscar e demonstrar interesse, editar e publicar roteiro, ações manuais da IA; diálogos prendem o foco, Esc cancela e o foco volta ao botão
+
+### Fixed (CS-1079)
+- Revisão da vaga: `<dl>` com `dt`/`dd` direto no grupo (o botão "Alterar" fica num `dd`)
+- Nome acessível começa pelo texto visível (WCAG 2.5.3): "Ligar (11) … para Nome", "Ver na vaga: candidatos de …", "Comparar com outra versão: a versão N", "Usar como base a versão N (cria um rascunho)", "Ouvir referência de …"
+- Tabelas das métricas: a área com rolagem lateral recebe foco (setas) e tem nome
+- Avatar com iniciais: texto azul mais escuro (contraste 4,48 → acima de 7)
+- Alvos de 48px nos menus da empresa e do admin (inclusive no celular, agora com fonte de 16px), "Sair", filtros e ações de Minhas vagas, links do painel, "Ver perfil completo", campos e botões do editor de roteiro, "Voltar ao normal" da velocidade da fala
+
+### Added (CS-1054: voz sem deploy)
+- `/admin/ia`, seção "Voz: transcrição e fala": endereços do Whisper e do OmniVoice, idioma (pt/en/es) e modo da voz em lista fechada, voz descrita, velocidade padrão, tempo máximo e cache, com origem, validação, histórico e "voltar ao valor do ambiente"; trocar um endereço pede confirmação
+- "Teste rápido da voz" (`VoiceQuickTest`): transcrever um arquivo curto (texto e tempo), ouvir uma frase (toca e mostra o tempo) e testar os dois serviços de uma vez (`GET /admin/voice/health`, com latência e erro de cada um)
+- `AiConfigItem` ganha `grupo: 'voz'`, `tipo: 'opcao' | 'frase'`, `opcoes` e `confirmar`; `getVoiceHealth` (+ vitest); E2E `e2e/admin-voz-config.spec.ts` (prints a90–a92) e `seedVoiceConfig` em `fixtures/adminIaData.ts`
+
+### Added (CS-984 / CS-986 / CS-1059: impacto das melhorias)
+- Seção "Impacto" em `/admin/metricas` (`ImpactSection`, busca `GET /admin/metrics/impact` com o período da página): compatibilidade com as vagas antes da primeira melhoria e hoje (top 10, mesmas vagas e posição média) e comparação de quem aceitou melhorias ou terminou a entrevista com quem não (candidaturas, interesses recebidos e aceitos, perfil aberto por empresas, aparições em busca), com o n de cada grupo, aviso "correlação, não causa", grupos com menos de 5 pessoas escondidos, tabela alternativa aos gráficos e estados de carregando, vazio e erro
+- `getImpactMetrics`/`toImpactMetrics` em `services/adminMetricsApi.ts` (+ vitest); E2E em `admin-metricas.spec.ts`, prints a63 e a63b
+
+### Added (CS-1080: estados de carregando, vazio e erro + README)
+- "Tentar de novo" nas telas que mostravam o erro sem saída: `/vagas` (vagas sugeridas), `/meu-perfil` e `/comecar/revisao` (`useCandidateProfile().reload`), `/admin/metricas` (por parte), `/admin/roteiros/:id` (exceto roteiro inexistente), `/admin/ia` (sem leitura anterior), `/verificar` e `/confirm` (com "Ir para Entrar" e mensagem em pt-BR simples)
+- `/vagas`: spinner no carregando e busca sem resultado com "Ver todas as vagas"
+- Responsividade no tablet (768 px): menu do topo da empresa e tabela de `/minhas-vagas` só a partir de 1024 px; seletor de versão em `/admin/metricas` não estoura a largura
+- Projeto Playwright `tablet` e `e2e/responsivo.spec.ts` (todas as telas, sem rolagem horizontal, desktop/mobile/tablet); `e2e/estados.spec.ts` (prints j01–j06)
+- `docs/estados-das-telas.md` (página × carregando × vazio × erro × responsivo) e README com como rodar, e2e, capturas, galeria, `VITE_*`, papéis e pastas
+### Added (CS-1081/1082: lacunas das jornadas da empresa e do sênior)
+- `/empresas`: página pública para recrutadores (como funciona, por que contratar, chamada para o cadastro); link "Sou empresa e quero contratar" na página inicial
+- `/empresas/cadastro`: cadastro que já começa como empresa (pula a escolha do tipo; "Voltar" mostra a escolha com "Quero contratar" marcado)
+- Dados da empresa: CNPJ conferido pelos dígitos verificadores e bloco "Contato do recrutador" (nome e telefone com DDD, opcionais) em `/minha-empresa` e no passo 1 da nova vaga
+- Candidatos da vaga separados em "Quem se candidatou" e "Sugeridos pelo sistema", cada grupo do mais compatível para o menos (a posição "Nº mais compatível" continua geral)
+- Caminhos `/empresa/vagas` (Minhas vagas) e `/empresa/vagas/:id/candidatos` (candidatos da vaga), além dos atuais
+
 ### Added (#971 #972 #974: preparar candidatura)
 - `/vagas/:id/preparar`: o que a vaga pede × perfil, currículo adaptado à vaga (diff, aceitar/editar/manter, bloqueadas, `[?]`, ordem das habilidades), carta de apresentação no tom escolhido e PDF acessível; nada altera o perfil base; "enviar junto com a candidatura" opcional
 - Link "Adaptar currículo e carta para esta vaga" no `JobCard` (prop `prepareHref`) e bloco "Baixar meu currículo" em `/meu-perfil`

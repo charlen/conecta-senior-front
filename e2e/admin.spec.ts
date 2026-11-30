@@ -76,7 +76,7 @@ test.describe('Painel administrativo', () => {
     await expect(page.getByRole('list', { name: 'Versões publicadas' }).getByRole('listitem')).toHaveText([/Versão 2\s*Publicado/, /Versão 1\s*Arquivado/])
     await expect(page.getByText('Nenhum rascunho.')).toBeVisible()
     await shot(page, info, 'a01-admin-roteiros', 'Painel admin: roteiros da entrevista (em uso, rascunhos e histórico de versões)', {
-      change: 'Mudou: cada versão do histórico ganhou o botão "Comparar com…", que mostra o que mudou entre duas versões do roteiro.'
+      change: 'Mudou: cada versão do histórico ganhou o botão "Comparar com…", que mostra o que mudou entre duas versões do roteiro. Acessibilidade: menu, “Sair” e botões com 48px.'
     })
 
     // A draft appears in its own section and can be deleted after a confirmation
@@ -106,7 +106,7 @@ test.describe('Painel administrativo', () => {
     await expect(preview).not.toContainText('Prefere trabalhar meio período') // disabled question is not spoken
     await expect(actions(page)).toContainText('Nenhuma alteração.')
     await shot(page, info, 'a02-admin-editor-rascunho', 'Painel admin: editor do rascunho com entrevistadora, blocos, perguntas e prévia da fala', {
-      change: 'Mudou: a prévia da fala marca a abertura e o encerramento, com botões para ouvi-los na voz do roteiro, e o editor ganhou a área "Testar uma pergunta", que simula a resposta de um candidato e mostra o que a IA faria.'
+      change: 'Mudou: a prévia da fala marca a abertura e o encerramento, com botões para ouvi-los na voz do roteiro, e o editor ganhou a área "Testar uma pergunta", que simula a resposta de um candidato e mostra o que a IA faria. Acessibilidade: campos, setas e botões com 48px e “Ouvir a abertura/o encerramento” com letra maior.'
     })
 
     // Open a question, edit it, move it up and turn it off
@@ -231,8 +231,10 @@ test.describe('Painel administrativo', () => {
     await expect(perfil(page, 'Lia calma')).toBeVisible()
     expect(api.calls).toContain('GET /admin/ai/status')
     await shot(page, info, 'a09-admin-ia-voz', 'Painel admin: IA e voz (situação, tempo de resposta, ações, configurações e voz)', {
+      // No celular a página inteira passa do limite de altura de uma captura (32767 px): mostra só o começo.
+      fullPage: !isMobile(info.project.name),
       change:
-        'Mudou: a situação se atualiza sozinha e explica cada estado em linguagem simples; entraram o tempo de resposta, as ações manuais, as configurações editáveis com histórico e um aviso discreto sobre o estado guardado na memória da API.'
+        'Mudou: a situação se atualiza sozinha e explica cada estado em linguagem simples; entraram o tempo de resposta, as ações manuais, as configurações editáveis com histórico e um aviso discreto sobre o estado guardado na memória da API. Entraram também a linha do tempo das trocas de provedor, o uso da IA (chamadas, erros, tempos e tokens) e a seção "Custo e alertas" (no celular, a captura mostra só o começo da página, que ficou longa demais para uma imagem).'
     })
   })
 
@@ -451,7 +453,7 @@ test.describe('Painel administrativo', () => {
     })
 
     // Listen to a reference (fetched once, then played)
-    await perfil(page, 'Lia animada').getByRole('button', { name: 'Ouvir a referência de Lia animada' }).click()
+    await perfil(page, 'Lia animada').getByRole('button', { name: 'Ouvir referência de Lia animada' }).click()
     await expect.poll(() => plays(page)).toBe(1)
     expect(api.calls).toContain('GET /admin/voice/profiles/2/audio')
 

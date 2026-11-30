@@ -160,7 +160,29 @@ export function maskCNPJ(value: string): string {
     .replace(/(\d{4})(\d)/, '$1-$2')
 }
 
-export const COMPANY_FIELD_ORDER: CompanyField[] = ['company_name', 'cnpj', 'website']
+export const COMPANY_FIELD_ORDER: CompanyField[] = ['company_name', 'cnpj', 'website', 'recruiter_name', 'recruiter_phone']
+
+/** CNPJ check digits (module 11), same rule as the backend `company.ValidCNPJ`. */
+export function isValidCNPJ(value: string): boolean {
+  const d = cnpjDigits(value)
+  if (d.length !== 14 || /^(\d)\1{13}$/.test(d)) return false
+  const digit = (n: number) => {
+    const weights = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2].slice(13 - n)
+    const sum = weights.reduce((acc, w, i) => acc + Number(d[i]) * w, 0)
+    const r = sum % 11
+    return r < 2 ? 0 : 11 - r
+  }
+  return Number(d[12]) === digit(12) && Number(d[13]) === digit(13)
+}
+
+/** (11) 98765-4321 / (11) 3456-7890 as the user types (up to 11 digits). */
+export function maskPhone(value: string): string {
+  const d = value.replace(/\D/g, '').slice(0, 11)
+  if (d.length <= 2) return d ? `(${d}` : ''
+  if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`
+  if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`
+  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`
+}
 
 /**
  * The backend only accepts http(s):// URLs; people type "www.empresa.com.br".
@@ -179,7 +201,11 @@ export function validateCompany(v: CompanyInput): CompanyErrors {
   else if (name.length < 2) errors.company_name = 'O nome precisa ter pelo menos 2 caracteres.'
   const cnpj = cnpjDigits(v.cnpj)
   if (cnpj && cnpj.length !== 14) errors.cnpj = 'O CNPJ tem 14 números. Confira ou deixe em branco.'
+  else if (cnpj && !isValidCNPJ(cnpj)) errors.cnpj = 'Este CNPJ não existe. Confira os números no cartão CNPJ da empresa.'
   const site = normalizeWebsite(v.website)
   if (site && !/^https?:\/\/[^\s/.]+(\.[^\s/.]+)+(\/\S*)?$/i.test(site)) errors.website = 'Informe um endereço como https://suaempresa.com.br'
+  if ((v.recruiter_name ?? '').trim().length > 120) errors.recruiter_name = 'O nome pode ter no máximo 120 caracteres.'
+  const phone = (v.recruiter_phone ?? '').replace(/\D/g, '')
+  if (phone && (phone.length < 10 || phone.length > 13)) errors.recruiter_phone = 'Confira o telefone: use DDD + número, por exemplo (11) 98765-4321.'
   return errors
 }

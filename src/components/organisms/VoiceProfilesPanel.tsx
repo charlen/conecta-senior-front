@@ -29,7 +29,7 @@ const SOURCE_TEXT = {
   instruct: 'Nenhuma voz de referência: o serviço cria uma voz feminina genérica, que pode mudar de uma frase para outra. Cadastre e ative uma voz abaixo.'
 }
 
-const inputClass = 'w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 focus:outline-none focus:ring-4 focus:ring-primary/30'
+const inputClass = 'min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 focus:outline-none focus:ring-4 focus:ring-primary/30'
 
 function seconds(ms: number): string {
   return ms > 0 ? `${(ms / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} s` : ''
@@ -221,7 +221,7 @@ export function VoiceProfilesPanel() {
                         <>
                           <blockquote className="mt-2 border-l-4 border-slate-300 pl-3 text-base text-slate-800">“{p.ref_text}”</blockquote>
                           <div className="mt-3 flex flex-wrap gap-2">
-                            <Button size="md" variant="secondary" disabled={player.loading === refKey} aria-label={`${player.playing === refKey ? 'Parar' : 'Ouvir'} a referência de ${p.name}`} onClick={() => listen(p)}>
+                            <Button size="md" variant="secondary" disabled={player.loading === refKey} aria-label={`${player.loading === refKey ? 'Carregando' : player.playing === refKey ? 'Parar' : 'Ouvir referência'} de ${p.name}`} onClick={() => listen(p)}>
                               {player.loading === refKey ? 'Carregando…' : player.playing === refKey ? 'Parar' : 'Ouvir referência'}
                             </Button>
                             {!p.active && (

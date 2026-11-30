@@ -107,7 +107,7 @@ test.describe('Minhas vagas (/minhas-vagas)', () => {
     await expect(stats).toContainText('Candidaturas9')
     expect(api.calls).toEqual(expect.arrayContaining(['GET /companies/me', 'GET /companies/me/jobs']))
     await shot(page, info, '60-minhas-vagas-lista', 'Minhas vagas: lista com vagas abertas, pausada e encerrada', {
-      change: 'Mudou: os status agora são Aberta, Pausada e Encerrada, e cada vaga tem botões para pausar, encerrar, retomar ou reabrir (com confirmação).'
+      change: 'Mudou: os status agora são Aberta, Pausada e Encerrada, e cada vaga tem botões para pausar, encerrar, retomar ou reabrir (com confirmação). Acessibilidade: filtros, “Ver candidatos” e “Editar” com 48px e letra maior; menu com 48px.'
     })
 
     const frozen = page.getByRole('group', { name: 'Filtrar por status' }).getByRole('button', { name: /^Pausadas/ })
@@ -116,7 +116,7 @@ test.describe('Minhas vagas (/minhas-vagas)', () => {
     await expectJobsView(page, info, 1)
     await expect(jobs.item('Confeiteira(o)')).toBeVisible()
     await shot(page, info, '61-minhas-vagas-filtro-congeladas', 'Minhas vagas: filtro “Pausadas”', {
-      change: 'Mudou: o filtro “Congeladas” virou “Pausadas” e a vaga pausada mostra os botões Retomar e Encerrar.'
+      change: 'Mudou: o filtro “Congeladas” virou “Pausadas” e a vaga pausada mostra os botões Retomar e Encerrar. Acessibilidade: filtros e botões com 48px e letra maior.'
     })
   })
 
@@ -203,7 +203,7 @@ test.describe('Painel da empresa (/empresa/painel)', () => {
     await expect(page.getByText('helena.rocha@example.com')).toHaveCount(0)
     expect(api.calls).toContain('GET /companies/me/dashboard')
     await shot(page, info, 'b01-painel-empresa', 'Painel da empresa: vagas abertas, candidaturas novas e candidatos sugeridos', {
-      change: 'Tela nova: página inicial da empresa com resumo das vagas e candidaturas, atalhos para publicar vaga e buscar candidatos, candidaturas recentes e candidatos sugeridos com a compatibilidade.'
+      change: 'Tela nova: página inicial da empresa com resumo das vagas e candidaturas, atalhos para publicar vaga e buscar candidatos, candidaturas recentes e candidatos sugeridos com a compatibilidade. Acessibilidade: “Ver todas” e “Buscar mais candidatos” com área de toque de 48px e iniciais com mais contraste.'
     })
   })
 
@@ -240,40 +240,72 @@ test.describe('Dados da empresa (/minha-empresa)', () => {
     await expect(heading(page, 'Dados da empresa')).toBeVisible()
     const section = page.getByTestId('company-section')
     await expect(byId(page, 'company-company_name')).toHaveValue('Padaria Bom Dia')
-    await expect(byId(page, 'company-cnpj')).toHaveValue('12.345.678/0001-90')
+    await expect(byId(page, 'company-cnpj')).toHaveValue('12.345.678/0001-95')
     await expect(byId(page, 'company-website')).toHaveValue('https://padariabomdia.example.com')
+    // CS-1081: contato do recrutador
+    await expect(page.getByRole('group', { name: 'Contato do recrutador' })).toBeVisible()
+    await expect(byId(page, 'company-recruiter_name')).toHaveValue('Carla Mendes')
+    await expect(byId(page, 'company-recruiter_phone')).toHaveValue('(11) 98765-0000')
     await expect(page.getByTestId('password-section')).toContainText('rh@padariabomdia.example.com')
-    await shot(page, info, '65-minha-empresa-dados', 'Dados da empresa: nome, CNPJ, site e acesso à conta')
+    await shot(page, info, '65-minha-empresa-dados', 'Dados da empresa: nome, CNPJ, site, contato do recrutador e acesso à conta', {
+      change: 'Ganhou o bloco “Contato do recrutador” (nome e telefone com DDD) e a dica de que o CNPJ é conferido.'
+    })
 
     // Client validation (utils/jobValidation validateCompany): nothing is sent.
     await byId(page, 'company-company_name').fill('')
     await byId(page, 'company-cnpj').fill('123')
     await byId(page, 'company-website').fill('padaria')
+    await byId(page, 'company-recruiter_phone').fill('11 9876')
+    await expect(byId(page, 'company-recruiter_phone')).toHaveValue('(11) 9876')
     await section.getByRole('button', { name: 'Salvar alterações' }).click()
     await expect(fieldError(page, 'company-company_name')).toHaveText('Informe o nome da empresa.')
     await expect(fieldError(page, 'company-cnpj')).toHaveText('O CNPJ tem 14 números. Confira ou deixe em branco.')
     await expect(fieldError(page, 'company-website')).toHaveText('Informe um endereço como https://suaempresa.com.br')
+    await expect(fieldError(page, 'company-recruiter_phone')).toHaveText('Confira o telefone: use DDD + número, por exemplo (11) 98765-4321.')
     await expect(byId(page, 'company-company_name')).toBeFocused()
     expect(api.calls).not.toContain('PUT /companies/me')
-    await shot(page, info, '66-minha-empresa-erros', 'Dados da empresa: erros de validação nos campos')
+    await shot(page, info, '66-minha-empresa-erros', 'Dados da empresa: erros de validação nos campos', {
+      change: 'O telefone do recrutador também é conferido (DDD + número).'
+    })
 
-    // "www…" (what people type) is completed with https:// when the field loses focus; the backend requires the scheme.
+    // CS-1081: 14 números, mas dígitos verificadores errados
     await byId(page, 'company-company_name').fill('Padaria Bom Dia Ltda')
     await byId(page, 'company-cnpj').fill('12345678000190')
     await expect(byId(page, 'company-cnpj')).toHaveValue('12.345.678/0001-90')
+    await byId(page, 'company-recruiter_phone').fill('')
+    await section.getByRole('button', { name: 'Salvar alterações' }).click()
+    await expect(fieldError(page, 'company-cnpj')).toHaveText('Este CNPJ não existe. Confira os números no cartão CNPJ da empresa.')
+    await expect(byId(page, 'company-cnpj')).toBeFocused()
+    expect(api.calls).not.toContain('PUT /companies/me')
+    await shot(page, info, 'k01-minha-empresa-cnpj-invalido', 'Dados da empresa: CNPJ com dígitos verificadores errados', {
+      change: 'Novo: o CNPJ é conferido pelos dígitos verificadores, no navegador e no servidor, com mensagem simples.'
+    })
+
+    // "www…" (what people type) is completed with https:// when the field loses focus; the backend requires the scheme.
+    await byId(page, 'company-company_name').fill('Padaria Bom Dia Ltda')
+    await byId(page, 'company-cnpj').fill('12345678000195')
+    await expect(byId(page, 'company-cnpj')).toHaveValue('12.345.678/0001-95')
+    await byId(page, 'company-recruiter_name').fill('Carla Mendes Souza')
+    await byId(page, 'company-recruiter_phone').fill('11987654321')
+    await expect(byId(page, 'company-recruiter_phone')).toHaveValue('(11) 98765-4321')
     await byId(page, 'company-website').fill('www.padariabomdia.com.br')
     await byId(page, 'company-website').blur()
     await expect(byId(page, 'company-website')).toHaveValue('https://www.padariabomdia.com.br')
     await expect(fieldError(page, 'company-website')).toHaveCount(0)
-    await shot(page, info, '67-minha-empresa-site-completado', 'Dados da empresa: site digitado sem https:// é completado automaticamente')
+    await shot(page, info, '67-minha-empresa-site-completado', 'Dados da empresa: site digitado sem https:// é completado automaticamente', {
+      change: 'Mostra também o contato do recrutador preenchido, com o telefone formatado enquanto digita.'
+    })
 
     await section.getByRole('button', { name: 'Salvar alterações' }).click()
     await expect(section.getByRole('status').filter({ hasText: 'Dados da empresa salvos' })).toHaveText(/Dados da empresa salvos\./)
     await expect(fieldError(page, 'company-website')).toHaveCount(0)
     expect(api.calls.filter(c => c === 'PUT /companies/me')).toHaveLength(1)
-    expect(api.lastBody('PUT /companies/me')).toEqual({ company_name: 'Padaria Bom Dia Ltda', cnpj: '12345678000190', website: 'https://www.padariabomdia.com.br' })
+    expect(api.lastBody('PUT /companies/me')).toEqual({
+      company_name: 'Padaria Bom Dia Ltda', cnpj: '12345678000195', website: 'https://www.padariabomdia.com.br',
+      recruiter_name: 'Carla Mendes Souza', recruiter_phone: '11987654321'
+    })
     expect(api.state.companies[COMPANY_USER_ID].company_name).toBe('Padaria Bom Dia Ltda')
-    await shot(page, info, '68-minha-empresa-salva', 'Dados da empresa: alterações salvas')
+    await shot(page, info, '68-minha-empresa-salva', 'Dados da empresa: alterações salvas', { change: 'O formulário ganhou o contato do recrutador.' })
 
     await page.goto('/minhas-vagas')
     await expect(page.getByTestId('company-title')).toHaveText('Padaria Bom Dia Ltda')
@@ -408,7 +440,9 @@ test.describe('Nova vaga (/vagas/nova)', () => {
     // Draft kept in sessionStorage while moving between steps (nothing sent yet).
     expect(await page.evaluate(() => sessionStorage.getItem('conecta.vaga.rascunho.nova'))).toContain(newJob.title)
     expect(api.calls).not.toContain('POST /jobs')
-    await shot(page, info, '73-nova-vaga-revisao', 'Nova vaga, passo 4 de 4: revisão com a prévia como o candidato verá')
+    await shot(page, info, '73-nova-vaga-revisao', 'Nova vaga, passo 4 de 4: revisão com a prévia como o candidato verá', {
+      change: 'Acessibilidade: a revisão virou uma lista de definição correta para o leitor de tela; menu com 48px de altura.'
+    })
 
     await button(page, 'Publicar vaga').click()
     await expect(page).toHaveURL(/\/minhas-vagas$/)
@@ -429,7 +463,9 @@ test.describe('Nova vaga (/vagas/nova)', () => {
     const block = page.getByTestId('company-block')
     await expect(block).toContainText('Antes da primeira vaga, conte qual é a sua empresa.')
     await expect(page.getByTestId('company-name')).toHaveCount(0)
-    await shot(page, info, '75-nova-vaga-sem-empresa', 'Nova vaga, passo 1 de 5: empresa sem cadastro preenche os dados primeiro')
+    await shot(page, info, '75-nova-vaga-sem-empresa', 'Nova vaga, passo 1 de 5: empresa sem cadastro preenche os dados primeiro', {
+      change: 'O formulário da empresa ganhou o contato do recrutador (nome e telefone, opcionais) e a dica de que o CNPJ é conferido.'
+    })
 
     await block.getByRole('button', { name: 'Salvar e continuar' }).click()
     await expect(fieldError(page, 'company-company_name')).toHaveText('Informe o nome da empresa.')
@@ -441,7 +477,7 @@ test.describe('Nova vaga (/vagas/nova)', () => {
     await expectStep(page, 2, 5, 'A vaga', 'A vaga')
     await expect(page.getByTestId('company-name')).toHaveText('Publicando como Mercadinho Esperança')
     await expect(block).toHaveCount(0)
-    expect(api.lastBody('PUT /companies/me')).toEqual({ company_name: 'Mercadinho Esperança', cnpj: '', website: '' })
+    expect(api.lastBody('PUT /companies/me')).toEqual({ company_name: 'Mercadinho Esperança', cnpj: '', website: '', recruiter_name: '', recruiter_phone: '' })
 
     await byId(page, 'job-title').fill(newJob.title)
     await byId(page, 'job-description').fill(newJob.description)
@@ -490,7 +526,7 @@ test.describe('Editar vaga (/vagas/editar/:id)', () => {
     await expect(page.getByTestId('job-preview')).toContainText('R$ 2.200 a R$ 2.600')
     expect(api.calls).toContain(`GET /jobs/${JOB_IDS.atendente}`)
     await shot(page, info, '76-editar-vaga-revisao', 'Editar vaga: abre na revisão, com “Alterar” em cada parte', {
-      change: 'Mudou: a situação da vaga saiu do formulário e ganhou um quadro no topo com os botões Pausar e Encerrar, que valem na hora, com confirmação.'
+      change: 'Mudou: a situação da vaga saiu do formulário e ganhou um quadro no topo com os botões Pausar e Encerrar, que valem na hora, com confirmação. Acessibilidade: a revisão virou uma lista de definição correta para o leitor de tela; menu com 48px.'
     })
 
     // "Alterar" opens only that step; its main button goes back to the review.
@@ -644,29 +680,36 @@ test.describe('Candidatos da vaga (/vagas/:id/candidatos)', () => {
     await expect(page.getByTestId('applicants-count')).toHaveText('2 pessoas se candidataram a esta vaga.')
     const cards = candidateCards(page)
     await expect(cards).toHaveCount(3)
-    await expect(cards.getByRole('heading', { level: 2 })).toHaveText(['José Carlos Almeida', 'Helena Rocha', 'Maria Aparecida Souza'])
+    // CS-1081: "Quem se candidatou" e "Sugeridos pelo sistema", cada grupo do mais compatível para o menos
+    const appliedGroup = page.getByRole('region', { name: 'Quem se candidatou (2)' })
+    const suggestedGroup = page.getByRole('region', { name: 'Sugeridos pelo sistema (1)' })
+    await expect(appliedGroup.getByTestId('candidate-card').getByRole('heading', { level: 2 })).toHaveText(['José Carlos Almeida', 'Maria Aparecida Souza'])
+    await expect(suggestedGroup.getByTestId('candidate-card').getByRole('heading', { level: 2 })).toHaveText(['Helena Rocha'])
+    await expect(cards.getByRole('heading', { level: 2 })).toHaveText(['José Carlos Almeida', 'Maria Aparecida Souza', 'Helena Rocha'])
     await expect(cards.nth(0)).toContainText('1º mais compatível')
     await expect(cards.nth(0)).toContainText('Candidatou-se em 29/11/2026')
     await expect(cards.nth(0).getByLabel('88% compatível com a vaga')).toContainText('Muito compatível')
-    await expect(cards.nth(1).getByLabel('73% compatível com a vaga')).toContainText('Compatível')
-    await expect(cards.nth(1)).not.toContainText('Candidatou-se')
-    await expect(cards.nth(2).getByLabel('41% compatível com a vaga')).toContainText('Pouco compatível')
+    await expect(cards.nth(1).getByLabel('41% compatível com a vaga')).toContainText('Pouco compatível')
+    await expect(cards.nth(1)).toContainText('3º mais compatível')
+    await expect(cards.nth(2).getByLabel('73% compatível com a vaga')).toContainText('Compatível')
+    await expect(cards.nth(2)).toContainText('2º mais compatível')
+    await expect(cards.nth(2)).not.toContainText('Candidatou-se')
     await expect(cards.nth(0).getByRole('link', { name: 'Conversar com José Carlos Almeida pelo WhatsApp' })).toHaveAttribute('href', /^https:\/\/wa\.me\/5511912345678/)
     await expect(cards.nth(0).getByRole('link', { name: /^Enviar e-mail para José Carlos Almeida/ })).toHaveAttribute('href', /^mailto:jose\.almeida@example\.com/)
     // CS-1077: sugerida sem candidatura nem aceite não mostra contato
-    await expect(cards.nth(1).getByTestId('contact-protected')).toContainText('Contato liberado após candidatura ou aceite')
-    await expect(cards.nth(1).getByRole('link', { name: /WhatsApp|Ligar|e-mail/ })).toHaveCount(0)
-    await expect(cards.nth(1).getByRole('link', { name: 'Ver perfil completo de Helena Rocha' }))
+    await expect(cards.nth(2).getByTestId('contact-protected')).toContainText('Contato liberado após candidatura ou aceite')
+    await expect(cards.nth(2).getByRole('link', { name: /WhatsApp|Ligar|e-mail/ })).toHaveCount(0)
+    await expect(cards.nth(2).getByRole('link', { name: 'Ver perfil completo de Helena Rocha' }))
       .toHaveAttribute('href', `/empresa/candidatos/p0000000-0000-4000-8000-000000000003?vaga=${JOB_IDS.atendente}`)
     expect(api.calls).toContain(`GET /jobs/${JOB_IDS.atendente}/candidates`)
-    await shot(page, info, '82-candidatos-lista', 'Candidatos da vaga: do mais compatível para o menos', { change: 'Cada cartão ganhou o link “Ver perfil completo”. Quem só foi sugerido (sem candidatura nem aceite do interesse) aparece com “Contato liberado após candidatura ou aceite”, sem e-mail, telefone ou foto.' })
+    await shot(page, info, '82-candidatos-lista', 'Candidatos da vaga: quem se candidatou e sugeridos pelo sistema', { change: 'A lista foi separada em “Quem se candidatou” e “Sugeridos pelo sistema”, cada grupo do mais compatível para o menos; o número “Nº mais compatível” continua sendo a posição geral. Acessibilidade: “Ver perfil completo” com área de toque de 48px e o telefone lido como “Ligar (11) … para Nome”.' })
 
     const filters = page.getByRole('group', { name: 'Filtrar por compatibilidade' })
     await filters.getByRole('button', { name: '80% ou mais' }).click()
     await expect(filters.getByRole('button', { name: '80% ou mais' })).toHaveAttribute('aria-pressed', 'true')
     await expect(cardName(cards.first())).toHaveText('José Carlos Almeida')
     await expect(cards).toHaveCount(1)
-    await shot(page, info, '83-candidatos-filtro-80', 'Candidatos da vaga: filtro “80% ou mais”', { change: 'Cada cartão ganhou o link “Ver perfil completo”, que abre o perfil do candidato com a compatibilidade com a vaga. O menu da empresa ganhou “Buscar candidatos”.' })
+    await shot(page, info, '83-candidatos-filtro-80', 'Candidatos da vaga: filtro “80% ou mais”', { change: 'A lista agora mostra o grupo “Quem se candidatou” acima de “Sugeridos pelo sistema”; com o filtro, só aparecem os grupos que têm alguém.' })
 
     await filters.getByRole('button', { name: 'Todos' }).click()
     await filters.getByRole('button', { name: 'Só quem se candidatou' }).click()

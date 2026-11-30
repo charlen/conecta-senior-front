@@ -155,7 +155,7 @@ export function ScriptTestPanel({ scriptId, persona, blocks, voices }: Props) {
           id="teste-pergunta"
           value={selected?.id ?? ''}
           onChange={e => restart(e.target.value)}
-          className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 focus:outline-none focus:ring-4 focus:ring-primary/30"
+          className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 focus:outline-none focus:ring-4 focus:ring-primary/30"
         >
           {groups.map(g => (
             <optgroup key={g} label={g}>
@@ -216,7 +216,7 @@ export function ScriptTestPanel({ scriptId, persona, blocks, voices }: Props) {
             setAnswer(e.target.value)
             if (!e.target.value.trim()) setSource('text')
           }}
-          className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 focus:outline-none focus:ring-4 focus:ring-primary/30 disabled:bg-slate-50"
+          className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 focus:outline-none focus:ring-4 focus:ring-primary/30 disabled:bg-slate-50"
         />
         {source === 'voice' && <p className="text-sm text-slate-600">Texto vindo da gravação. Confira e corrija se precisar.</p>}
       </div>
