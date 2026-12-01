@@ -11,6 +11,7 @@
  */
 import type { Page } from '@playwright/test'
 import { loginAs } from './fixtures/auth'
+import { completeProfile } from './fixtures/data'
 import { TRANSCRIBED_REFERENCE, adminUser, useAdminPanel } from './fixtures/adminData'
 import { fakeSpeaker } from './fixtures/entrevistaData'
 import { shot } from './fixtures/shots'
@@ -599,4 +600,109 @@ test.describe('Painel administrativo', () => {
     await expect(page.getByLabel('Voz da entrevistadora')).toHaveValue('2')
     await expect(page.getByLabel('Voz da entrevistadora').locator('option:checked')).toHaveText('Voz removida ou desconhecida (2)')
   })
+})
+
+// CS-1129/CS-1133: o admin usa o app como candidato ou empresa e abre o painel pelo menu do nome.
+test.describe('Admin: menu da conta e áreas do app', () => {
+  const accountMenu = (page: Page) => page.getByRole('banner').locator('button[aria-haspopup="menu"]')
+
+  test('admin usa a área de candidato, troca para empresa, abre o painel e volta ao início', async ({ page, api }, info) => {
+    useAdminPanel(api)
+    // conta de admin usada para testar como candidato: perfil completo (sem perfil, o app abre o onboarding)
+    api.state.profiles[adminUser.id] = structuredClone(completeProfile)
+    await loginAs(page, adminUser)
+
+    // Entrar leva à área do app (candidato por padrão), não mais ao painel
+    await page.goto('/vagas')
+    await expect(page).toHaveURL(/\/vagas$/)
+    expect(api.calls.some(c => c === 'GET /match/me')).toBe(true)
+    // sem nome no token, o botão diz "Minha conta" ("Conta" no celular) e o e-mail fica no topo do menu
+    await expect(accountMenu(page)).toHaveAccessibleName(/^(Minha conta|Conta)$/)
+    await accountMenu(page).click()
+    const banner = page.getByRole('banner')
+    // o e-mail leva um espaço de largura zero depois do @ (quebra antes do domínio no celular)
+    await expect(banner.getByText('Conectado como')).toHaveText(`Conectado como${adminUser.email.replace('@', '@\u200B')}`)
+    await expect(page.getByRole('menuitem')).toHaveText(['Painel administrativo', 'Ver como empresa', 'Sair'])
+    await shot(page, info, 'a93-admin-menu-area-candidato', 'Admin na área de candidato: menu no nome com painel, troca de área e sair', {
+      fullPage: false, keepScroll: true,
+      change: 'Novo (CS-1131): o admin usa o app como candidato e, clicando no nome, escolhe Painel administrativo, Ver como empresa ou Sair.',
+    })
+
+    // Ver como empresa: área da empresa; o menu oferece voltar a ver como candidato
+    await page.getByRole('menuitem', { name: 'Ver como empresa' }).click()
+    await expect(page).toHaveURL(/\/empresa\/painel$/)
+    await expect(page.getByRole('banner').getByText('Empresas', { exact: true })).toBeVisible()
+    expect(await page.evaluate(() => localStorage.getItem('cs_admin_area'))).toBe('company')
+    await accountMenu(page).click()
+    await expect(page.getByRole('menuitem')).toHaveText(['Painel administrativo', 'Ver como candidato', 'Sair'])
+    await shot(page, info, 'a94-admin-menu-area-empresa', 'Admin na área de empresa: menu no nome com painel, ver como candidato e sair', {
+      fullPage: false, keepScroll: true,
+      change: 'Novo (CS-1131/CS-1132): “Ver como empresa” leva o admin para a área da empresa; o menu passa a oferecer “Ver como candidato”.',
+    })
+    // a área escolhida vale para as telas de empresa (antes o admin era jogado para /admin)
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('menu')).toHaveCount(0)
+    await page.goto('/minhas-vagas')
+    await expect(page).toHaveURL(/\/minhas-vagas$/)
+
+    // Painel administrativo pelo menu, sempre com "Voltar ao início" visível
+    await accountMenu(page).click()
+    await page.getByRole('menuitem', { name: 'Painel administrativo' }).click()
+    await expect(page).toHaveURL(/\/admin(\/|$)/)
+    const voltar = page.getByRole('banner').getByRole('link', { name: 'Voltar ao início' })
+    await expect(voltar).toBeVisible()
+    await shot(page, info, 'a95-admin-painel-voltar-inicio', 'Painel admin com “Voltar ao início” sempre visível no topo', {
+      fullPage: false,
+      change: 'Novo (CS-1132): o topo do painel tem “Voltar ao início” (volta para a área escolhida) e o menu no nome com Voltar ao início, troca de área e Sair.',
+    })
+    await accountMenu(page).click()
+    await expect(page.getByRole('menuitem')).toHaveText(['Voltar ao início', 'Ver como candidato', 'Sair'])
+    await page.keyboard.press('Escape')
+
+    // Voltar ao início leva à home da área escolhida (empresa)
+    await voltar.click()
+    await expect(page).toHaveURL(/\/empresa\/painel$/)
+
+    // De volta à área de candidato pelo menu
+    await accountMenu(page).click()
+    await page.getByRole('menuitem', { name: 'Ver como candidato' }).click()
+    await expect(page).toHaveURL(/\/vagas$/)
+    await shot(page, info, 'a96-admin-de-volta-candidato', 'Admin de volta à área de candidato pelo menu', {
+      fullPage: false,
+      change: 'Novo (CS-1132): “Ver como candidato” devolve o admin à área de candidato; a escolha fica lembrada no navegador.',
+    })
+  })
+
+  test('menu da conta funciona pelo teclado (Enter, setas e Esc)', async ({ page, api }) => {
+    test.skip(isMobile(test.info().project.name), 'teclado só no desktop')
+    useAdminPanel(api)
+    api.state.profiles[adminUser.id] = structuredClone(completeProfile)
+    await loginAs(page, adminUser)
+    await page.goto('/vagas')
+    await accountMenu(page).focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('menuitem', { name: 'Painel administrativo' })).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await expect(page.getByRole('menuitem', { name: 'Ver como empresa' })).toBeFocused()
+    await page.keyboard.press('End')
+    await expect(page.getByRole('menuitem', { name: 'Sair' })).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('menu')).toHaveCount(0)
+    await expect(accountMenu(page)).toBeFocused()
+  })
+})
+
+test('admin sem perfil de candidato cai no onboarding, que também tem o menu da conta', async ({ page, api }, info) => {
+  useAdminPanel(api)
+  await loginAs(page, adminUser)
+  await page.goto('/vagas')
+  await expect(page).toHaveURL(/\/comecar\/metodo$/)
+  await page.getByRole('banner').locator('button[aria-haspopup="menu"]').click()
+  await expect(page.getByRole('menuitem')).toHaveText(['Painel administrativo', 'Ver como empresa', 'Sair'])
+  await shot(page, info, 'a97-admin-onboarding-menu', 'Admin sem perfil de candidato: onboarding com o menu da conta', {
+    fullPage: false, keepScroll: true,
+    change: 'Novo (CS-1131): com sessão, o topo do onboarding tem o menu da conta; o admin sem perfil chega ao painel e todos conseguem sair.',
+  })
+  await page.getByRole('menuitem', { name: 'Painel administrativo' }).click()
+  await expect(page).toHaveURL(/\/admin(\/|$)/)
 })

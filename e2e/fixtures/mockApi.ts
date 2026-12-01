@@ -96,7 +96,8 @@ function needAuth(req: MockRequest): MockReply | undefined {
   return undefined
 }
 function needRole(req: MockRequest, role: 'candidate' | 'company'): MockReply | undefined {
-  return needAuth(req) ?? (req.role === role ? undefined : err(403, role === 'company' ? 'Disponível apenas para empresas.' : 'Disponível apenas para candidatos.'))
+  // CS-1130: the admin also uses the candidate and company areas (RequireRole lets admin through)
+  return needAuth(req) ?? (req.role === role || req.role === 'admin' ? undefined : err(403, role === 'company' ? 'Disponível apenas para empresas.' : 'Disponível apenas para candidatos.'))
 }
 
 type Default = [string, MockHandler]
@@ -289,7 +290,7 @@ const routes: Default[] = [
     if (denied) return denied
     const job = state.companyJobs.find(j => j.id === req.params.id)
     if (!job) return err(404, 'job not found')
-    if (req.role !== 'company') return err(403, 'only the company that posted this job can see its candidates')
+    if (req.role !== 'company' && req.role !== 'admin') return err(403, 'only the company that posted this job can see its candidates')
     const all = state.jobCandidates[job.id] ?? []
     const onlyApplied = req.query.get('applied') === 'true'
     const candidates = [...(onlyApplied ? all.filter(c => c.applied) : all)].sort((a, b) => b.percent - a.percent)

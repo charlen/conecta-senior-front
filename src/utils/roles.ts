@@ -1,6 +1,7 @@
 /** Role-based routing: companies and candidates have separate areas. */
 
 import { decodeJwtPayload } from './jwt'
+import { readAdminArea, type AdminArea } from './adminArea'
 
 export type Role = 'company' | 'candidate' | 'admin'
 
@@ -10,10 +11,17 @@ export function roleFromToken(token: string | null | undefined): string | null {
   return typeof role === 'string' ? role : null
 }
 
-/** Default landing page after login for each role (unknown roles are candidates). */
-export function homePathFor(role: string | null | undefined): string {
-  if (role === 'admin') return '/admin'
-  return role === 'company' ? '/empresa/painel' : '/vagas'
+/**
+ * Role used for the app's areas (CS-1132): the admin uses the area chosen in the user menu
+ * (candidate or company); everyone else, their own role.
+ */
+export function areaRole(role: string | null | undefined, adminArea: AdminArea = readAdminArea()): string | null | undefined {
+  return role === 'admin' ? adminArea : role
+}
+
+/** Default landing page after login for each role (unknown roles are candidates). The admin lands on the chosen area. */
+export function homePathFor(role: string | null | undefined, adminArea?: AdminArea): string {
+  return areaRole(role, adminArea) === 'company' ? '/empresa/painel' : '/vagas'
 }
 
 /** Admin panel screens (CS-1053): only the admin role. */
@@ -51,13 +59,13 @@ export function isProtectedPath(path: string): boolean {
 }
 
 /** Where to go after login: the requested screen if the role may see it, else the role's home. */
-export function afterLoginPath(role: string | null | undefined, requested: string | null): string {
+export function afterLoginPath(role: string | null | undefined, requested: string | null, adminArea?: AdminArea): string {
   if (requested) {
     const path = requested.split(/[?#]/)[0]
     // Onboarding (/comecar/*) is open without a session, but its voice screen asks to log in and come back.
-    if ((isProtectedPath(path) || isCandidateOnlyPath(path)) && redirectFor(path, role) === null) return requested
+    if ((isProtectedPath(path) || isCandidateOnlyPath(path)) && redirectFor(path, role, adminArea) === null) return requested
   }
-  return homePathFor(role)
+  return homePathFor(role, adminArea)
 }
 
 /**
@@ -65,10 +73,10 @@ export function afterLoginPath(role: string | null | undefined, requested: strin
  * Anything outside the role's area (including public entry pages such as
  * /entrar) goes to the role's home, as before.
  */
-export function redirectFor(path: string, role: string | null | undefined): string | null {
-  const home = homePathFor(role)
-  if (role === 'admin') return isAdminPath(path) ? null : home
-  if (isAdminPath(path)) return home
-  if (role === 'company') return isCompanyOnlyPath(path) ? null : home
+export function redirectFor(path: string, role: string | null | undefined, adminArea?: AdminArea): string | null {
+  const home = homePathFor(role, adminArea)
+  // The admin panel is the admin's only; the admin also uses the chosen area (CS-1132)
+  if (isAdminPath(path)) return role === 'admin' ? null : home
+  if (areaRole(role, adminArea) === 'company') return isCompanyOnlyPath(path) ? null : home
   return isCandidateOnlyPath(path) ? null : home
 }

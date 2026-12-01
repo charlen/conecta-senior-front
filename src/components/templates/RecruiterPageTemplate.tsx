@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { ConfirmModal } from '../molecules/ConfirmModal'
+import { UserMenu } from '../molecules/UserMenu'
 import { useAuth } from '../../contexts/AuthContext'
+import { accountMenuItems } from '../../utils/accountMenu'
 
 type NavItem = { href: string; label: string; short: string }
 
@@ -24,7 +26,7 @@ type RecruiterPageTemplateProps = {
 
 /** Compact shell for the company/recruiter screens: top bar + content. */
 export function RecruiterPageTemplate({ children, current, onNavigate, width = 'default' }: RecruiterPageTemplateProps) {
-  const { logout, userName } = useAuth()
+  const { logout, userName, userEmail, role } = useAuth()
   const [logoutOpen, setLogoutOpen] = useState(false)
   const go = (href: string) => (onNavigate ? onNavigate(href) : (window.location.href = href))
   const max = width === 'wide' ? 'max-w-7xl' : 'max-w-6xl'
@@ -62,26 +64,19 @@ export function RecruiterPageTemplate({ children, current, onNavigate, width = '
               e.preventDefault()
               go('/empresa/painel')
             }}
-            className="flex min-h-[48px] items-center gap-2 rounded-lg focus:outline-none focus:ring-4 focus:ring-primary/30"
+            className="flex min-h-[48px] shrink-0 items-center gap-2 whitespace-nowrap rounded-lg focus:outline-none focus:ring-4 focus:ring-primary/30"
           >
             <span className="text-lg font-extrabold tracking-tight text-slate-900">Conecta Sênior</span>
             <span className="rounded-md bg-slate-900 px-1.5 py-0.5 text-base font-bold uppercase tracking-wide text-white">Empresas</span>
           </a>
-          <nav aria-label="Navegação da empresa" className="hidden lg:flex items-center gap-1 ml-4">
+          <nav aria-label="Navegação da empresa" className="hidden xl:flex items-center gap-1 ml-4">
             {NAV.map(item => link(item))}
           </nav>
           <div className="ml-auto flex items-center gap-3">
-            {userName && <span className="hidden lg:inline text-lg text-slate-600 truncate max-w-[16rem]">{userName}</span>}
-            <button
-              type="button"
-              onClick={() => setLogoutOpen(true)}
-              className="min-h-[48px] rounded-lg border border-slate-300 px-3 text-base font-semibold text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-primary/30 cursor-pointer"
-            >
-              Sair
-            </button>
+            <UserMenu name={userName} email={userEmail} items={accountMenuItems({ role, go, onLogout: () => setLogoutOpen(true) })} />
           </div>
         </div>
-        <nav aria-label="Navegação da empresa" className="lg:hidden grid grid-cols-5 gap-1 border-t border-slate-100 px-2 py-1.5">
+        <nav aria-label="Navegação da empresa" className="xl:hidden grid grid-cols-5 gap-1 border-t border-slate-100 px-2 py-1.5">
           {NAV.map(item => link(item, true))}
         </nav>
       </header>
