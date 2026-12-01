@@ -3,6 +3,7 @@ import { PageTemplate } from '../components/templates/PageTemplate'
 import { LegalLinks } from '../components/molecules/LegalLinks'
 import { BackToTop } from '../components/molecules/BackToTop'
 import { CONTACT_EMAIL, faqGroups } from '../content/ajuda'
+import { Logo } from '../components/atoms/Logo'
 
 const linkClass =
   'inline-flex items-center min-h-[48px] rounded text-xl font-semibold text-primary underline underline-offset-4 hover:text-blue-800 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary'
@@ -28,7 +29,7 @@ export default function AjudaPage() {
     <PageTemplate>
       <article className="space-y-10 text-slate-800">
         <header className="space-y-4">
-          <p className="text-lg font-semibold uppercase tracking-wider text-primary">Conecta Sênior</p>
+          <Logo className="h-12 md:h-14" />
           <h1 ref={titleRef} tabIndex={-1} className="text-4xl md:text-5xl font-extrabold text-slate-900 leading-tight focus:outline-none">
             Ajuda
           </h1>

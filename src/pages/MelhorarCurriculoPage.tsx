@@ -20,6 +20,7 @@ import type { Diagnosis, ProfileVersion, SuggestionDecision, SuggestionSession }
 import type { CandidateExperience } from '../types/candidate'
 import { fieldLabel, formatDateTime, groupSuggestions } from '../utils/aiResumeLabels'
 import { loadReviewMode, saveReviewMode, type ReviewMode } from '../utils/suggestionReview'
+import { Logo } from '../components/atoms/Logo'
 
 type Phase = 'loading' | 'consent' | 'ready' | 'error'
 type GenState = 'idle' | 'loading' | 'done' | 'unavailable' | 'error'
@@ -252,7 +253,7 @@ export default function MelhorarCurriculoPage() {
     <div className="min-h-screen bg-slate-50">
       <header className="sticky top-0 z-50 border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-4">
-          <p className="text-2xl font-bold text-slate-900">Conecta Sênior</p>
+          <Logo className="h-10 sm:h-12" />
           <a
             href="/vagas"
             className="inline-flex min-h-[56px] items-center rounded-2xl border border-slate-300 px-5 text-xl font-semibold text-slate-800 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-[#2563eb]/30"

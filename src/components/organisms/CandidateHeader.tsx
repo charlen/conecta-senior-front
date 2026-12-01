@@ -3,6 +3,7 @@ import { ConfirmModal } from '../molecules/ConfirmModal'
 import { UserMenu } from '../molecules/UserMenu'
 import { useAuth } from '../../contexts/AuthContext'
 import { accountMenuItems } from '../../utils/accountMenu'
+import { Logo } from '../atoms/Logo'
 
 /** Candidate menu. To add a screen, add one entry here (order = order on screen). */
 export const CANDIDATE_LINKS: { href: string; label: string }[] = [
@@ -20,7 +21,7 @@ export function CandidateHeader({ current }: { current: string }) {
   return (
     <header className="bg-white border-b border-slate-200 md:sticky md:top-0 z-50">
       <div className="max-w-7xl mx-auto px-6 pt-4 pb-2 flex items-center justify-between gap-4">
-        <p className="text-2xl">Conecta Sênior</p>
+        <Logo className="h-10 sm:h-12" />
         <UserMenu size="lg" name={userName} email={userEmail} items={accountMenuItems({ role, onLogout: () => setConfirmOpen(true) })} />
       </div>
       <nav aria-label="Menu" className="max-w-7xl mx-auto px-4 pb-2">

@@ -3,6 +3,17 @@
 Este documento registra o histórico de instruções naturais recebidas, interpretações técnicas e entregas realizadas pelo agente de IA durante a refatoração e evolução da UI do projeto Conecta Sênior.
 
 
+## 2026-12-01 - Logo nas telas
+
+**O que foi pedido**
+Espalhar pelas telas a logo em SVG feita pelo Charlen (512px de largura), no melhor tamanho possível, sem E2E; depois, manter o fundo transparente na landing.
+
+**Como foi pedido**
+Em conversa com o Claude Code.
+
+**O que foi entregue**
+- `atoms/Logo` e a logo no lugar do texto "Conecta Sênior" nos cabeçalhos, login/cadastro, landing e páginas de conteúdo; `npm run build` e `npm run lint`; conferência visual por print do Chrome headless (sem E2E, a pedido)
+
 ## 2026-12-01 - Menu da conta e admin nas áreas do app (CS-1129 a CS-1133)
 
 **O que foi pedido**

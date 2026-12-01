@@ -3,6 +3,7 @@ import { ConfirmModal } from '../molecules/ConfirmModal'
 import { UserMenu } from '../molecules/UserMenu'
 import { useAuth } from '../../contexts/AuthContext'
 import { accountMenuItems } from '../../utils/accountMenu'
+import { Logo } from '../atoms/Logo'
 
 type NavItem = { href: string; label: string; short: string }
 
@@ -66,7 +67,7 @@ export function RecruiterPageTemplate({ children, current, onNavigate, width = '
             }}
             className="flex min-h-[48px] shrink-0 items-center gap-2 whitespace-nowrap rounded-lg focus:outline-none focus:ring-4 focus:ring-primary/30"
           >
-            <span className="text-lg font-extrabold tracking-tight text-slate-900">Conecta Sênior</span>
+            <Logo className="h-8 sm:h-10" />
             <span className="rounded-md bg-slate-900 px-1.5 py-0.5 text-base font-bold uppercase tracking-wide text-white">Empresas</span>
           </a>
           <nav aria-label="Navegação da empresa" className="hidden xl:flex items-center gap-1 ml-4">

@@ -17,7 +17,7 @@ Ver `PRINCIPLES.md` para modo de trabalho, qualidade e governança.
 ```
 src/
   components/
-    atoms/        icons.tsx (SVGs: IconDocument, IconMic...; `Icon name=`), Avatar, Button, Input, Textarea, Label, Container, Heading, Pill, Text
+    atoms/        Logo (wordmark `public/logo_conecta.svg`; use sempre ele para a marca), icons.tsx (SVGs: IconDocument, IconMic...; `Icon name=`), Avatar, Button, Input, Textarea, Label, Container, Heading, Pill, Text
     molecules/    ButtonRow, Card, ChipButton, ChipGroup, FormField, StepHeader, BarraProgresso, StepProgress, UserMenu, LegalLinks, ProfileField, SummaryCard, Alerta, CartaoOpcao, ConfirmModal, JobCard, CodeField, ResendCode, EmailField, ShowPasswordToggle, Dropdown, JobStatusBadge, SkillsInput, AiResumeCta, ScoreGauge, DiffText
     molecules/    ButtonRow, Card, ChipButton, ChipGroup, FormField, StepHeader, BarraProgresso, LegalLinks, ProfileField, SummaryCard (+ SectionStatusChip), ProfileIndex, BackToTop, Alerta, CartaoOpcao, ConfirmModal, JobCard, CodeField, ResendCode, EmailField, ShowPasswordToggle, Dropdown, JobStatusBadge, SkillsInput, AiResumeCta, ScoreGauge, DiffText
     organisms/    RegistrationForm, InterviewStep, WelcomeSection, ProfileReviewFlow, ProfileSectionFields, PhotoEditor, PasswordChangeForm, CandidateMatchCard, JobForm, CompanyForm, AiConsentPanel, ProfileDiagnosis, SuggestionCard, VersionHistory

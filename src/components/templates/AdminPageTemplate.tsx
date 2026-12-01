@@ -4,6 +4,7 @@ import { UserMenu } from '../molecules/UserMenu'
 import { useAuth } from '../../contexts/AuthContext'
 import { accountMenuItems } from '../../utils/accountMenu'
 import { homePathFor } from '../../utils/roles'
+import { Logo } from '../atoms/Logo'
 
 /** `short`: label of the one-row mobile menu (the accessible name stays `label`). */
 type NavItem = { href: string; label: string; short?: string; soon?: boolean }
@@ -67,7 +68,7 @@ export function AdminPageTemplate({ children, current, onNavigate }: AdminPageTe
             }}
             className="flex min-h-[48px] items-center gap-2 rounded-lg focus:outline-none focus:ring-4 focus:ring-primary/30"
           >
-            <span className="hidden sm:inline text-lg font-extrabold tracking-tight text-slate-900">Conecta Sênior</span>
+            <Logo className="hidden sm:inline h-9" />
             <span className="rounded-md bg-amber-500 px-1.5 py-0.5 text-base font-bold uppercase tracking-wide text-slate-950">Admin</span>
           </a>
           <div className="ml-auto flex items-center gap-2 sm:gap-3">

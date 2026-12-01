@@ -11,6 +11,7 @@ import { LegalLinks } from '../components/molecules/LegalLinks'
 import { PageTemplate } from '../components/templates/PageTemplate'
 import { languageGuideApi } from '../services/languageGuideApi'
 import type { GuideAudience, GuideTerm, LanguageGuide } from '../types/languageGuide'
+import { Logo } from '../components/atoms/Logo'
 
 const ORIENTACOES: Record<GuideAudience, string[]> = {
   empresa: [
@@ -91,7 +92,7 @@ export default function GuiaLinguagemPage() {
     <PageTemplate>
       <article className="space-y-10 text-slate-800">
         <header className="space-y-4">
-          <p className="text-lg font-semibold uppercase tracking-wider text-primary">Conecta Sênior</p>
+          <Logo className="h-12 md:h-14" />
           <h1 ref={titleRef} tabIndex={-1} className="text-4xl font-extrabold leading-tight text-slate-900 focus:outline-none md:text-5xl">
             Guia de linguagem sem preconceito de idade
           </h1>

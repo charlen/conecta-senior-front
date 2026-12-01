@@ -1,5 +1,6 @@
 import { LegalLinks } from '../components/molecules/LegalLinks'
 import { Button } from '../components/atoms/Button'
+import { Logo } from '../components/atoms/Logo'
 
 export function WelcomePage() {
 
@@ -33,8 +34,8 @@ export function WelcomePage() {
             <span className="text-base font-bold uppercase tracking-wider bg-slate-950/70 backdrop-blur-md px-4 py-2 rounded-full inline-block mb-4 border border-white/20">
               Plataforma Inclusiva
             </span>
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight leading-none drop-shadow-md">
-              Conecta Sênior
+            <h1 className="inline-block">
+              <Logo className="h-16 md:h-20 lg:h-24" />
             </h1>
           </div>
           

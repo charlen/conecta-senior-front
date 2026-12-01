@@ -1,4 +1,5 @@
 import { ReactNode, useEffect, useRef } from 'react'
+import { Logo } from '../atoms/Logo'
 
 type AuthStepTemplateProps = {
   /** Question-style title, e.g. "Qual é o seu e-mail?". Focused on every screen change. */
@@ -23,8 +24,8 @@ export function AuthStepTemplate({ title, description, step, onBack, backLabel =
     <div className="min-h-screen bg-slate-50">
       <div className="mx-auto max-w-2xl px-4 py-6 sm:px-6 md:py-12">
         <header className="mb-4 flex items-center justify-between gap-4">
-          <a href="/" className="inline-flex min-h-[48px] items-center rounded-xl text-2xl font-extrabold tracking-tight text-slate-900 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/30">
-            Conecta Sênior
+          <a href="/" className="inline-flex min-h-[48px] items-center rounded-xl focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/30">
+            <Logo className="h-12 sm:h-14" />
           </a>
         </header>
 

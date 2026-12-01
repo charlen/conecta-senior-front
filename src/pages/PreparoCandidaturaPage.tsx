@@ -16,6 +16,7 @@ import { AiResumeError, aiResumeApi } from '../services/aiResumeApi'
 import { jobPrepApi } from '../services/jobPrepApi'
 import type { JobPrep, LetterProposal, LetterTone, TailorProposal } from '../types/jobPrep'
 import { fieldLabel, formatDateTime } from '../utils/aiResumeLabels'
+import { Logo } from '../components/atoms/Logo'
 
 const card = 'rounded-none md:rounded-[2rem] border-0 md:border border-slate-200 bg-white p-6 md:p-10 shadow-none md:shadow-sm'
 const errorBox = 'rounded-2xl border-2 border-red-700 bg-red-50 p-5 text-xl text-red-900'
@@ -259,7 +260,7 @@ export default function PreparoCandidaturaPage() {
   const header = (
     <header className="sticky top-0 z-50 border-b border-slate-200 bg-white">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-4">
-        <p className="text-2xl font-bold text-slate-900">Conecta Sênior</p>
+        <Logo className="h-10 sm:h-12" />
         <a href={`/vagas#job-${encodeURIComponent(jobId)}`}
           className="inline-flex min-h-[56px] items-center rounded-2xl border border-slate-300 px-5 text-xl font-semibold text-slate-800 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-[#2563eb]/30">
           <span aria-hidden="true" className="mr-2">←</span>Vagas

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added (logo)
+- Logo da marca (`public/logo_conecta.svg`, 512x134) no átomo `atoms/Logo` (`img` com `alt="Conecta Sênior"`, altura por classe, largura proporcional): cabeçalhos do candidato, do onboarding, do currículo, do preparo da candidatura e da IA no currículo (`h-10 sm:h-12`), login/cadastro (`h-12 sm:h-14`), empresa (`h-8 sm:h-10`), painel (`h-9`, só a partir do `sm`), topo de Ajuda, Guia de linguagem e páginas legais (`h-12 md:h-14`) e a landing (`h-16 md:h-20 lg:h-24`, fundo transparente sobre a foto, dentro do `h1`). Sem E2E nesta entrega
+
 ### Added (CS-1129, CS-1131, CS-1132, CS-1133: menu da conta e admin nas áreas do app)
 - `molecules/UserMenu`: menu da conta no nome do usuário (WAI-ARIA menu button: Enter/Espaço/seta abrem e focam o 1º item, setas/Home/End movem, Esc ou clique fora fecham e devolvem o foco; `size="lg"` 56px no público 60+, `md` 48px no recrutador/admin). Substitui o botão "Sair" no cabeçalho do candidato, do recrutador e do painel; o onboarding (`OnboardingTemplate`) passa a ter o menu quando há sessão. Itens montados por `utils/accountMenu`: todos têm "Sair" (com a confirmação de antes); o admin tem também "Painel administrativo" (ou "Voltar ao início" dentro do painel) e "Ver como candidato/empresa"
 - Admin usa o app como candidato ou empresa (para testar): `utils/adminArea` guarda a área no `localStorage` (`cs_admin_area`, padrão candidato) e `utils/roles` (`areaRole`, `homePathFor`, `redirectFor`, `afterLoginPath`) trata o admin pela área escolhida, com `/admin` liberado só para ele. Entrar leva o admin à home da área, não mais ao painel. O backend aceita o admin nas rotas de candidato e de empresa (conecta-senior-backend `406fc48`)

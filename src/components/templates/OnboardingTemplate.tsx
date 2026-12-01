@@ -3,6 +3,7 @@ import { ConfirmModal } from '../molecules/ConfirmModal'
 import { UserMenu } from '../molecules/UserMenu'
 import { useAuth } from '../../contexts/AuthContext'
 import { accountMenuItems } from '../../utils/accountMenu'
+import { Logo } from '../atoms/Logo'
 
 type OnboardingTemplateProps = {
   title: string
@@ -23,7 +24,7 @@ export function OnboardingTemplate({ title, intro, children, footer }: Onboardin
     <div className="min-h-screen bg-surface">
       <header className="bg-white border-b border-slate-200">
         <div className="max-w-3xl mx-auto px-4 md:px-6 py-4 flex items-center justify-between gap-4">
-          <p className="text-2xl font-bold text-text-primary">Conecta Sênior</p>
+          <Logo className="h-10 sm:h-12" />
           {isAuthenticated && (
             <UserMenu size="lg" name={userName} email={userEmail} items={accountMenuItems({ role, onLogout: () => setConfirmOpen(true) })} />
           )}

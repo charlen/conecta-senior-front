@@ -4,6 +4,7 @@ import { PageTemplate } from './PageTemplate'
 import { LegalLinks } from '../molecules/LegalLinks'
 import { BackToTop } from '../molecules/BackToTop'
 import { uniqueSlugs } from '../../utils/slug'
+import { Logo } from '../atoms/Logo'
 
 type LegalPageTemplateProps = {
   document: LegalDocument
@@ -34,7 +35,7 @@ export function LegalPageTemplate({ document: doc }: LegalPageTemplateProps) {
     <PageTemplate>
       <article className="space-y-10 text-slate-800">
         <header className="space-y-4">
-          <p className="text-lg font-semibold uppercase tracking-wider text-primary">Conecta Sênior</p>
+          <Logo className="h-12 md:h-14" />
           <h1 ref={titleRef} tabIndex={-1} className="text-4xl md:text-5xl font-extrabold text-slate-900 leading-tight focus:outline-none">{doc.title}</h1>
           <p className="text-xl md:text-2xl leading-relaxed text-slate-700">{doc.summary}</p>
           <p className="text-lg text-slate-600">Última atualização: {doc.updatedAt}</p>
