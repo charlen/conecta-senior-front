@@ -2,12 +2,8 @@ import { Button } from '../atoms/Button'
 import type { MatchedJob } from '../../types/job'
 import { jobTypeLabel, modalityLabel, toJobStatus, uniqueTags } from '../../utils/jobLabels'
 import { formatSalaryRange } from '../../utils/money'
+import { matchLabel, matchTone } from '../../utils/matchLabel'
 
-function badgeTone(percent: number): string {
-  if (percent >= 70) return 'bg-emerald-100 text-emerald-900 border-emerald-700'
-  if (percent >= 40) return 'bg-blue-50 text-blue-900 border-blue-700'
-  return 'bg-slate-100 text-slate-900 border-slate-600'
-}
 
 type JobCardProps = {
   job: MatchedJob
@@ -49,11 +45,10 @@ export function JobCard({ job, onApply, onWithdraw, busy, preview, prepareHref, 
         </div>
       )}
       {job.percent != null && !inactive && (
-        <p
-          className={`w-fit flex flex-wrap items-baseline gap-x-2 gap-y-1 px-4 md:px-5 py-2 mb-4 rounded-2xl border-2 text-xl font-bold ${badgeTone(job.percent)}`}
+        <p data-testid="job-match"
+          className={`w-fit px-4 md:px-5 py-2 mb-4 rounded-2xl border-2 text-xl font-bold ${matchTone(job.percent)}`}
         >
-          <span className="text-3xl leading-none">{job.percent}%</span>
-          <span className="whitespace-nowrap">compatível com você</span>
+          {matchLabel(job.percent)}
         </p>
       )}
       <h3 id={`job-${job.id}`} className={`text-2xl font-bold break-words ${job.title ? 'text-slate-900' : 'text-slate-400'}`}>
