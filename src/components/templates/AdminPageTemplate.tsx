@@ -1,6 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import { ConfirmModal } from '../molecules/ConfirmModal'
+import { UserMenu } from '../molecules/UserMenu'
 import { useAuth } from '../../contexts/AuthContext'
+import { accountMenuItems } from '../../utils/accountMenu'
+import { homePathFor } from '../../utils/roles'
 
 /** `short`: label of the one-row mobile menu (the accessible name stays `label`). */
 type NavItem = { href: string; label: string; short?: string; soon?: boolean }
@@ -23,7 +26,7 @@ type AdminPageTemplateProps = {
 
 /** Shell of the admin panel (CS-1053): top bar, side menu on desktop, menu grid on mobile. */
 export function AdminPageTemplate({ children, current, onNavigate }: AdminPageTemplateProps) {
-  const { logout, userName, userEmail } = useAuth()
+  const { logout, userName, userEmail, role } = useAuth()
   const [logoutOpen, setLogoutOpen] = useState(false)
   const go = (href: string) => (onNavigate ? onNavigate(href) : (window.location.href = href))
 
@@ -64,18 +67,24 @@ export function AdminPageTemplate({ children, current, onNavigate }: AdminPageTe
             }}
             className="flex min-h-[48px] items-center gap-2 rounded-lg focus:outline-none focus:ring-4 focus:ring-primary/30"
           >
-            <span className="text-lg font-extrabold tracking-tight text-slate-900">Conecta Sênior</span>
+            <span className="hidden sm:inline text-lg font-extrabold tracking-tight text-slate-900">Conecta Sênior</span>
             <span className="rounded-md bg-amber-500 px-1.5 py-0.5 text-base font-bold uppercase tracking-wide text-slate-950">Admin</span>
           </a>
-          <div className="ml-auto flex items-center gap-3">
-            {(userName || userEmail) && <span className="hidden lg:inline text-lg text-slate-600 truncate max-w-[16rem]">{userName || userEmail}</span>}
-            <button
-              type="button"
-              onClick={() => setLogoutOpen(true)}
-              className="min-h-[48px] rounded-lg border border-slate-300 px-3 text-base font-semibold text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-primary/30 cursor-pointer"
+          <div className="ml-auto flex items-center gap-2 sm:gap-3">
+            {/* CS-1132: always a visible way back to the app's home (the admin's chosen area) */}
+            <a
+              href={homePathFor(role)}
+              onClick={e => {
+                e.preventDefault()
+                go(homePathFor(role))
+              }}
+              aria-label="Voltar ao início"
+              className="inline-flex min-h-[48px] items-center whitespace-nowrap rounded-lg px-2 sm:px-3 text-base font-semibold text-primary-dark underline underline-offset-4 hover:bg-primary/10 focus:outline-none focus:ring-4 focus:ring-primary/30"
             >
-              Sair
-            </button>
+              <span className="sm:hidden">Início</span>
+              <span className="hidden sm:inline">Voltar ao início</span>
+            </a>
+            <UserMenu name={userName} email={userEmail} items={accountMenuItems({ role, go, inAdmin: true, onLogout: () => setLogoutOpen(true) })} />
           </div>
         </div>
         <nav aria-label="Menu do painel" className="md:hidden grid grid-cols-3 gap-1 border-t border-slate-100 px-2 py-1.5">

@@ -2,6 +2,21 @@
 
 Este documento registra o histórico de instruções naturais recebidas, interpretações técnicas e entregas realizadas pelo agente de IA durante a refatoração e evolução da UI do projeto Conecta Sênior.
 
+
+## 2026-12-01 - Menu da conta e admin nas áreas do app (CS-1129 a CS-1133)
+
+**O que foi pedido**
+O admin era jogado para o painel e não usava o app como candidato ou empresa. Pedido: como na galeria, clicar no nome e escolher "Sair" ou "Painel administrativo", sempre conseguindo voltar à página inicial; cadastrar as tarefas num épico de usabilidade e fazer.
+
+**Como foi pedido**
+Em conversa com o Claude Code; tarefas cadastradas no épico #1022 (Ajustes de UX das telas) do projeto Conecta Sênior.
+
+**O que foi entregue**
+- Backend: admin aceito nas rotas de candidato e de empresa (`406fc48`)
+- Front: `UserMenu` nos cabeçalhos do candidato, do recrutador, do painel e do onboarding; admin com área escolhida (candidato/empresa); "Voltar ao início" no painel
+- Ajuste depois da comparação dos prints com a `main`: botão com o primeiro nome ("Minha conta"/"Conta" sem nome) e "Conectado como" no menu; cabeçalho da empresa sem quebrar a marca
+- Validação: `npm run build`, `npm run lint`, vitest (232 testes), E2E completo (410 ok antes do ajuste final) e E2E do menu do admin depois dele; validação visual do ajuste final feita pelo Charlen (sem publicação na galeria, por prazo)
+
 ## Fase 1 - Normalização de botões e tema Material 3
 
 **O que foi pedido**

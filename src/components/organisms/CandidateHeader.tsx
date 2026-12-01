@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Button } from '../atoms/Button'
 import { ConfirmModal } from '../molecules/ConfirmModal'
+import { UserMenu } from '../molecules/UserMenu'
 import { useAuth } from '../../contexts/AuthContext'
+import { accountMenuItems } from '../../utils/accountMenu'
 
 /** Candidate menu. To add a screen, add one entry here (order = order on screen). */
 export const CANDIDATE_LINKS: { href: string; label: string }[] = [
@@ -12,15 +13,15 @@ export const CANDIDATE_LINKS: { href: string; label: string }[] = [
   { href: '/ajuda', label: 'Ajuda' }
 ]
 
-/** Header of the candidate area (sticky from md up; on phones it scrolls away to free the screen): name, "Sair" (with confirmation) and the menu. */
+/** Header of the candidate area (sticky from md up; on phones it scrolls away to free the screen): account menu on the name (CS-1131: "Sair" with confirmation; admin also gets the panel and the area switch) and the screens menu. */
 export function CandidateHeader({ current }: { current: string }) {
-  const { logout } = useAuth()
+  const { logout, role, userName, userEmail } = useAuth()
   const [confirmOpen, setConfirmOpen] = useState(false)
   return (
     <header className="bg-white border-b border-slate-200 md:sticky md:top-0 z-50">
       <div className="max-w-7xl mx-auto px-6 pt-4 pb-2 flex items-center justify-between gap-4">
         <p className="text-2xl">Conecta Sênior</p>
-        <Button variant="primary" onClick={() => setConfirmOpen(true)}>Sair</Button>
+        <UserMenu size="lg" name={userName} email={userEmail} items={accountMenuItems({ role, onLogout: () => setConfirmOpen(true) })} />
       </div>
       <nav aria-label="Menu" className="max-w-7xl mx-auto px-4 pb-2">
         <ul className="grid grid-cols-2 gap-1 sm:flex sm:flex-wrap">

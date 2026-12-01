@@ -60,18 +60,33 @@ describe('roles', () => {
     expect(afterLoginPath('candidate', '/privacidade')).toBe('/vagas')
   })
   it('painel /admin só para administrador (CS-1053)', () => {
-    expect(homePathFor('admin')).toBe('/admin')
     expect(isProtectedPath('/admin')).toBe(true)
     expect(isProtectedPath('/admin/roteiros/3')).toBe(true)
-    expect(redirectFor('/admin', 'admin')).toBeNull()
-    expect(redirectFor('/admin/ia', 'admin')).toBeNull()
-    expect(redirectFor('/vagas', 'admin')).toBe('/admin')
-    expect(redirectFor('/entrar', 'admin')).toBe('/admin')
+    expect(redirectFor('/admin', 'admin', 'candidate')).toBeNull()
+    expect(redirectFor('/admin/ia', 'admin', 'company')).toBeNull()
     expect(redirectFor('/admin', 'candidate')).toBe('/vagas')
     expect(redirectFor('/admin/roteiros', 'company')).toBe('/empresa/painel')
     expect(redirectFor('/administrar', 'candidate')).toBe('/vagas')
-    expect(afterLoginPath('admin', '/admin/roteiros/2')).toBe('/admin/roteiros/2')
+    expect(afterLoginPath('admin', '/admin/roteiros/2', 'candidate')).toBe('/admin/roteiros/2')
     expect(afterLoginPath('candidate', '/admin')).toBe('/vagas')
+  })
+
+  it('admin usa a área escolhida: candidato ou empresa (CS-1132)', () => {
+    // a home do admin é a da área, não mais o painel
+    expect(homePathFor('admin', 'candidate')).toBe('/vagas')
+    expect(homePathFor('admin', 'company')).toBe('/empresa/painel')
+    // na área de candidato: telas de candidato abertas, de empresa levam à home
+    expect(redirectFor('/vagas', 'admin', 'candidate')).toBeNull()
+    expect(redirectFor('/meu-perfil', 'admin', 'candidate')).toBeNull()
+    expect(redirectFor('/minhas-vagas', 'admin', 'candidate')).toBe('/vagas')
+    // na área de empresa: o contrário
+    expect(redirectFor('/minhas-vagas', 'admin', 'company')).toBeNull()
+    expect(redirectFor('/vagas/nova', 'admin', 'company')).toBeNull()
+    expect(redirectFor('/meu-perfil', 'admin', 'company')).toBe('/empresa/painel')
+    // entrar com sessão leva à home da área
+    expect(redirectFor('/entrar', 'admin', 'candidate')).toBe('/vagas')
+    expect(afterLoginPath('admin', null, 'company')).toBe('/empresa/painel')
+    expect(afterLoginPath('admin', '/meu-perfil', 'candidate')).toBe('/meu-perfil')
   })
   it('telas de entrada levam para a home do papel', () => {
     expect(redirectFor('/entrar', 'company')).toBe('/empresa/painel')

@@ -672,9 +672,9 @@ test.describe('Candidatos da vaga (/vagas/:id/candidatos)', () => {
     await jobsView(page, info).view.getByRole('link', { name: 'Ver candidatos de Atendente de balcão' }).click()
     await expect(page).toHaveURL(new RegExp(`${candidatesUrl(JOB_IDS.atendente)}$`))
     await expect(heading(page, 'Atendente de balcão')).toBeVisible()
-    // Recruiter shell (EMPRESAS bar with Sair) and enum labels from utils/jobLabels.
+    // Recruiter shell (EMPRESAS bar with the account menu, CS-1131) and enum labels from utils/jobLabels.
     await expect(page.getByRole('banner').getByText('Empresas', { exact: true })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Sair' })).toBeVisible()
+    await expect(page.getByRole('banner').locator('button[aria-haspopup="menu"]')).toBeVisible()
     await expect(page.getByText('São Paulo - SP · Presencial', { exact: true })).toBeVisible()
     await expect(page.getByTestId('candidates-count')).toHaveText('3 candidatos, do mais compatível para o menos')
     await expect(page.getByTestId('applicants-count')).toHaveText('2 pessoas se candidataram a esta vaga.')
@@ -782,7 +782,10 @@ test.describe('Restrições de papel e sair', () => {
   test('sair pede confirmação e encerra a sessão', async ({ page, api }, info) => {
     await page.goto('/minhas-vagas')
     await expect(page.getByTestId('company-title')).toHaveText('Padaria Bom Dia')
-    await page.getByRole('button', { name: 'Sair', exact: true }).click()
+    // CS-1131: "Sair" fica no menu da conta (empresa comum: só "Sair", sem o painel)
+    await page.getByRole('banner').locator('button[aria-haspopup="menu"]').click()
+    await expect(page.getByRole('menuitem')).toHaveText(['Sair'])
+    await page.getByRole('menuitem', { name: 'Sair' }).click()
     const dialog = page.getByRole('alertdialog', { name: 'Sair da conta?' })
     await expect(dialog).toBeVisible()
     await expect(dialog).toContainText('Você precisará entrar novamente para gerenciar suas vagas.')
