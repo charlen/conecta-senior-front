@@ -214,7 +214,7 @@ test.describe('Onboarding do candidato novo', () => {
     await page.getByRole('button', { name: 'Continuar' }).click()
     await expect(page).toHaveURL(/\/vagas$/)
     await expect(page.getByRole('heading', { level: 2, name: 'João Batista Pereira' })).toBeVisible()
-    await expect(jobCard(page, 'Contador(a) consultor(a)').getByText('92%')).toBeVisible()
+    await expect(jobCard(page, 'Contador(a) consultor(a)').getByTestId('job-match')).toHaveText('Vaga perfeita para o seu perfil')
   })
 
   test('currículo em PDF: arquivo inválido, envio e revisão', async ({ page, api }, info) => {
@@ -629,7 +629,9 @@ test.describe('Vagas (/vagas)', () => {
     await expect(page.getByText('Vagas ordenadas da mais compatível para a menos compatível com o seu perfil.')).toBeVisible()
     const titles = page.locator('article h3')
     await expect(titles).toHaveText(['Contador(a) consultor(a)', 'Auxiliar administrativo', 'Consultora de atendimento', 'Atendente de balcão'])
-    await expect(page.locator('article').getByText(/^\d+%$/)).toHaveText(['92%', '78%', '64%', '41%'])
+    // Compatibilidade por faixa, sem o percentual (92, 78, 64, 41)
+    await expect(page.getByTestId('job-match')).toHaveText(['Vaga perfeita para o seu perfil', 'Vaga perfeita para o seu perfil', 'Combina muito com você', 'Similar ao seu perfil'])
+    await expect(page.locator('article').getByText(/^\d+%$/)).toHaveCount(0)
     await expect(jobCard(page, 'Contador(a) consultor(a)').getByText('Você se candidatou a esta vaga')).toBeVisible()
     // Location "Remoto" + modality "remoto" shows a single tag.
     await expect(jobCard(page, 'Consultora de atendimento').getByText('Remoto', { exact: true })).toHaveCount(1)
@@ -662,7 +664,7 @@ test.describe('Vagas (/vagas)', () => {
     await page.goto('/vagas')
     await expect(page.getByRole('heading', { name: 'Quer saber quais vagas combinam com você?' })).toBeVisible()
     await expect(page.locator('article h3')).toHaveText(['Atendente de balcão', 'Auxiliar administrativo', 'Consultora de atendimento', 'Contador(a) consultor(a)'])
-    await expect(page.getByText('compatível com você')).toHaveCount(0)
+    await expect(page.getByTestId('job-match')).toHaveCount(0)
     await shot(page, info, '53-vagas-sem-compatibilidade', 'Vagas: perfil incompleto, sem percentual de compatibilidade', { change: 'Novo menu do candidato no topo (Vagas sugeridas, Minhas candidaturas, Interesses recebidos, Meu perfil, Ajuda). Os cartões de vaga ganharam o link “Destacar minha experiência para esta vaga” (ajuda da IA focada na vaga, CS-0968). Cada vaga ganhou o link “Adaptar currículo e carta para esta vaga”, que leva para a preparação da candidatura. Acessibilidade: no cartão do perfil, “Olá”, o e-mail e o resumo passaram a 18 px, mais escuros, para ler sem esforço.' })
 
     await page.getByRole('button', { name: 'Completar meu perfil' }).click()
@@ -709,7 +711,7 @@ test.describe('Candidatura', () => {
     const closed = jobCard(page, 'Contador(a) consultor(a)')
     await expect(closed.getByTestId('job-inactive')).toContainText('Vaga encerrada')
     await expect(closed).toContainText('não recebe mais candidaturas')
-    await expect(closed.getByText('compatível com você')).toHaveCount(0)
+    await expect(closed.getByTestId('job-match')).toHaveCount(0)
     await expect(closed.getByRole('button', { name: 'Desistir da candidatura' })).toHaveCount(0)
     await expect(closed.getByText('Você se candidatou a esta vaga')).toBeVisible()
     const paused = jobCard(page, 'Auxiliar administrativo')

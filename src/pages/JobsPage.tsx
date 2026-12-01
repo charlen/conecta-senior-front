@@ -3,6 +3,7 @@ import { StepTemplate } from '../components/templates/StepTemplate'
 import { useFlow } from '../hooks/useFlow'
 import { Button } from '../components/atoms/Button'
 import { mockJobs } from '../mocks/data'
+import { matchLabel } from '../utils/matchLabel'
 
 
 export function JobsPage() {
@@ -27,7 +28,7 @@ export function JobsPage() {
                 <p className="text-slate-700 text-xl leading-relaxed">{j.desc}</p>
                 <p className="text-slate-700 text-xl leading-relaxed">{j.motivo}</p>
                 <div className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-50 text-emerald-800 rounded-full text-lg font-semibold border-2 border-emerald-200 w-fit">
-                  {j.score}% compatível
+                  {matchLabel(j.score)}
                 </div>
                 <Button variant={isApplied?'secondary':'primary'} disabled={isApplied} onClick={()=>toggleCandidatura(j.id)}>
                   {isApplied?'Candidatura enviada ✓':'Candidatar-me'}
